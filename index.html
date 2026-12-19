@@ -5007,8 +5007,7 @@
         #msbar .msg { z-index: 1; background: var(--card-bg); } #msbar .msx-b { z-index: 2; }
         #msbar .mp-st { fill: none; stroke: var(--card-border); stroke-width: 1; }
         :root[data-skin="glassy"] #msbar .msg {
-            background: color-mix(in srgb, var(--card-bg) 72%, transparent);
-            -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+            background: linear-gradient(180deg, color-mix(in srgb, var(--card-bg) 93%, #fff) 0%, var(--card-bg) 100%);
         }
         :root[data-skin="glassy"] #msbar .mp-st { stroke: rgba(255,255,255,.3); }
         #msbar .msb {
@@ -25179,11 +25178,11 @@ function psimReset() {
         }
         function groupBtns(g) { return Array.prototype.slice.call(document.querySelectorAll('.menu-group[data-group="' + g + '"] .mg-list > .menu-item')); }
 
-        function tile(svg, label, fn, wide) {
+        function tile(svg, label, fn, wide, keep) {
             var b = document.createElement('button');
             b.type = 'button'; b.className = 'mss-tile' + (wide ? ' wide' : '');
             b.innerHTML = svg + '<span>' + label + '</span>';
-            b.addEventListener('click', function (e) { closeSheet(); fn(e); });
+            b.addEventListener('click', function (e) { if (!keep) closeSheet(); fn(e); });   // keep: pencere açık kalır (tema değişimi)
             return b;
         }
         function openPanel(which, e) {
@@ -25225,8 +25224,8 @@ function psimReset() {
                 if (typeof backupHasData === 'function' && !backupHasData()) { __bt.disabled = true; __bt.title = 'Yedeklenecek veri yok'; __bt.style.opacity = '.45'; __bt.style.pointerEvents = 'none'; }
                 g.appendChild(__bt);
                 g.appendChild(tile(bSvg('restore-btn'), 'Yükle', function () { var f = document.getElementById('importFile'); if (f) f.click(); }));
-                g.appendChild(tile(bSvg('theme-toggle-btn'), 'Gece / Gündüz', function () { toggleTheme(); }));
-                g.appendChild(tile(bSvg('glass-quick-btn'), 'Glassy', function () { toggleGlassy(); }));
+                g.appendChild(tile(bSvg('theme-toggle-btn'), 'Gece / Gündüz', function () { toggleTheme(); }, false, true));
+                g.appendChild(tile(bSvg('glass-quick-btn'), 'Glassy', function () { toggleGlassy(); }, false, true));
                 g.appendChild(tile(bSvg('theme-colors-btn'), 'Renk teması', function (e) { openPanel('theme', e); }));
                 g.appendChild(tile(bSvg('gs-btn'), 'Ara', function () { gsOpen(); }, true));
                 g.appendChild(tile(bSvg('settings-btn'), 'Diğer ayarlar', function (e) { openPanel('settings', e); }, true));
