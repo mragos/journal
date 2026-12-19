@@ -10219,10 +10219,14 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             applyTheme(s === 'glassy' ? (gm === 'dark' ? 'dark' : 'light') : baseTheme(), false);
             applyScale(); glassInit(); syncSkinUI(); renderAnalysis();
         }
-        /* yıldız düğmesi: kapalı → Glassy; Glassy açıkken aydınlık ↔ koyu. Glassy'den çıkış: güneş/ay düğmesi veya tema paneli */
+        /* Glassy düğmesi: 1. basış → Koyu gri (karanlık mod); sonraki basış → Bakır (gündüz modu); sonra tekrar Koyu gri.
+           Glassy'den çıkış: güneş/ay düğmesi veya tema paneli */
         function toggleGlassy() {
-            if (!isGlassy()) setSkin('glassy');                       // son kullanılan Glassy moduyla aç
-            else setSkin('glassy', isGlassDark() ? '' : 'dark');      // Glassy içinde aydınlık <-> koyu
+            const toDark = !isGlassy() || !isGlassDark();
+            try { localStorage.setItem(HUE_KEY, toDark ? '-2' : '8'); } catch (e) {}   // -2: Koyu gri, 8: Bakır
+            if (gs && gs.pal) { gs.pal = null; gsSave(); }                              // seçili palet varsa cam rengi öncelik alsın
+            setSkin('glassy', toDark ? 'dark' : '');
+            renderPalettes();
         }
 
 
@@ -10264,8 +10268,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const cur = isGlassy() ? 'glassy' : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
             document.querySelectorAll('#skin-seg button').forEach(b => b.classList.toggle('active', b.dataset.skin === cur));
             const gb = document.getElementById('glass-toggle-btn');
-            const gq = document.getElementById('glass-quick-btn'); if (gq) { gq.classList.toggle('active', isGlassy()); gq.classList.toggle('dark', isGlassy() && isGlassDark()); gq.title = !isGlassy() ? 'Glassy temasını aç' : (isGlassDark() ? 'Glassy aydınlık moda geç' : 'Glassy koyu moda geç'); }
-            if (gb) { gb.classList.toggle('active', isGlassy()); gb.classList.toggle('dark', isGlassy() && isGlassDark()); gb.title = !isGlassy() ? 'Glassy temasını aç' : (isGlassDark() ? 'Glassy aydınlık moda geç' : 'Glassy koyu moda geç'); }
+            const gq = document.getElementById('glass-quick-btn'); if (gq) { gq.classList.toggle('active', isGlassy()); gq.classList.toggle('dark', isGlassy() && isGlassDark()); gq.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (isGlassDark() ? 'Bakır gündüz moduna geç' : 'Koyu gri karanlık moda geç'); }
+            if (gb) { gb.classList.toggle('active', isGlassy()); gb.classList.toggle('dark', isGlassy() && isGlassDark()); gb.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (isGlassDark() ? 'Bakır gündüz moduna geç' : 'Koyu gri karanlık moda geç'); }
             const h = glassHue(), r = document.getElementById('hue-range'); if (r) r.value = h;
             document.querySelectorAll('#hue-row button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.h, 10) === h));
             syncGlowUI();
@@ -16292,11 +16296,11 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
         let __eduFpRaf = 0;
         function eduFramePos() {
             const pn = document.getElementById('an-panel'); if (!pn) return;
-            const f = pn.querySelector('#edu-wrap[data-g="vid"] .gl-detail'); if (!f) return;
-            const pr = pn.getBoundingClientRect(), fr = f.getBoundingClientRect(); if (!fr.width) return;
+            const bar = pn.querySelector('#edu-wrap[data-g="vid"] .en-bar'); if (!bar) return;
+            const pr = pn.getBoundingClientRect(), br = bar.getBoundingClientRect(); if (!br.width) return;
             const bw = pn.clientTop || 0;
-            pn.style.setProperty('--edu-ft', Math.max(0, fr.top - pr.top - bw) + 'px');
-            pn.style.setProperty('--edu-fr', Math.max(0, pr.right - fr.right - bw) + 'px');
+            pn.style.setProperty('--edu-bc', (br.top + br.height / 2 - pr.top - bw) + 'px');
+            pn.style.setProperty('--edu-br', Math.max(0, pr.right - br.right - bw) + 'px');
         }
         function eduFramePosSoon() { cancelAnimationFrame(__eduFpRaf); __eduFpRaf = requestAnimationFrame(eduFramePos); }
         window.addEventListener('resize', eduFramePosSoon);
@@ -25969,19 +25973,17 @@ function toggleMatte() { if (isGlassy()) pickSkin(baseTheme()); else pickSkin(ba
 .ei-page.watch .en-bar .en-pill { position: absolute; top: 14px; right: 98px; z-index: 21; padding: 0; background: transparent; box-shadow: none; border: 0; }
 .ei-page.watch .en-bar .en-pill .en-ib { width: 36px; height: 36px; background: #fff; color: #1c1c1e; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
 .an-panel.edu-mode:not(.has-back) .ei-page.watch .en-bar .en-pill { right: 56px; }
-/* Eğitim videoları: sağ üst ikonlar küçük/minimal ve ince çizgili iç çerçevenin (.gl-detail) İÇİNDE.
-   --edu-ft / --edu-fr: çerçevenin panele uzaklığı (JS eduFramePos ölçer) */
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) { --ic: 28px; --ic-gap: 6px; --ic-in: 9px; }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .modal-x { top: calc(var(--edu-ft, 30px) + var(--ic-in)); width: var(--ic); height: var(--ic); background-color: #fff !important; background-size: 12px 12px !important; box-shadow: 0 0 0 .5px rgba(0,0,0,.12) !important; }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .modal-x[onclick*="panelCloseX"] { right: calc(var(--edu-fr, 24px) + var(--ic-in)); }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .pn-back { right: calc(var(--edu-fr, 24px) + var(--ic-in) + var(--ic) + var(--ic-gap)); }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .ei-page.watch .en-bar .en-pill { top: calc(var(--edu-ft, 30px) + var(--ic-in)); right: calc(var(--edu-fr, 24px) + var(--ic-in) + var(--ic) + var(--ic-gap)); }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]).has-back .ei-page.watch .en-bar .en-pill { right: calc(var(--edu-fr, 24px) + var(--ic-in) + (var(--ic) + var(--ic-gap)) * 2); }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .ei-page.watch .en-bar .en-pill .en-ib { width: var(--ic); height: var(--ic); box-shadow: 0 0 0 .5px rgba(0,0,0,.12); }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .ei-page.watch .en-bar .en-pill .en-ib svg { width: 14px; height: 14px; stroke-width: 2; }
+/* Eğitim videoları: ikonlar küçük/minimal. Geri ikonu yok; X, arama/+/ayarlar ikonlarının sağında, aynı satırda.
+   --edu-bc / --edu-br: üst çubuğun (.en-bar) satır ortası ve sağ kenarının panele uzaklığı (JS eduFramePos ölçer) */
+.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) { --ic: 28px; --ic-gap: 8px; }
+.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .pn-back { display: none !important; }
+.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .modal-x { top: calc(var(--edu-bc, 48px) - var(--ic) / 2); right: var(--edu-br, 34px); width: var(--ic); height: var(--ic); background-color: #fff !important; background-size: 12px 12px !important; box-shadow: 0 0 0 .5px rgba(0,0,0,.12) !important; }
+.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .en-bar { padding-right: calc(var(--ic) + var(--ic-gap)); }
+.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .ei-page.watch .en-bar .en-pill { position: static !important; top: auto; right: auto; }
 .an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .en-pill { padding: 0; gap: 4px; }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .en-pill .en-ib { width: var(--ic); height: var(--ic); }
-.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .en-pill .en-ib svg { width: 14px; height: 14px; }
+.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .en-pill .en-ib { width: var(--ic); height: var(--ic); box-shadow: 0 0 0 .5px rgba(0,0,0,.12); }
+.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .en-pill .en-ib.fill { box-shadow: none; }
+.an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .en-pill .en-ib svg { width: 14px; height: 14px; stroke-width: 2; }
 </style>
 
 </body>
