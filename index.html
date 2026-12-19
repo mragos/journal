@@ -1109,7 +1109,7 @@
         .ef-bdg { fill: var(--accent); } .ef-bdg-t { fill: #fff; font-size: var(--fs-xs); font-weight: 800; }
         .ef-ah-n { fill: var(--text-muted); } .ef-ah-a { fill: var(--accent); } .ef-ah-g { fill: var(--green-fill); } .ef-ah-r { fill: var(--red-fill); } .ef-ah-y { fill: var(--ef-y); }
 
-        /* ---- Simülasyonlar / Ek Analizler ---- */
+        /* ---- Simülasyonlar / Analizler ---- */
         .simx-root { display: flex; flex-direction: column; gap: 14px; }
         .simx-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
         .simx-tab { padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--card-border); background: var(--btn-bg); color: var(--text-muted); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; font-family: inherit; }
@@ -3770,7 +3770,7 @@
         :root[data-theme="light"] .ef-l-a { stroke: var(--badge-text); }
         :root[data-theme="light"] .ef-d-a, :root[data-theme="light"] .ef-ah-a { fill: var(--badge-text); }
 
-        /* sol menü + Ek Analizler / Kural Simülasyonu üst seçimleri: yıl düğmeleriyle aynı segment görünümü */
+        /* sol menü + Analizler / Kural Simülasyonu üst seçimleri: yıl düğmeleriyle aynı segment görünümü */
         body .menu-nav, body.wide-layout .menu-nav,
         .simx-tabs:not(.calc-sel), .an-tabs, .an-nav {
             background: var(--seg-track); padding: 3px; border-radius: var(--r-sm);
@@ -3910,7 +3910,7 @@
             box-shadow: none !important; filter: none !important; -webkit-backdrop-filter: none; backdrop-filter: none;
         }
 
-        /* ---- Mobil: Ek Analizler / Simülasyonlar sekmeleri içeriğin altında; haber tablosu etiketleri ---- */
+        /* ---- Mobil: Analizler / Simülasyonlar sekmeleri içeriğin altında; haber tablosu etiketleri ---- */
         @media (max-width: 768px) {
             .simx-root > .simx-tabs:not(.calc-sel) { order: 99; margin-top: 6px; width: 100%; justify-content: center; }
             .simx-root > .simx-tabs:not(.calc-sel) .simx-tab { flex: 1 1 auto; text-align: center; }
@@ -6539,6 +6539,17 @@ html body .mss-ios.mss-ios { grid-column: 1 / -1; display: flex; flex-direction:
 html body .mss-ios.mss-ios > .menu-item { display: flex !important; align-items: center; gap: 12px; width: 100% !important; min-height: 46px; margin: 0 !important; padding: 10px 14px !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; font-size: .95rem !important; font-weight: 400 !important; text-align: left; }
 html body .mss-ios.mss-ios > .menu-item:not(.active) { background: transparent !important; color: var(--text-main) !important; }
 html body .mss-ios.mss-ios > .menu-item + .menu-item { border-top: .5px solid rgba(127,127,127,.28) !important; }
+        /* alt panel: grup seçici (yatay kaydırmalı hap düğmeler) */
+        .mss-seg { grid-column: 1 / -1; display: flex; gap: 6px; overflow-x: auto; padding: 4px 6px 12px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .mss-seg::-webkit-scrollbar { display: none; }
+        .mss-seg > button { flex: 0 0 auto; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--btn-bg); color: var(--text-muted); font: inherit; font-size: .88rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; cursor: pointer; transition: background .18s, color .18s; }
+        .mss-seg > button.on { background: var(--accent); color: var(--on-accent, #fff); }
+        /* Analiz sayfaları: sekmeler tek satır, yatay kaydırılır (5 sekmeli gruplar alt satıra taşmasın) */
+        @media (max-width: 768px) {
+            .simx-root > .simx-tabs:not(.calc-sel) { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+            .simx-root > .simx-tabs:not(.calc-sel)::-webkit-scrollbar { display: none; }
+            .simx-root > .simx-tabs:not(.calc-sel) .simx-tab { flex: 0 0 auto; white-space: nowrap; }
+        }
 html body .mss-ios.mss-ios > .menu-item:not(.card-help)::after { content: "›"; position: static !important; display: block !important; margin-left: auto; width: auto !important; height: auto !important; background: none !important; font-size: 1.3rem; line-height: 1; opacity: .38; }
 </style>
 <style>
@@ -6672,8 +6683,11 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                         <button class="menu-item" data-key="day" onclick="menuOpen('day')">Gün Analizi</button>
                         <button class="menu-item" data-key="session" onclick="menuOpen('session')">Seans Analizi</button>
                         <button class="menu-item" data-key="heat" onclick="menuOpen('heat')">Isı Haritası</button>
-                        <button class="menu-item" data-key="range" onclick="menuOpen('range')">Özel Aralık</button>
+                        <button class="menu-item" data-key="bubble" onclick="menuOpen('bubble')">Bubble Map</button>
+                        <button class="menu-item" data-key="xan" data-tool="season" onclick="menuOpenTool('xan','season')">Mevsimsellik</button>
+                        <button class="menu-item" data-key="xan" data-tool="news" onclick="menuOpenTool('xan','news')">Haber Günleri (NFP / CPI / FOMC)</button>
                         <button class="menu-item" data-key="wkx" onclick="menuOpen('wkx')">High &amp; Low Zamanları</button>
+                        <button class="menu-item" data-key="range" onclick="menuOpen('range')">Özel Aralık</button>
                     </div></div></div>
                 </div>
                 <div class="menu-group" data-group="perf">
@@ -6681,6 +6695,17 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                     <div class="menu-group-body"><div class="mg-inner"><div class="mg-list">
                         <button class="menu-item" data-key="dayeq" onclick="menuOpen('dayeq')">Gün Equity</button>
                         <button class="menu-item" data-key="sesseq" onclick="menuOpen('sesseq')">Seans Equity</button>
+                        <button class="menu-item" data-key="xan" data-tool="roll" onclick="menuOpenTool('xan','roll')">Kayan Beklenti</button>
+                        <button class="menu-item" data-key="xan" data-tool="cwr" onclick="menuOpenTool('xan','cwr')">Kümülatif Win Rate</button>
+                        <button class="menu-item" data-key="xan" data-tool="eqma" onclick="menuOpenTool('xan','eqma')">〰️ Equity Ortalaması</button>
+                        <button class="menu-item" data-key="xan" data-tool="radj" onclick="menuOpenTool('xan','radj')">Risk-Ayarlı Metrikler</button>
+                        <button class="menu-item" data-key="cmp" onclick="menuOpen('cmp')">Profil Karşılaştırma</button>
+                    </div></div></div>
+                </div>
+                <div class="menu-group" data-group="dd">
+                    <button class="menu-group-head" type="button" aria-expanded="false" onclick="menuGroupToggle('dd')"><span class="mg-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5 5 4-4 7 8"/><path d="M15 16h5v-5"/></svg></span><span class="mg-name">Drawdown</span><svg class="mg-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <div class="menu-group-body"><div class="mg-inner"><div class="mg-list">
+                        <button class="menu-item" data-key="xan" data-tool="uw" onclick="menuOpenTool('xan','uw')">🌊 Underwater</button>
                         <button class="menu-item" data-key="period" onclick="menuOpen('period')">Kayıp / Kâr Dönemleri</button>
                         <button class="menu-item" data-key="recovery" onclick="menuOpen('recovery')">Toparlanma Süreleri</button>
                     </div></div></div>
@@ -6690,7 +6715,17 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                     <div class="menu-group-body"><div class="mg-inner"><div class="mg-list">
                         <button class="menu-item" data-key="dist" onclick="menuOpen('dist')">R Dağılımı</button>
                         <button class="menu-item" data-key="order" onclick="menuOpen('order')">İşlem Sırası</button>
-                        <button class="menu-item" data-key="bubble" onclick="menuOpen('bubble')">Bubble Map</button>
+                        <button class="menu-item" data-key="xan" data-tool="combo" onclick="menuOpenTool('xan','combo')">Seans × Sıra × Önceki</button>
+                        <button class="menu-item" data-key="xan" data-tool="runs" onclick="menuOpenTool('xan','runs')">↔ Seri Testi</button>
+                        <button class="menu-item" data-key="xan" data-tool="streak" onclick="menuOpenTool('xan','streak')">🔗 Seri Uzunlukları</button>
+                    </div></div></div>
+                </div>
+                <div class="menu-group" data-group="trust">
+                    <button class="menu-group-head" type="button" aria-expanded="false" onclick="menuGroupToggle('trust')"><span class="mg-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.5v5.5c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg></span><span class="mg-name">Güvenilirlik</span><svg class="mg-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <div class="menu-group-body"><div class="mg-inner"><div class="mg-list">
+                        <button class="menu-item" data-key="xan" data-tool="conf" onclick="menuOpenTool('xan','conf')">İstatistiksel Güven</button>
+                        <button class="menu-item" data-key="sims" data-tool="sens" onclick="menuOpenTool('sims','sens')">Duyarlılık Analizi</button>
+                        <button class="menu-item" data-key="xan" data-tool="conc" onclick="menuOpenTool('xan','conc')">Kâr Yoğunlaşması</button>
                     </div></div></div>
                 </div>
                 <div class="menu-group" data-group="risk">
@@ -6698,30 +6733,18 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                     <div class="menu-group-body"><div class="mg-inner"><div class="mg-list">
                         <button class="menu-item" data-key="risk" onclick="menuOpen('risk')">Risk Simülasyonu</button>
                         <button class="menu-item" data-key="sims" data-tool="mc" onclick="menuOpenTool('sims','mc')">↻ Monte Carlo</button>
-                        <button class="menu-item" data-key="sims" data-tool="prop" onclick="menuOpenTool('sims','prop')">Prop Firm Geçme</button>
-                        <button class="menu-item" data-key="psim" onclick="psimOpen()">Prop Firm Simülatörü</button>
                         <button class="menu-item" data-key="sims" data-tool="rules" onclick="menuOpenTool('sims','rules')">Kural Simülasyonu</button>
                         <button class="menu-item" data-key="sims" data-tool="rc" onclick="menuOpenTool('sims','rc')">Optimal Risk Eğrisi</button>
                         <button class="menu-item" data-key="sims" data-tool="ddr" onclick="menuOpenTool('sims','ddr')">DD'de Risk Azaltma</button>
                         <button class="menu-item" data-key="sims" data-tool="tg" onclick="menuOpenTool('sims','tg')">Hedefe Kalan Süre</button>
-                        <button class="menu-item" data-key="sims" data-tool="sens" onclick="menuOpenTool('sims','sens')">Duyarlılık Analizi</button>
                     </div></div></div>
                 </div>
-                <div class="menu-group" data-group="xan">
-                    <button class="menu-group-head" type="button" aria-expanded="false" onclick="menuGroupToggle('xan')"><span class="mg-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="mg-name">Ek Analizler</span><svg class="mg-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <div class="menu-group" data-group="prop">
+                    <button class="menu-group-head" type="button" aria-expanded="false" onclick="menuGroupToggle('prop')"><span class="mg-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5h17"/></svg></span><span class="mg-name">Prop Firm</span><svg class="mg-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     <div class="menu-group-body"><div class="mg-inner"><div class="mg-list">
-                        <button class="menu-item" data-key="xan" data-tool="roll" onclick="menuOpenTool('xan','roll')">Kayan Beklenti</button>
-                        <button class="menu-item" data-key="xan" data-tool="conf" onclick="menuOpenTool('xan','conf')">İstatistiksel Güven</button>
-                        <button class="menu-item" data-key="xan" data-tool="radj" onclick="menuOpenTool('xan','radj')">Risk-Ayarlı Metrikler</button>
-                        <button class="menu-item" data-key="xan" data-tool="conc" onclick="menuOpenTool('xan','conc')">Kâr Yoğunlaşması</button>
-                        <button class="menu-item" data-key="xan" data-tool="runs" onclick="menuOpenTool('xan','runs')">↔ Seri Testi</button>
-                        <button class="menu-item" data-key="xan" data-tool="season" onclick="menuOpenTool('xan','season')">Mevsimsellik</button>
-                        <button class="menu-item" data-key="xan" data-tool="combo" onclick="menuOpenTool('xan','combo')">Seans × Sıra × Önceki</button>
-                        <button class="menu-item" data-key="xan" data-tool="news" onclick="menuOpenTool('xan','news')">Haber Günleri (NFP / CPI / FOMC)</button>
-                        <button class="menu-item" data-key="xan" data-tool="eqma" onclick="menuOpenTool('xan','eqma')">〰️ Equity Ortalaması</button>
-                        <button class="menu-item" data-key="xan" data-tool="uw" onclick="menuOpenTool('xan','uw')">🌊 Underwater</button>
-                        <button class="menu-item" data-key="xan" data-tool="streak" onclick="menuOpenTool('xan','streak')">🔗 Seri Uzunlukları</button>
-                        <button class="menu-item" data-key="cmp" onclick="menuOpen('cmp')">Profil Karşılaştırma</button>
+                        <button class="menu-item" data-key="sims" data-tool="prop" onclick="menuOpenTool('sims','prop')">Prop Firm Geçme</button>
+                        <button class="menu-item" data-key="psim" onclick="psimOpen()">Prop Firm Simülatörü</button>
+                        <button class="menu-item" data-key="journal" onclick="menuOpen('journal')">Prop Firm Günlüğü</button>
                     </div></div></div>
                 </div>
                 <div class="menu-sep"></div>
@@ -6735,7 +6758,6 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                         <button class="menu-item" data-key="calc" data-tool="rf" onclick="menuOpenCalc('rf')">Recovery Factor</button>
                     </div></div></div>
                 </div>
-                <button class="menu-item" data-key="journal" onclick="menuOpen('journal')"><span class="mi-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6.5A1.5 1.5 0 0 1 5 19.5v-14A2 2 0 0 1 6 3.5z"/><path d="M9 8h6M9 12h6"/></svg></span>Prop Firm Günlüğü</button>
                 <button class="menu-item" data-key="edu" onclick="menuOpen('edu')"><span class="mi-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11.5V16c0 1.4 2.5 2.8 5.5 2.8s5.5-1.4 5.5-2.8v-4.5"/></svg></span>Eğitim</button>
                 <button class="menu-item" data-key="podcast" onclick="podOpen()"><span class="mi-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg></span>Podcast</button>
                 <button class="menu-item" data-key="quote" onclick="openQuote()"><span class="mi-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></span>Günün Sözü</button>
@@ -7838,7 +7860,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             weekEl.innerText = fmtR(avgWeeklyR);
             weekEl.className = "stat-value " + (avgWeeklyR >= 0 ? "text-green" : "text-red");
 
-            // Sharpe (günlük net R, √252 ile yıllık; risksiz getiri 0) — Ek Analizler > Risk-Ayarlı Metrikler ile aynı hesap
+            // Sharpe (günlük net R, √252 ile yıllık; risksiz getiri 0) — Performans > Risk-Ayarlı Metrikler ile aynı hesap
             const shEl = document.getElementById('stat-sharpe');
             if (shEl) {
                 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
@@ -11340,8 +11362,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             order:   { title: 'İşlem Sırası' },
             bubble:  { title: 'Bubble Map' },
             risk:    { title: 'Risk Simülasyonu' },
-            sims:    { title: '↻ Simülasyonlar' },
-            xan:     { title: 'Ek Analizler' },
+            sims:    { get title() { return simxGroupTitle('sims'); } },
+            xan:     { get title() { return simxGroupTitle('xan'); } },
             cmp:     { title: 'Profil Karşılaştırma' },
             calc:    { title: 'Hesap Makinesi' },
             journal: { title: 'Prop Firm Günlüğü' },
@@ -13312,6 +13334,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             rrwr:  { step: 0.25, maxT: 10, cost: 0 },
             sens:  { wr: 5, win: 20, loss: 20, cost: 0.1, horizon: 100, sims: 2000 },
             roll:  { win: 20 },
+            cwr:   { min: 20 },
             eqma:  { win: 20 },
             uw:    { unit: 'r', risk: 1 }
         };
@@ -13343,6 +13366,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         ];
         const XA_TOOLS = [
             { key: 'roll',   title: 'Kayan Beklenti',          desc: 'Son N işlemin beklentisi ve win rate\'i. Edge\'in zayıflayıp zayıflamadığını erken gösterir.' },
+            { key: 'cwr',    title: 'Kümülatif Win Rate',      desc: '1. işlemden başlayarak her işlemden sonra win rate\'in nasıl değiştiğini gösterir; en düşük (dip) ve en yüksek (zirve) noktayı, o andaki W/L/BE sayısıyla bulur.' },
             { key: 'conf',   title: 'İstatistiksel Güven',     desc: 'Bootstrap ile beklentinin güven aralığı ve "edge şans eseri olabilir mi" skoru. Kaç işlem daha gerektiğini de hesaplar.' },
             { key: 'radj',   title: 'Risk-Ayarlı Metrikler',   desc: 'Sharpe, Sortino, Calmar, Ulcer index ve pozitif gün / hafta / ay yüzdeleri (tutarlılık).' },
             { key: 'conc',   title: 'Kâr Yoğunlaşması',        desc: 'En iyi 1/3/5 işlem veya gün çıkarılırsa sonuç ne olur? Sonucun birkaç şanslı işleme bağlı olup olmadığını gösterir.' },
@@ -13552,6 +13576,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                     ${sxSel('sens', 'sims', 'Simülasyon sayısı', [[1000, '1.000'], [2000, '2.000'], [5000, '5.000']], true)}
                     ${sxRun}</div>`;
                 case 'roll': return `<div class="ctl-row">${sxSel('roll', 'win', 'Pencere (işlem)', [[10, '10'], [20, '20'], [30, '30'], [50, '50'], [100, '100']], true)}</div>`;
+                case 'cwr': return `<div class="ctl-row">${sxSel('cwr', 'min', 'Dip / zirve için en az işlem', [[1, '1'], [10, '10'], [20, '20'], [30, '30'], [50, '50']], true)}</div>`;
                 case 'eqma': return `<div class="ctl-row">${sxSel('eqma', 'win', 'Ortalama penceresi (işlem)', [[10, '10'], [20, '20'], [30, '30'], [50, '50']], true)}</div>`;
                 case 'uw': return `<div class="ctl-row">${sxSel('uw', 'unit', 'Birim', [['r', 'R'], ['pct', '%']])}${simxState.uw.unit === 'pct' ? sxNum('uw', 'risk', 'İşlem başı risk (%)', { min: 0.05, step: 0.05 }) : ''}</div>`;
                 case 'conf': return `<div class="ctl-row">${sxRun}</div>`;
@@ -13559,13 +13584,35 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             }
         }
 
-        function simxToolList() { return analysisKey === 'sims' ? SIM_TOOLS : XA_TOOLS; }
+        /* Menüdeki yeni gruplara göre sekme grupları (araçlar iki farklı sayfada olabilir: sims / xan) */
+        const SX_GROUP_NAME = { time: 'Zaman', perf: 'Performans', dd: 'Drawdown', struct: 'İşlem Yapısı', trust: 'Güvenilirlik', risk: 'Risk Simülasyonu', prop: 'Prop Firm' };
+        const SX_GROUPS = {
+            time:   [['xan', 'season'], ['xan', 'news']],
+            perf:   [['xan', 'roll'], ['xan', 'cwr'], ['xan', 'eqma'], ['xan', 'radj']],
+            dd:     [['xan', 'uw']],
+            struct: [['xan', 'combo'], ['xan', 'runs'], ['xan', 'streak']],
+            trust:  [['xan', 'conf'], ['sims', 'sens'], ['xan', 'conc']],
+            risk:   [['sims', 'mc'], ['sims', 'rules'], ['sims', 'rc'], ['sims', 'ddr'], ['sims', 'tg']],
+            prop:   [['sims', 'prop']]
+        };
+        function sxGroupOf(key) { return Object.keys(SX_GROUPS).find(g => SX_GROUPS[g].some(t => t[1] === key)) || null; }
+        function sxToolDef(page, key) { return (page === 'sims' ? SIM_TOOLS : XA_TOOLS).find(t => t.key === key); }
+        function simxGroupTitle(page) {
+            const g = sxGroupOf(page === 'sims' ? simxState.simTab : simxState.xaTab);
+            return g ? SX_GROUP_NAME[g] : (page === 'sims' ? 'Simülasyonlar' : 'Analizler');
+        }
+        function simxToolList() {
+            const g = sxGroupOf(simxActiveKey());
+            if (!g) return analysisKey === 'sims' ? SIM_TOOLS : XA_TOOLS;
+            return SX_GROUPS[g].map(t => Object.assign({ page: t[0] }, sxToolDef(t[0], t[1]))).filter(t => t.key);
+        }
+        function simxTabGo(page, key) { if (page === analysisKey) simxTab(key); else menuOpenTool(page, key); }
         function simxActiveKey() { return analysisKey === 'sims' ? simxState.simTab : simxState.xaTab; }
 
         function buildSimxHTML() {
             const list = simxToolList(), act = simxActiveKey();
             const tool = list.find(t => t.key === act) || list[0];
-            const tabs = `<div class="simx-tabs">${list.map(t => `<button class="simx-tab ${t.key === tool.key ? 'active' : ''}" onclick="simxTab('${t.key}')">${t.title}</button>`).join('')}</div>`;
+            const tabs = list.length < 2 ? '' : `<div class="simx-tabs">${list.map(t => `<button class="simx-tab ${t.key === tool.key ? 'active' : ''}" onclick="simxTabGo('${t.page || analysisKey}','${t.key}')">${t.title}</button>`).join('')}</div>`;
             return `<div class="calc-root simx-root">${tabs}<div class="simx-desc">${tool.desc} <a class="gl-link" onclick="glossOpen('${GLOSS_OF_SIM[tool.key] || ''}')">Nasıl hesaplanır, nasıl okunur?</a></div><div id="simx-form">${simxFormHTML(tool.key)}</div><div id="simx-out"></div></div>`;
         }
         const buildSimsHTML = buildSimxHTML, buildXanHTML = buildSimxHTML;
@@ -13591,6 +13638,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function simxRun() {
             const out = document.getElementById('simx-out');
             if (!out || (analysisKey !== 'sims' && analysisKey !== 'xan')) return;
+            const __at = document.querySelector('.simx-tabs .simx-tab.active');   // aktif sekme görünür kalsın (mobilde yatay kaydırma)
+            if (__at && __at.parentNode && __at.parentNode.scrollWidth > __at.parentNode.clientWidth) __at.parentNode.scrollLeft = Math.max(0, __at.offsetLeft - 24);
             const trades = collectTrades();
             if (trades.length === 0) { out.innerHTML = sxEmpty('Seçili yıllarda kayıtlı işlem yok.'); return; }
             const fn = SIMX_FN[simxActiveKey()];
@@ -14189,6 +14238,42 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 `<div class="rg-chart"><div class="an-section-title">Kayan beklenti <small style="font-weight:500;color:var(--text-muted);">(son ${w} işlem, işlem başına)</small></div>${sxKey([{ c: 'var(--line-blue)', t: 'Kayan beklenti' }, { c: 'var(--text-muted)', t: 'Genel beklenti', dash: true }])}${c1}</div>
                 <div class="rg-chart"><div class="an-section-title">Kayan win rate</div>${c2}</div>
                 <div class="an-note an-static">Beklenti ve win rate, üstteki BE düğmesine göre hesaplanır. Küçük pencereler gürültülüdür: tek bir kötü seri çizgiyi hızla aşağı çeker, bu yüzden tek noktaya değil eğilime bak.</div>`;
+        };
+
+        // 1b) Kümülatif win rate: 1. işlemden başlayarak win rate'in seyri, dip ve zirve
+        SIMX_FN.cwr = function (trades) {
+            const rs = trades.map(t => t.r), n = rs.length, mn = Math.max(1, simxState.cwr.min | 0);
+            if (n < mn) return sxEmpty(`Dip / zirve için en az ${mn} işlem gerekli (şu an ${n}).`);
+            let w = 0, l = 0, be = 0;
+            const all = [];
+            for (let i = 1; i <= n; i++) {
+                const r = rs[i - 1];
+                if (r > 0) w++; else if (r < 0) l++; else be++;
+                const den = includeBEInStats ? i : (w + l);
+                all.push({ x: i, y: den > 0 ? w / den * 100 : null, w, l, be });
+            }
+            const pts = all.filter(p => p.x >= mn && p.y !== null);
+            if (!pts.length) return sxEmpty('Hesaplanacak win/loss işlemi yok.');
+            const lo = pts.reduce((a, p) => p.y < a.y ? p : a), hi = pts.reduce((a, p) => p.y > a.y ? p : a), last = all[n - 1];
+            const dSh = ds => { const t = dLabel(ds); return trades[0].date.slice(0, 4) === trades[n - 1].date.slice(0, 4) ? t.replace(/ \d{2}$/, '') : t; };
+            const info = p => `#${p.x} · ${dSh(trades[p.x - 1].date)} · ${p.w}W / ${p.l}L / ${p.be}BE`;
+            const W = Math.round(panelWidth(70)), xt = sxTicks(trades, mn, n);
+            const chart = svgLineChart({ W, H: 300, series: [
+                { name: 'Kümülatif', color: '#f59e0b', pts: pts.map(p => ({ x: p.x, y: p.y })) },
+                { name: 'Son değer', color: 'var(--text-muted)', dash: true, pts: [{ x: mn, y: last.y === null ? 0 : last.y }, { x: n, y: last.y === null ? 0 : last.y }] }
+            ], xTicks: xt, yFmt: v => v.toFixed(0) + '%', zero: false, padL: 70 });
+            const step = n > 60 ? 10 : 5, rows = [];
+            for (let i = step; i < n; i += step) rows.push(all[i - 1]);
+            rows.push(last);
+            const tbl = `<div style="overflow-x:auto;"><table class="an-table"><thead><tr><th class="lbl" style="text-align:left;">İşlem</th><th>Tarih</th><th>W / L / BE</th><th>Win Rate</th></tr></thead><tbody>${rows.map(p => `<tr${p.x === lo.x ? ' style="color:var(--red);font-weight:700;"' : (p.x === hi.x ? ' style="color:var(--green);font-weight:700;"' : '')}><td class="lbl" style="text-align:left;">#${p.x}</td><td>${dSh(trades[p.x - 1].date)}</td><td>${p.w} / ${p.l} / ${p.be}</td><td>${sxPctTxt(p.y)}</td></tr>`).join('')}</tbody></table></div>`;
+            return sxCards([
+                sxCard(`${n}. işlemde (son)`, sxPctTxt(last.y), `${last.w}W / ${last.l}L / ${last.be}BE`),
+                sxCard('En düşük (dip)', sxPctTxt(lo.y), info(lo), 'text-red'),
+                sxCard('En yüksek (zirve)', sxPctTxt(hi.y), info(hi), 'text-green'),
+                sxCard('Dipten sona', (last.y - lo.y >= 0 ? '+' : '') + (last.y - lo.y).toFixed(1) + ' puan', `zirveden sona: ${(last.y - hi.y).toFixed(1)} puan`, last.y - lo.y >= 0 ? 'text-green' : 'text-red')]) +
+                `<div class="rg-chart"><div class="an-section-title">Kümülatif win rate <small style="font-weight:500;color:var(--text-muted);">(1. işlemden itibaren, ${mn}. işlemden sonrası çizilir)</small></div>${sxKey([{ c: '#f59e0b', t: 'Kümülatif win rate' }, { c: 'var(--text-muted)', t: 'Son değer', dash: true }])}${chart}</div>
+                <div class="rg-chart"><div class="an-section-title">Aşama aşama</div>${tbl}</div>
+                <div class="an-note an-static">Win rate, üstteki BE düğmesine göre hesaplanır. İlk işlemlerde oran çok oynaktır (1. işlemde %0 ya da %100 olabilir); bu yüzden dip ve zirve, seçtiğin en az işlem sayısından sonra aranır. Çok küçük bir sayı seçersen zirve ve dip rastlantısal olabilir.</div>`;
         };
 
         // 2) İstatistiksel güven
@@ -14998,8 +15083,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             tip: 'Haber saatlerinde spread genişler. Maliyet duyarlılığı yüksekse haber öncesi/sonrası işlemden kaçınmak edge\'ini korur.',
             see: ['sens', 'basabas', 'r']
         });
-        G('exan', 'Ek Analizler (genel bilgi)', 'Analiz', {
-            what: 'Menüdeki <b>Ek Analizler</b> altında on bir sekme vardır; her biri işlem verine farklı bir mercekle bakar: edge\'in zayıflayıp zayıflamadığı, sonucun şans olup olmadığı, riske göre getiri, kâr yoğunlaşması vb.',
+        G('exan', 'Analiz araçları (genel bilgi)', 'Analiz', {
+            what: 'Menüde <b>Zaman, Performans, Drawdown, İşlem Yapısı, Güvenilirlik</b> ve <b>Risk Simülasyonu</b> gruplarına dağılmış on iki araç vardır; her biri işlem verine farklı bir mercekle bakar: edge\'in zayıflayıp zayıflamadığı, sonucun şans olup olmadığı, riske göre getiri, kâr yoğunlaşması vb.',
             calc: 'Seçili yıllardaki işlemler kronolojik sıralanır; her sekme kendi ölçülerini hesaplar. Beklenti ve win rate BE düğmesine uyar.',
             read: 'Bir analizde tek başına çıkan sonuca değil, birkaç analizin birbirini doğrulayıp doğrulamadığına bak.',
             see: ['kayanbeklenti', 'istatguven', 'riskayarli', 'conc', 'seri', 'mevsim', 'seansxsira', 'haberanaliz', 'eqma', 'underwater', 'seridagilim']
@@ -15009,6 +15094,12 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             calc: 'Pencere N işlemdir (10–100). Her işlemde, o işleme kadarki son N işlemin [[exp|beklentisi]] ve win rate\'i hesaplanıp çizgiye eklenir; kesikli çizgi tüm veriden genel değeri gösterir. Kartlarda son pencerenin değeri, en yüksek ve en düşük noktalar yer alır.',
             read: 'Çizgi genel ortalamanın belirgin altına inmişse ve uzun süre orada kalıyorsa edge zayıflıyor veya piyasa rejimi değişmiş olabilir. Küçük pencereler (10) gürültülüdür; tek bir kötü seri çizgiyi hızla çeker. Tek noktaya değil eğilime bak.',
             see: ['exp', 'mean', 'eqma']
+        });
+        G('kumulatifwr', 'Kümülatif Win Rate', 'Analiz', {
+            what: 'Win rate\'in 1. işlemden başlayarak her işlemden sonra nasıl değiştiğini gösterir; en düşük ve en yüksek noktayı bulur.',
+            calc: 'Her işlemden sonra, o ana kadarki tüm işlemlerin win rate\'i (kazanç / (kazanç + kayıp); BE dahil seçiliyse tüm işlemler) hesaplanıp çizgiye eklenir. Dip ve zirve, seçtiğin en az işlem sayısından sonraki noktalar arasından seçilir. Tablo, işlem sayısı arttıkça oranın nasıl oturduğunu aşama aşama verir.',
+            read: 'Çizgi başta oynaktır, işlem arttıkça yatay bir seviyeye oturur. Dip ve zirve arasındaki fark büyükse sonuçların bir dönem iyi, bir dönem kötü gittiği; kısa sürede sert düştüğü yerler ise zayıf dönemlerindir. Küçük örneklemdeki zirveye (ilk 20–30 işlem) fazla anlam yükleme.',
+            see: ['kayanbeklenti', 'winrate']
         });
         G('istatguven', 'İstatistiksel Güven', 'Analiz', {
             what: 'Beklentinin şans eseri olup olmadığını sorgular: "bu avantaj gerçek mi?"',
@@ -15025,7 +15116,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         });
         G('sharpe', 'Sharpe Oranı', 'Kavram', {
             what: 'Getirinin oynaklığına oranı: "aldığın riske göre ne kadar kazandın?"',
-            calc: '<b>Üstteki kart (günlük, yıllık):</b> günlük ortalama net R ÷ günlük net R\'nin standart sapması × √252. Seçili yıl filtresindeki işlemlerle hesaplanır; risksiz getiri 0 alınır. Kartın altındaki küçük değer <b>işlem bazlı</b> Sharpe\'tır: ortalama R ÷ işlemlerin R standart sapması. Kart "—" gösteriyorsa en az 2 işlem günü yok ya da tüm günlerin sonucu aynıdır. Karta tıklayınca Ek Analizler > Risk-Ayarlı Metrikler açılır.',
+            calc: '<b>Üstteki kart (günlük, yıllık):</b> günlük ortalama net R ÷ günlük net R\'nin standart sapması × √252. Seçili yıl filtresindeki işlemlerle hesaplanır; risksiz getiri 0 alınır. Kartın altındaki küçük değer <b>işlem bazlı</b> Sharpe\'tır: ortalama R ÷ işlemlerin R standart sapması. Kart "—" gösteriyorsa en az 2 işlem günü yok ya da tüm günlerin sonucu aynıdır. Karta tıklayınca Performans > Risk-Ayarlı Metrikler açılır.',
             read: 'Yıllıklandırılmış Sharpe için kabaca: 0 altı = getiri riske değmiyor, 0–1 zayıf, 1–2 iyi, 2–3 çok iyi, 3 üstü olağanüstü. Az günle hesaplandığında (örn. ilk haftalar) yanıltıcı yüksek ya da düşük çıkabilir; en az birkaç ay veri beklemek daha sağlıklıdır. Yukarı yönlü büyük kazançlar da "oynaklık" sayıldığı için sistemi haksız yere cezalandırabilir ([[sortino]]).',
             see: ['sortino', 'stdsapma']
         });
@@ -16052,7 +16143,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             gunanalizi: ['day'], seansanalizi: ['session'], gunsesequity: ['dayeq'], isi: ['heat'], bubble: ['bubble'], dist: ['dist'],
             islemsirasi: ['order'], donemler: ['period'], toparlanma: ['recovery'], ozelaralik: ['range'], risksim: ['risk'],
             sims: ['sims'], mc: ['sims', 'mc'], propsim: ['sims', 'prop'], kural: ['sims', 'rules'], rrwr: ['sims', 'rrwr'], optrisk: ['sims', 'rc'], ddr: ['sims', 'ddr'], hedefsure: ['sims', 'tg'], sens: ['sims', 'sens'], tornado: ['sims', 'sens'], basabas: ['sims', 'sens'], kayma: ['sims', 'sens'],
-            exan: ['xan'], kayanbeklenti: ['xan', 'roll'], istatguven: ['xan', 'conf'], riskayarli: ['xan', 'radj'], conc: ['xan', 'conc'],
+            exan: ['xan'], kayanbeklenti: ['xan', 'roll'], kumulatifwr: ['xan', 'cwr'], istatguven: ['xan', 'conf'], riskayarli: ['xan', 'radj'], conc: ['xan', 'conc'],
             seri: ['xan', 'runs'], mevsim: ['xan', 'season'], seansxsira: ['xan', 'combo'], haberanaliz: ['xan', 'news'], eqma: ['xan', 'eqma'], underwater: ['xan', 'uw'], seridagilim: ['xan', 'streak'],
             hesapmakinesi: ['calc'], kumulatif: ['calc'], propmodel: ['calc'], lot: ['calc'], lossstreak: ['calc'], expectancyaraci: ['calc'], recovery: ['calc'],
             // gösterge / kavram maddeleri → ilgili analiz veya grafik
@@ -24924,16 +25015,20 @@ function psimReset() {
         var bSvg = function (id) { var e = Q('#' + id + ' svg'); return e ? e.outerHTML : ''; };
         var DOTS = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.5" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.5" style="fill:currentColor;stroke:none"/></svg>';
         var TABS = [
-            { k: 'analiz', n: 'Zaman · Performans · İşlem Yapısı', svg: function () { return gSvg('struct'); } },
-            { k: 'risk',   n: 'Risk Simülasyonu',  svg: function () { return gSvg('risk'); } },
-            { k: 'xan',    n: 'Ek Analizler',      svg: function () { return gSvg('xan'); } },
+            { k: 'analiz', n: 'Zaman · Performans', svg: function () { return gSvg('perf'); } },
+            { k: 'yapi',   n: 'Drawdown · İşlem Yapısı · Güvenilirlik',  svg: function () { return gSvg('struct'); } },
+            { k: 'risk',   n: 'Risk Simülasyonu · Prop Firm', svg: function () { return gSvg('risk'); } },
             { k: 'calc',   n: 'Hesap Makinesi',    svg: function () { return gSvg('calc'); } },
             { k: 'other',  n: 'Diğer',             svg: function () { return DOTS; } },
             { k: 'settings', n: 'Ayarlar',         svg: function () { return bSvg('settings-btn'); } }
         ];
-        var SECS = { analiz: [['time', 'Zaman'], ['perf', 'Performans'], ['struct', 'İşlem Yapısı']], risk: [['risk']], xan: [['xan']], calc: [['calc']] };
-        var KEYMAP = { day: 'analiz', session: 'analiz', heat: 'analiz', range: 'analiz', wkx: 'analiz', dayeq: 'analiz', sesseq: 'analiz', period: 'analiz', recovery: 'analiz', dist: 'analiz', order: 'analiz', bubble: 'analiz',
-                       risk: 'risk', sims: 'risk', xan: 'xan', calc: 'calc', journal: 'other', edu: 'other', gloss: 'other', shugyo: 'other', ask: 'other' };
+        var SECS = { analiz: [['time', 'Zaman'], ['perf', 'Performans']], yapi: [['dd', 'Drawdown'], ['struct', 'İşlem Yapısı'], ['trust', 'Güvenilirlik']], risk: [['risk', 'Risk Simülasyonu'], ['prop', 'Prop Firm']], calc: [['calc']] };
+        var KEYMAP = { day: 'analiz', session: 'analiz', heat: 'analiz', range: 'analiz', wkx: 'analiz', bubble: 'analiz', dayeq: 'analiz', sesseq: 'analiz', cmp: 'analiz', period: 'yapi', recovery: 'yapi',
+                       dist: 'yapi', order: 'yapi',
+                       risk: 'risk', psim: 'risk', journal: 'risk', calc: 'calc', edu: 'other', gloss: 'other', shugyo: 'other', ask: 'other' };
+        var TOOLMAP = { season: 'analiz', news: 'analiz', roll: 'analiz', cwr: 'analiz', eqma: 'analiz', radj: 'analiz', uw: 'yapi',
+                        combo: 'yapi', runs: 'yapi', streak: 'yapi', conf: 'yapi', sens: 'yapi', conc: 'yapi',
+                        mc: 'risk', rules: 'risk', rc: 'risk', ddr: 'risk', tg: 'risk', prop: 'risk' };
 
         bar.innerHTML = TABS.map(function (t) {
             return '<button type="button" class="msb" id="msb-' + t.k + '" data-k="' + t.k + '" aria-label="' + t.n + '">' + t.svg() + '</button>';
@@ -24959,7 +25054,19 @@ function psimReset() {
             
         }
 
-        function build(k) {
+        var segSel = {};
+        function segPick(k, secs) {   // sayfa açılırken: açık analizin grubu seçili gelsin
+            try {
+                if (isAnalysisOpen()) {
+                    var tab = menuToolTab(analysisKey);
+                    for (var i = 0; i < secs.length; i++) {
+                        if (groupBtns(secs[i][0]).some(function (b) { return b.dataset.key === analysisKey && (!b.dataset.tool || b.dataset.tool === tab); })) { segSel[k] = i; return i; }
+                    }
+                }
+            } catch (e) {}
+            return Math.min(segSel[k] || 0, secs.length - 1);
+        }
+        function build(k, keepSel) {
             body.innerHTML = '';
             var t = TABS.filter(function (x) { return x.k === k; })[0];
             title.textContent = t ? t.n : '';
@@ -24979,13 +25086,23 @@ function psimReset() {
                 appendClones(Array.prototype.slice.call(document.querySelectorAll('#menu-nav > .menu-item')));
             } else {
                 var secs = SECS[k] || [];
-                secs.forEach(function (s) {
-                    if (secs.length < 2) { appendClones(groupBtns(s[0])); return; }
-                    var h = document.createElement('div'); h.className = 'mss-sec mss-ios-h'; h.textContent = s[1]; body.appendChild(h);
+                if (secs.length < 2) {
+                    secs.forEach(function (s) { appendClones(groupBtns(s[0])); });
+                } else {
+                    var cur = keepSel ? Math.min(segSel[k] || 0, secs.length - 1) : segPick(k, secs);
+                    var seg = document.createElement('div'); seg.className = 'mss-seg';
+                    secs.forEach(function (s, ix) {
+                        var sb = document.createElement('button'); sb.type = 'button'; sb.textContent = s[1];
+                        if (ix === cur) sb.className = 'on';
+                        sb.addEventListener('click', function () { segSel[k] = ix; build(k, true); });
+                        seg.appendChild(sb);
+                    });
+                    body.appendChild(seg);
                     var list = document.createElement('div'); list.className = 'mss-ios';
-                    groupBtns(s[0]).forEach(function (b) { list.appendChild(b.cloneNode(true)); });
+                    groupBtns(secs[cur][0]).forEach(function (b) { list.appendChild(b.cloneNode(true)); });
                     body.appendChild(list);
-                });
+                    var onb = seg.querySelector('.on'); if (onb) seg.scrollLeft = Math.max(0, onb.offsetLeft - 12);
+                }
             }
             body.scrollTop = 0;
             if (typeof isAnalysisOpen === 'function' && isAnalysisOpen() && typeof updateMenuActive === 'function') updateMenuActive();
@@ -24993,7 +25110,7 @@ function psimReset() {
 
         function markBar() {
             var g = null;
-            try { if (isAnalysisOpen()) g = KEYMAP[analysisKey] || null; } catch (e) {}
+            try { if (isAnalysisOpen()) g = (analysisKey === 'sims' || analysisKey === 'xan') ? (TOOLMAP[analysisKey === 'sims' ? simxState.simTab : simxState.xaTab] || null) : (KEYMAP[analysisKey] || null); } catch (e) {}
             Array.prototype.forEach.call(bar.querySelectorAll('.msb'), function (b) {
                 b.classList.toggle('on', b.dataset.k === g && openKey !== b.dataset.k);
                 b.classList.toggle('open', b.dataset.k === openKey);
