@@ -1,9 +1,9 @@
-// Çevrimdışı çalışma için basit servis çalışanı.
-// index.html'i her güncellediğinde aşağıdaki VERSION'ı artır (v1 -> v2 ...) ki cihazlar yeni sürümü alsın.
-const VERSION = 'v3';
+// Çevrimdışı çalışma için servis çalışanı.
+// index.html'i her güncellediğinde aşağıdaki VERSION'ı artır (v4 -> v5 ...) ki cihazlar yeni sürümü alsın.
+const VERSION = 'v4';
 const CACHE = 'islem-takip-' + VERSION;
 const FILES = ['./', './index.html', './manifest.json', './apple-touch-icon.png',
-  './icons/favicon-32.png', './icons/icon-192.png', './icons/icon-512.png'];
+  './icons/favicon-32.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -13,15 +13,19 @@ self.addEventListener('activate', e => {
     .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// Önce ağ, olmazsa önbellek: güncelleme yaptığında hemen yeni sürüm gelir, internet yoksa da açılır.
+// Önbellekten anında aç, arkada ağdan güncelle (stale-while-revalidate):
+// 5 MB'lık index.html her açılışta internetten inmez, açılış hızlanır. Yeni sürüm bir sonraki açılışta gelir.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy));
-      return res;
-    }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
+    caches.match(req, { ignoreSearch: true }).then(cached => {
+      const net = fetch(req).then(res => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => cached || caches.match('./index.html'));
+      if (cached) { e.waitUntil(net.catch(() => {})); return cached; }
+      return net;
+    })
   );
 });
