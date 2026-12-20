@@ -6525,15 +6525,19 @@ html.scroll-locked.sb-gutter { scrollbar-gutter: stable; }
     html.pod-fs-on body { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vh !important; width: 100dvh !important; height: 100vw !important; height: 100dvw !important; min-height: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
 }
 
-/* Dashboard (alt çubuk): tam ekranda sağda ince, yalnızca ikonlu dikey şerit */
-html.pod-fs-on body.mobile-layout { --fs-r: calc(46px + env(safe-area-inset-bottom, 0px)); }
-html.pod-fs-on body.mobile-layout #msbar { left: auto; right: 0; top: 0; bottom: 0; width: var(--fs-r); height: auto; box-sizing: border-box; padding: 6px env(safe-area-inset-bottom, 0px) 6px 0; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; background: color-mix(in srgb, var(--card-bg) 86%, transparent); border-left: 1px solid var(--card-border); opacity: .88; }
-html.pod-fs-on body.mobile-layout #msbar::before, html.pod-fs-on body.mobile-layout #msbar .msh, html.pod-fs-on body.mobile-layout #msbar .msg, html.pod-fs-on body.mobile-layout #msbar .msx, html.pod-fs-on body.mobile-layout #msbar .msc { display: none !important; }
-html.pod-fs-on body.mobile-layout #msbar .msb { flex: 1 1 0; max-height: 46px; }
+/* Dashboard (alt çubuk): tam ekranda normal tab bar'ın küçük, dikey, yazısız sürümü (çentik + baloncuk korunur; kabuğu JS çizer) */
+html.pod-fs-on body.mobile-layout { --fs-r: calc(58px + env(safe-area-inset-bottom, 0px)); }
+html.pod-fs-on body.mobile-layout #msbar { left: auto; right: calc(env(safe-area-inset-bottom, 0px) + 6px); top: 10px; bottom: 10px; width: 46px; height: auto; padding: 4px 0; flex-direction: column; align-items: stretch; }
+html.pod-fs-on body.mobile-layout #msbar::before, html.pod-fs-on body.mobile-layout #msbar .msh { display: none !important; }
+html.pod-fs-on body.mobile-layout #msbar .msx, html.pod-fs-on body.mobile-layout #msbar .msg { left: -19px; top: 0; }
+html.pod-fs-on body.mobile-layout #msbar .msb { flex: 1 1 0; min-width: 0; min-height: 0; flex-direction: row; }
 html.pod-fs-on body.mobile-layout #msbar .msb .msl { display: none; }
-html.pod-fs-on body.mobile-layout #msbar .msb .ico, html.pod-fs-on body.mobile-layout #msbar .msb svg { width: 22px; height: 22px; }
-html.pod-fs-on body.mobile-layout #msbar .msb.hid { opacity: 1; pointer-events: auto; transform: none; }
-html.pod-fs-on body.mobile-layout #msbar .msb.hid:not(.msd) { color: var(--accent); }
+html.pod-fs-on body.mobile-layout #msbar .msb .ico, html.pod-fs-on body.mobile-layout #msbar .msb svg { width: 20px; height: 20px; }
+html.pod-fs-on body.mobile-layout #msbar .msc { left: -16px; top: 0; width: 40px; height: 40px; }
+html.pod-fs-on body.mobile-layout #msbar .msc .mc-tab svg { width: 20px; height: 20px; }
+html.pod-fs-on body.mobile-layout #msbar .msc .mc-tab b { display: none; }
+html.pod-fs-on body.mobile-layout #msbar .msc-m { font-size: 7px; }
+html.pod-fs-on body.mobile-layout #msbar .msc-d { font-size: 17px; margin-top: 1px; }
 
 /* Dashboard'dan açılan pencereler yatay çerçeveye göre açılır, şeridin yanında biter */
 html.pod-fs-on body.mobile-layout #mssheet { left: auto; right: calc(var(--fs-r) + 8px); top: auto; bottom: 8px; width: min(460px, calc(100% - var(--fs-r) - 24px)); max-height: calc(100% - 16px); }
@@ -10414,7 +10418,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const f = flyEl(), box = f.firstChild, yb = document.querySelector('.year-filter-bar'); if (!yb) return;
             clearTimeout(flyT); box.innerHTML = ''; box.appendChild(yb);
             const r = el.getBoundingClientRect(), sr = document.getElementById('side-left').getBoundingClientRect();
-            f.style.left = (sr.right - 6) + 'px'; f.style.top = r.top + 'px'; f.classList.add('on'); flySrcMark(el);
+            f.style.left = (sr.right + (document.getElementById('side-left').classList.contains('has-shell') && document.body.classList.contains('sb-collapsed') ? 20 : -6)) + 'px'; f.style.top = r.top + 'px'; f.classList.add('on'); flySrcMark(el);
             const hh = f.getBoundingClientRect().height; if (r.top + hh > innerHeight - 12) f.style.top = Math.max(12, innerHeight - hh - 12) + 'px';
         }
         function flyHideSoon() { clearTimeout(flyT); flyT = setTimeout(flyHide, 220); }
@@ -10427,7 +10431,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 const b = el.cloneNode(true), ic = b.querySelector('.mi-ico'); if (ic) ic.remove(); box.appendChild(b);
             }
             const r = el.getBoundingClientRect(), sr = document.getElementById('side-left').getBoundingClientRect();
-            f.style.left = (sr.right - 6) + 'px'; f.style.top = r.top + 'px'; f.classList.add('on');
+            f.style.left = (sr.right + (document.getElementById('side-left').classList.contains('has-shell') && document.body.classList.contains('sb-collapsed') ? 20 : -6)) + 'px'; f.style.top = r.top + 'px'; f.classList.add('on');
             flySrcMark(el);
             const hh = f.getBoundingClientRect().height;
             if (r.top + hh > innerHeight - 12) f.style.top = Math.max(12, innerHeight - hh - 12) + 'px';
@@ -10513,50 +10517,135 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             jrPlaceBar(wide);
             if (typeof positionPanel === 'function') positionPanel();
         }
-        /* Daraltılmış (ikon) panel: mobil tab bar'daki baloncuk modeli.
-           Üzerine gelince baloncuk ikonlar arasında gezinir; tıklayınca yan menü açılır; seçili/açık öğenin üzerinde durur. */
+        /* Daraltılmış (ikon) panel: mobil tab bar'ın birebir PC karşılığı.
+           Çentikli kabuk + panelin dışına taşan baloncuk (içinde ikon + etiket); varsayılan konum üstteki tarih (bugün);
+           üzerine gelince baloncuk ikonlar arasında kayar, tıklayınca yan menü açılır. */
         function sbBubInit(side) {
             if (!side || side.__bub) return; side.__bub = 1;
-            const SZ = 44;
-            let bub = document.getElementById('sb-bub');
-            if (!bub) { bub = document.createElement('i'); bub.id = 'sb-bub'; bub.setAttribute('aria-hidden', 'true'); side.appendChild(bub); }
-            let hov = null, raf = 0, shown = false, mark = null;
+            const OV = 24, RB = 26, WN = 54, DEP = 40;
+            const MONS = ['OCA', 'ŞUB', 'MAR', 'NİS', 'MAY', 'HAZ', 'TEM', 'AĞU', 'EYL', 'EKİ', 'KAS', 'ARA'];
+            let shell = document.getElementById('sb-shell'), bub = document.getElementById('sb-bub');
+            if (!shell) { shell = document.createElement('div'); shell.id = 'sb-shell'; shell.setAttribute('aria-hidden', 'true'); shell.innerHTML = '<div class="fill"></div><svg><path d=""/></svg>'; }
+            if (!bub) { bub = document.createElement('div'); bub.id = 'sb-bub'; bub.setAttribute('aria-hidden', 'true'); bub.innerHTML = '<span class="bb-date"><span class="m"></span><span class="d"></span></span><span class="bb-tab"></span>'; }
+            const fill = shell.querySelector('.fill'), svg = shell.querySelector('svg'), pth = shell.querySelector('path');
+            const bm = bub.querySelector('.m'), bd = bub.querySelector('.d'), tab = bub.querySelector('.bb-tab');
+            let W = 0, H = 0, R = 30, curBy = null, raf = 0, aRaf = 0, hov = null, mark = null, lastKey = null;
+            const ensure = () => {
+                if (!side.classList.contains('has-shell')) side.classList.add('has-shell');
+                if (shell.parentNode !== side) side.insertBefore(shell, side.firstChild);
+                if (bub.parentNode !== side) side.appendChild(bub);
+            };
             const col = () => document.body.classList.contains('wide-layout') && document.body.classList.contains('sb-collapsed');
+            const anOpen = () => { try { return typeof isAnalysisOpen === 'function' ? !!isAnalysisOpen() : true; } catch (e) { return true; } };
             const rowOf = el => {
                 if (!el || !el.closest) return null;
                 const g = el.closest('.menu-group'); if (g) return g.querySelector('.menu-group-head');
-                return el.closest('#sb-yr, .menu-nav > .menu-item');
+                return el.closest('#sb-brand, #sb-yr, .menu-nav > .menu-item');
             };
-            const rest = () => side.querySelector('.fly-src') || side.querySelector('.menu-nav > .menu-item.active') || side.querySelector('.menu-group.has-active .menu-group-head');
-            const hide = () => { if (bub.classList.contains('on')) bub.classList.remove('on'); shown = false; if (mark) { mark.classList.remove('bub-on'); mark = null; } };
-            const place = () => {
-                raf = 0;
+            const anchor = row => row && row.id === 'sb-brand' ? (row.querySelector('i') || row) : row;
+            const restRow = () => side.querySelector('.fly-src') || (anOpen() ? (side.querySelector('.menu-nav > .menu-item.active') || side.querySelector('.menu-group.has-active .menu-group-head')) : null);
+            const rest = () => restRow() || side.querySelector('#sb-brand');
+            /* ---- çentikli kabuk (mobil prof/pathFor'un dikey karşılığı) ---- */
+            function prof(y, by) {
+                let base = OV;
+                if (y < R) base = OV + R - Math.sqrt(Math.max(0, R * R - (R - y) * (R - y)));
+                else if (y > H - R) { const dy = y - (H - R); base = OV + R - Math.sqrt(Math.max(0, R * R - dy * dy)); }
+                const u = (y - by) / WN; let bell = OV - 6;
+                if (Math.abs(u) < 1) { const q = 1 - u * u; bell = OV - 6 + (DEP + 6) * q * q; }
+                const k = 2.5, m = Math.max(base, bell);
+                return m + k * Math.log(Math.exp((base - m) / k) + Math.exp((bell - m) / k));
+            }
+            function pathFor(by) {
+                const X = ym => (W + OV - ym).toFixed(1);
+                let d = 'M' + R + ',0', y;
+                for (y = 0; y < H; y += 2.5) d += 'L' + X(prof(y, by)) + ',' + y.toFixed(1);
+                d += 'L' + X(prof(H, by)) + ',' + H + 'L' + R + ',' + H + 'A' + R + ',' + R + ' 0 0 1 0,' + (H - R) + 'L0,' + R + 'A' + R + ',' + R + ' 0 0 1 ' + R + ',0Z';
+                return d;
+            }
+            function setShape(by) {
+                const d = pathFor(by);
+                pth.setAttribute('d', d);
+                fill.style.clipPath = fill.style.webkitClipPath = "path('" + d + "')";
+                bub.style.translate = (W - 30 - side.clientLeft) + 'px ' + (by - RB - side.clientTop) + 'px';
+            }
+            function measure() {
+                const w = side.offsetWidth, h = side.offsetHeight;
+                const r = Math.min(parseFloat(getComputedStyle(side).borderTopLeftRadius) || 30, w / 2, h / 2);
+                if (w === W && h === H && r === R) return false;
+                W = w; H = h; R = r;
+                shell.style.width = fill.style.width = (W + OV) + 'px'; shell.style.height = fill.style.height = H + 'px';
+                svg.setAttribute('width', W + OV); svg.setAttribute('height', H);
+                return true;
+            }
+            function ease(t) { const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+            /* ---- baloncuğun içeriği: tarih (ana konum) ya da ikon + etiket ---- */
+            const iconOf = row => { const e = row.querySelector('.mg-ico svg, .mi-ico svg') || row.querySelector('svg'); return e ? e.outerHTML : ''; };
+            const labelOf = row => {
+                if (row.id === 'sb-yr') return 'Yıl';
+                const n = row.querySelector('.mg-name'); if (n) return n.textContent.trim();
+                const c = row.cloneNode(true); c.querySelectorAll('.mi-ico, .mg-ico, svg').forEach(x => x.remove());
+                return (c.textContent || '').replace(/\s+/g, ' ').trim();
+            };
+            function content(row) {
+                const home = row.id === 'sb-brand', now = new Date();
+                const mt = MONS[now.getMonth()], dt = String(now.getDate());
+                if (bm.textContent !== mt) bm.textContent = mt;
+                if (bd.textContent !== dt) bd.textContent = dt;
+                bub.classList.toggle('home', home);
+                const key = home ? 'home' : (row.id || labelOf(row));
+                if (key !== lastKey) {
+                    lastKey = key;
+                    if (!home) {
+                        const lb = labelOf(row), fs = lb.length > 10 ? 7 : lb.length > 8 ? 7.5 : 8.5;
+                        tab.innerHTML = iconOf(row) + '<b style="font-size:' + fs + 'px">' + lb.replace(/</g, '&lt;') + '</b>';
+                    }
+                    bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop');
+                }
+            }
+            function hide() { bub.classList.toggle('on', false); curBy = null; lastKey = null; if (mark) { mark.classList.remove('bub-on'); mark = null; } }
+            function place() {
+                raf = 0; ensure();
                 if (!col()) { hide(); return; }
-                const t = hov || rest();
-                if (!t || !t.offsetParent) { hide(); return; }
-                if (mark && mark !== t) mark.classList.remove('bub-on');
-                const sr = side.getBoundingClientRect(), r = t.getBoundingClientRect();
-                const x = r.left - sr.left - side.clientLeft + (r.width - SZ) / 2, y = r.top - sr.top - side.clientTop + (r.height - SZ) / 2;
-                if (!shown) bub.style.transition = 'none';
-                bub.style.translate = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
-                if (!shown) { void bub.offsetWidth; bub.style.transition = ''; }
-                if (!bub.classList.contains('on')) bub.classList.add('on');
-                shown = true;
-                if (!t.classList.contains('bub-on')) t.classList.add('bub-on');
-                mark = t;
-            };
+                measure();
+                const row = hov || rest(), anc = anchor(row);
+                if (!row || !anc || !anc.offsetParent) { hide(); setShape(-300); return; }
+                const sr = side.getBoundingClientRect(), r = anc.getBoundingClientRect();
+                const target = r.top - sr.top + r.height / 2;
+                if (mark && mark !== row) mark.classList.remove('bub-on');
+                mark = row; row.classList.toggle('bub-on', true);
+                content(row);
+                cancelAnimationFrame(aRaf);
+                if (!bub.classList.contains('on') || curBy === null || Math.abs(target - curBy) < .5) {
+                    curBy = target; setShape(target); bub.classList.toggle('on', true); return;
+                }
+                const from = curBy, t0 = performance.now(), dur = 400;
+                (function step(now) {
+                    const t = Math.min(1, (now - t0) / dur);
+                    curBy = from + (target - from) * ease(t); setShape(curBy);
+                    if (t < 1) aRaf = requestAnimationFrame(step);
+                })(t0);
+            }
             const req = () => { if (!raf) raf = requestAnimationFrame(place); };
             side.addEventListener('mouseover', e => {
                 if (!col()) return;
                 const row = rowOf(e.target); if (!row) return;
-                if (!row.title) { const n = row.querySelector('.mg-name'); const tx = ((n || row).textContent || '').trim(); if (tx) row.title = tx; }
                 if (hov !== row) { hov = row; req(); }
             });
             side.addEventListener('mouseleave', () => { hov = null; req(); });
-            /* tıklama: grup / yıl simgesi yan menüyü açar (tekrar tıklayınca kapanır); doğrudan öğeler normal çalışır */
+            bub.addEventListener('click', e => {
+                e.stopPropagation();
+                const t = mark && (mark.id === 'sb-brand' ? mark.querySelector('i') : mark); if (t) t.click();
+            });
+            function goHome() {
+                flyHide();
+                try { if (typeof isAnalysisOpen === 'function' && isAnalysisOpen() && typeof closeAnalysisPanel === 'function') closeAnalysisPanel(); } catch (e) {}
+                req();
+            }
+            /* tıklama: grup / yıl simgesi yan menüyü açar (tekrar tıklayınca kapanır); tarih: açık sayfa varsa ana ekrana, yoksa bugüne işlem ekler */
             side.addEventListener('click', e => {
                 if (!col()) return;
                 const f = document.getElementById('sb-fly'), open = !!(f && f.classList.contains('on'));
+                if (e.target.closest('#sb-brand')) { if (restRow()) { e.preventDefault(); e.stopPropagation(); goHome(); } return; }
                 const y = e.target.closest('#sb-yr');
                 if (y) { e.preventDefault(); e.stopPropagation(); if (open && f.querySelector('.year-filter-bar')) flyHide(); else flyYear(y); return; }
                 const g = e.target.closest('.menu-group');
@@ -10573,10 +10662,13 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 if (f && f.classList.contains('on') && !e.target.closest('#sb-fly, #side-left')) flyHide();
             });
             document.addEventListener('keydown', e => { if (e.key === 'Escape') { const f = document.getElementById('sb-fly'); if (f && f.classList.contains('on')) flyHide(); } });
-            new MutationObserver(req).observe(side, { subtree: true, attributes: true, attributeFilter: ['class'] });
+            const changed = recs => { if (recs.some(m => m.target.getAttribute('class') !== m.oldValue)) req(); };
+            new MutationObserver(changed).observe(side, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
             new MutationObserver(() => { req(); setTimeout(req, 480); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            const ap = document.getElementById('an-panel'); if (ap) new MutationObserver(changed).observe(ap, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+            if (window.ResizeObserver) new ResizeObserver(req).observe(side);
             window.addEventListener('resize', req);
-            req();
+            ensure(); req(); setTimeout(req, 400);
         }
         function glassInit() {
             const layout = document.querySelector('.app-layout'), main = document.querySelector('.main-col'), side = document.getElementById('side-left'), right = document.getElementById('side-right');
@@ -25194,7 +25286,15 @@ function psimReset() {
         document.addEventListener('visibilitychange', function () { if (!document.hidden) dateApply(); });
 
         /* ---- Çentikli oval kabuk: üst kenar = köşe yayları ile baloncuk çentiğinin yumuşak birleşimi ---- */
-        var BH = 62, OV = 24, RC = 31, RB = 26, WN = 54, DEP = 40, W = 0, curBx = null, raf = 0, curAct = null, lastAct = '#';
+        var BH = 62, OV = 24, RC = 31, RB = 26, WN = 54, DEP = 40, W = 0, curBx = null, raf = 0, curAct = null, lastAct = '#', V = false;
+        /* video tam ekranında çubuk dikey ve küçük: aynı çentikli kabuk, eksenler yer değiştirir */
+        function syncMode() {
+            var v = document.documentElement.classList.contains('pod-fs-on');
+            if (v === V && W) return false;
+            V = v;
+            if (V) { BH = 46; OV = 19; RC = 23; RB = 20; WN = 42; DEP = 31; } else { BH = 62; OV = 24; RC = 31; RB = 26; WN = 54; DEP = 40; }
+            W = 0; curBx = null; return true;
+        }
         function prof(x, bx) {
             var base = OV;
             if (x < RC) base = OV + RC - Math.sqrt(Math.max(0, RC * RC - (RC - x) * (RC - x)));
@@ -25204,26 +25304,29 @@ function psimReset() {
             var k = 2.5, m = Math.max(base, bell);
             return m + k * Math.log(Math.exp((base - m) / k) + Math.exp((bell - m) / k));
         }
+        function P(x, y) { return V ? y.toFixed(1) + ',' + x.toFixed(1) : x.toFixed(1) + ',' + y.toFixed(1); }
         function pathFor(bx) {
-            var e = OV + BH, d = 'M0,' + (e - RC), x;
-            for (x = 0; x < W; x += 2.5) d += 'L' + x.toFixed(1) + ',' + prof(x, bx).toFixed(1);
-            d += 'L' + W + ',' + prof(W, bx).toFixed(1) + 'L' + W + ',' + (e - RC) + 'A' + RC + ',' + RC + ' 0 0 1 ' + (W - RC) + ',' + e + 'L' + RC + ',' + e + 'A' + RC + ',' + RC + ' 0 0 1 0,' + (e - RC) + 'Z';
+            var e = OV + BH, sw = V ? 0 : 1, d = 'M' + P(0, e - RC), x;
+            for (x = 0; x < W; x += 2.5) d += 'L' + P(x, prof(x, bx));
+            d += 'L' + P(W, prof(W, bx)) + 'L' + P(W, e - RC) + 'A' + RC + ',' + RC + ' 0 0 ' + sw + ' ' + P(W - RC, e) + 'L' + P(RC, e) + 'A' + RC + ',' + RC + ' 0 0 ' + sw + ' ' + P(0, e - RC) + 'Z';
             return d;
         }
         function setShape(bx) {
             var d = pathFor(bx);
             for (var i = 0; i < mps.length; i++) mps[i].setAttribute('d', d);
             glass.style.clipPath = glass.style.webkitClipPath = "path('" + d + "')";
-            bubble.style.transform = 'translateX(' + (bx - RB).toFixed(1) + 'px)';
+            bubble.style.transform = (V ? 'translateY(' : 'translateX(') + (bx - RB).toFixed(1) + 'px)';
         }
-        function slotCenter(i) { var el = slots[i]; return el.offsetLeft + el.offsetWidth / 2; }
+        function slotCenter(i) { var el = slots[i]; return V ? el.offsetTop + el.offsetHeight / 2 : el.offsetLeft + el.offsetWidth / 2; }
         function ease(t) { var c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
         function place(animate) {
-            var w = bar.clientWidth; if (!w) return;
+            if (syncMode()) animate = false;
+            var w = V ? bar.clientHeight : bar.clientWidth; if (!w) return;
             if (w !== W) {
                 W = w; animate = false; curBx = null;
-                for (var i = 0; i < svgs.length; i++) { svgs[i].setAttribute('width', W); svgs[i].setAttribute('height', OV + BH); }
-                glass.style.width = W + 'px'; glass.style.height = (OV + BH) + 'px';
+                var sw = V ? OV + BH : W, sh = V ? W : OV + BH;
+                for (var i = 0; i < svgs.length; i++) { svgs[i].setAttribute('width', sw); svgs[i].setAttribute('height', sh); }
+                glass.style.width = sw + 'px'; glass.style.height = sh + 'px';
             }
             var target = slotCenter(SLOT[curAct || 'home']);
             cancelAnimationFrame(raf);
@@ -25251,6 +25354,7 @@ function psimReset() {
         }
         if (window.ResizeObserver) new ResizeObserver(function () { place(false); }).observe(bar);
         window.addEventListener('resize', function () { place(false); });
+        new MutationObserver(function () { place(false); setTimeout(function () { place(false); }, 60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
         function appendClones(list) {
             list.forEach(function (b) { body.appendChild(b.cloneNode(true)); });
@@ -25364,8 +25468,25 @@ function psimReset() {
             var changed = next !== curAct;
             curAct = next; syncBubble(); place(true);
         }
+        /* Video tam ekranken (sayfa yatık) başka sayfaya geçilirse tam ekrandan çıkılır; aksi halde ekran yatay kalıp video kapatılamaz */
+        function exitVideoFs() {
+            var h = document.documentElement;
+            if (!h.classList.contains('pod-fs-on')) return;
+            try {
+                document.querySelectorAll('.pod-fs').forEach(function (b) { if (typeof podFsOff === 'function') podFsOff(b); else b.classList.remove('pod-fs'); });
+                if (typeof podFsOff === 'function') podFsOff(null);
+            } catch (e) {}
+            h.classList.remove('pod-fs-on');
+        }
+        /* emniyet: oynatıcı artık yoksa / görünmüyorsa tam ekran modu açık kalmasın */
+        setInterval(function () {
+            if (!document.documentElement.classList.contains('pod-fs-on')) return;
+            var b = document.querySelector('.pod-fs');
+            if (!b || !b.isConnected || !b.getClientRects().length) exitVideoFs();
+        }, 500);
         function goHome() {
-            closeSheet(); closePanels();
+            exitVideoFs();
+            closeSheet(); closePanels(); closeDayWins();
             try { if (isAnalysisOpen()) closeAnalysisPanel(); } catch (e) {}
             markBar();
         }
@@ -25387,11 +25508,24 @@ function psimReset() {
             var m = document.getElementById('entry-modal');
             if (m && m.style.display === 'flex' && typeof closeModal === 'function') closeModal();
         }
+        /* bugünün işlem / günün analizi pencereleri (ana ekran düğmesiyle aç-kapa) */
+        function dayWinOpen() {
+            var a = document.getElementById('entry-modal'), w = document.getElementById('wk-modal');
+            return !!((a && a.style.display === 'flex') || (w && w.style.display === 'flex'));
+        }
+        function closeDayWins() {
+            try { wkBack = null; } catch (e) {}   // kapatınca başka pencereye geri dönmesin
+            try { var a = document.getElementById('entry-modal'); if (a && a.style.display === 'flex' && typeof closeModal === 'function') closeModal(); } catch (e) {}
+            var a2 = document.getElementById('entry-modal'); if (a2) a2.style.display = 'none';
+            var w = document.getElementById('wk-modal'); if (w) w.style.display = 'none';
+            try { wkCur = null; } catch (e) {}
+        }
         bar.addEventListener('click', function (e) {
             if (!(e.target.closest('.msc') && !curAct)) closeEntry();   // ekle dışındaki bar eylemleri açık işlem penceresini kapatır
             if (e.target.closest('.msc')) {
-                if (!curAct) {   // ana ekran: bugüne işlem ekle
+                if (!curAct) {   // ana ekran: bugüne işlem ekle; pencere açıkken tekrar basınca kapanıp ana ekrana döner
                     closeSheet(); closePanels();
+                    if (dayWinOpen()) { closeDayWins(); return; }
                     if (typeof openModal === 'function' && typeof formatDate === 'function') openModal(formatDate(new Date()));
                 } else if (openKey === curAct) closeSheet(); else openSheet(curAct);
                 return;
@@ -25402,6 +25536,8 @@ function psimReset() {
         });
         back.addEventListener('click', closeSheet);
         sheet.addEventListener('click', function (e) {
+            var nav = e.target.closest('.menu-item, .mss-tile, .mss-search');
+            if (nav && !/Renk teması|Diğer ayarlar|Gece|Glassy/.test(nav.textContent || '')) exitVideoFs();
             if (e.target.closest('.menu-item')) setTimeout(closeSheet, 0);
         });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openKey) closeSheet(); });
@@ -26373,27 +26509,56 @@ function toggleMatte() { if (isGlassy()) pickSkin(baseTheme()); else pickSkin(ba
 </style>
 
 <style id="sb-bubble-css">
-/* Daraltılmış dashboard: mobil tab bar baloncuğu (hover'da gezinir, açık öğede durur) */
-#sb-bub { display: none; }
-body.wide-layout.sb-collapsed #sb-bub {
-    display: block; position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; pointer-events: none; z-index: 0;
-    opacity: 0; scale: .6; translate: 0 0; box-sizing: border-box;
-    transition: translate .42s cubic-bezier(.3,1.35,.5,1), opacity .2s, scale .3s cubic-bezier(.3,1.5,.5,1);
+/* ===== Daraltılmış dashboard: mobil tab bar tasarımının PC karşılığı (çentikli kabuk + taşan baloncuk) ===== */
+#sb-shell, #sb-bub { display: none; }
+body.wide-layout.sb-collapsed #side-left > #sb-shell { display: block; position: absolute; left: -1px; top: -1px; z-index: 0; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(0,0,0,.2)); }
+#sb-shell .fill { position: absolute; left: 0; top: 0; background: var(--card-bg); }
+#sb-shell svg { position: absolute; left: 0; top: 0; overflow: visible; }
+#sb-shell path { fill: none; stroke: var(--card-border); stroke-width: 1; }
+:root[data-skin="glassy"] body.wide-layout.sb-collapsed #side-left > #sb-shell { filter: drop-shadow(0 16px 24px rgba(var(--g-deep),.4)); }
+:root[data-skin="glassy"] #sb-shell .fill { background: linear-gradient(180deg, rgba(var(--g-a),.62), rgba(var(--g-deep),.55)); }
+:root[data-skin="glassy"] #sb-shell path { stroke: rgba(255,255,255,.4); }
+:root[data-skin="glassy"][data-glass="dark"] body.wide-layout.sb-collapsed #side-left > #sb-shell { filter: drop-shadow(0 16px 24px rgba(0,0,0,.5)); }
+:root[data-skin="glassy"][data-glass="dark"] #sb-shell .fill { background: linear-gradient(180deg, rgba(var(--g-beam),.5), rgba(10,10,14,.74)); }
+:root[data-skin="glassy"][data-glass="dark"] #sb-shell path { stroke: rgba(255,255,255,.14); }
+:root[data-skin="glassy"][data-gpal]:not(#gp) #sb-shell .fill { background: linear-gradient(180deg, rgba(var(--gp-side),.94), rgba(var(--gp-side2),.92)); }
+:root[data-skin="glassy"][data-gpal]:not(#gp) #sb-shell path { stroke: rgba(var(--gp-side-on-rgb),.2); }
+:root[data-pal]:not(#x) #sb-shell .fill { background: var(--pal-side); }
+:root[data-pal]:not(#x) #sb-shell path { stroke: rgba(var(--pal-side-on-rgb),.2); }
+/* panelin kendi zemini/çerçevesi kalkar: kabuk çizer */
+:root body.wide-layout.sb-collapsed:not(#x) #side-left.has-shell { background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* baloncuk (mobildeki .msc ile aynı) */
+body.wide-layout.sb-collapsed #side-left > #sb-bub {
+    display: block; position: absolute; left: 0; top: 0; z-index: 3; width: 52px; height: 52px; margin: 0; padding: 0; border-radius: 50%; cursor: pointer;
+    color: var(--on-accent, #fff); opacity: 0; scale: .6; will-change: translate; user-select: none;
+    transition: opacity .2s, scale .3s cubic-bezier(.3,1.5,.5,1);
     background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 74%, #fff) 0%, var(--accent) 52%, color-mix(in srgb, var(--accent) 78%, #000) 100%);
     box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.1);
 }
-body.wide-layout.sb-collapsed #sb-bub.on { opacity: 1; scale: 1; }
-:root[data-skin="glassy"] body.wide-layout.sb-collapsed #sb-bub {
-    background: linear-gradient(145deg, rgba(255,255,255,.45), rgba(255,255,255,.16)); border: 1px solid rgba(255,255,255,.45);
-    box-shadow: 0 10px 24px rgba(var(--g-deep),.38), 0 0 18px rgba(255,255,255,.2), inset 0 1px 0 rgba(255,255,255,.6);
-}
-/* satırların kendi hover/aktif arka planı ve yan çubuk kalkar; vurguyu baloncuk taşır */
-:root body.wide-layout.sb-collapsed:not(#x) #side-left :is(.menu-item, .menu-group-head, #sb-yr) { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; border-color: transparent !important; transform: none !important; }
+body.wide-layout.sb-collapsed #side-left > #sb-bub.on { opacity: 1; scale: 1; }
+#sb-bub > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .2s; }
+#sb-bub .bb-tab { gap: 3px; opacity: 0; } #sb-bub:not(.home) .bb-tab { opacity: 1; }
+#sb-bub .bb-date { opacity: 0; } #sb-bub.home .bb-date { opacity: 1; }
+#sb-bub .bb-tab svg { width: 21px; height: 21px; flex: none; }
+#sb-bub .bb-tab b { max-width: 44px; overflow: hidden; font-weight: 700; line-height: 1; letter-spacing: 0; white-space: nowrap; }
+#sb-bub .m { font-size: 8.5px; font-weight: 800; letter-spacing: .14em; line-height: 1; opacity: .85; padding-left: .14em; }
+#sb-bub .d { font-size: 21px; font-weight: 800; line-height: 1; letter-spacing: -.03em; margin-top: 2px; }
+#sb-bub.pop .bb-tab { animation: sbBubPop .38s cubic-bezier(.3,1.5,.5,1); }
+@keyframes sbBubPop { from { transform: scale(.55); } to { transform: scale(1); } }
+
+/* satırlar: baloncuğun altındaki simge gizlenir (mobildeki .msb.hid), hover/aktif arka planları kalkar */
+:root body.wide-layout.sb-collapsed:not(#x) #side-left :is(.menu-item, .menu-group-head, #sb-yr) { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; border-color: transparent !important; transform: none !important; transition: opacity .25s, scale .25s cubic-bezier(.3,1.4,.5,1) !important; }
 :root body.wide-layout.sb-collapsed:not(#x) #side-left :is(.menu-item, .menu-group-head)::before { display: none !important; }
-:root body.wide-layout.sb-collapsed:not(#x) #side-left .bub-on { color: var(--on-accent, #fff) !important; }
-:root body.wide-layout.sb-collapsed:not(#x) #side-left .bub-on :is(.mi-ico, .mg-ico) { color: var(--on-accent, #fff) !important; filter: none; }
-:root[data-skin="glassy"] body.wide-layout.sb-collapsed:not(#x) #side-left .bub-on, :root[data-skin="glassy"] body.wide-layout.sb-collapsed:not(#x) #side-left .bub-on :is(.mi-ico, .mg-ico) { color: #fff !important; }
-@media (prefers-reduced-motion: reduce) { body.wide-layout.sb-collapsed #sb-bub { transition: opacity .1s; } }
+:root body.wide-layout.sb-collapsed:not(#x) #side-left :is(.menu-item, .menu-group-head):is(:hover, :focus-visible, .fly-src) :is(.mi-ico, .mg-ico) { transform: none !important; filter: none !important; }
+:root body.wide-layout.sb-collapsed:not(#x) #side-left :is(.menu-item, .menu-group-head, #sb-yr, #sb-brand).bub-on { opacity: 0; scale: .6; }
+/* tarih satırı: baloncuk başka yerdeyken takvim simgesi (mobildeki "Bugün" düğmesi) */
+:root body.wide-layout.sb-collapsed:not(#x) #side-left.has-shell #sb-brand { padding: 0; }
+:root body.wide-layout.sb-collapsed:not(#x) #side-left.has-shell #sb-brand i { position: relative; width: 44px; height: 44px; background: transparent !important; color: var(--text-muted); font-size: 10px; font-weight: 800; letter-spacing: 0; line-height: 1; padding-top: 3px; box-sizing: border-box; overflow: visible; }
+:root body.wide-layout.sb-collapsed:not(#x) #side-left.has-shell #sb-brand i::after { content: ""; position: absolute; left: 11px; top: 11px; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid currentColor; border-top-width: 5px; border-radius: 6px; }
+/* aç/kapat düğmesi taşan baloncukla çakışmasın: daraltılmışta panelin üst kenarına, ortaya */
+:root body.wide-layout.sb-collapsed:not(#x) #sb-toggle { top: -14px; left: calc(var(--sb-w) / 2 - 14px); }
+@media (prefers-reduced-motion: reduce) { body.wide-layout.sb-collapsed #side-left > #sb-bub { transition: opacity .1s; } }
 </style>
 </body>
 </html>
