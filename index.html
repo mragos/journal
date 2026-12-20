@@ -20,7 +20,7 @@
             var t = 'light';
             var mob = window.innerWidth <= 768, fresh = true;
             try { fresh = !sessionStorage.getItem('tj_tod'); } catch (e) {}
-            window.__todFresh = mob && fresh;
+            window.__todFresh = fresh;   /* mobil ve PC: oturumdaki ilk açılış */
             try {
                 if (mob && fresh) {
                     /* Mobil ilk açılış, telefon saatine göre: 08:00-19:00 Matte + gündüz · 19:00-08:00 Glassy + koyu gri gece */
@@ -31,6 +31,7 @@
                     if (night) localStorage.setItem('trade_journal_glass_hue', '-2');
                 } else if (!mob) {
                     localStorage.setItem('trade_journal_theme', 'light'); localStorage.setItem('trade_journal_glass_mode', 'light');   // her açılışta aydınlık tema
+                    if (fresh) localStorage.setItem('trade_journal_skin', '');   // PC ilk açılış: Matte (Glassy değil) + Lacivert·Sis·Amber
                 }
             } catch (e) {}
             var sk = null, gm = null, th = null; try { sk = localStorage.getItem('trade_journal_skin'); gm = localStorage.getItem('trade_journal_glass_mode'); th = localStorage.getItem('trade_journal_theme'); } catch (e) {}
@@ -5047,9 +5048,9 @@
         #msbar .msc {
             position: absolute; left: 0; top: -22px; z-index: 4; width: 52px; height: 52px; margin: 0; padding: 0; border: 0; border-radius: 50%;
             display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent;
-            color: var(--on-accent, #fff); will-change: transform;
-            background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 74%, #fff) 0%, var(--accent) 52%, color-mix(in srgb, var(--accent) 78%, #000) 100%);
-            box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.1);
+            color: var(--bubble-on); will-change: transform;
+            background: linear-gradient(155deg, color-mix(in srgb, var(--bubble-c) 74%, #fff) 0%, var(--bubble-c) 52%, color-mix(in srgb, var(--bubble-c) 78%, #000) 100%);
+            box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--bubble-c) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.1);
         }
         #msbar .msc > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .2s; }
         #msbar .msc .mc-tab { opacity: 0; gap: 3px; } #msbar .msc.home .mc-tab { opacity: 0; } #msbar .msc:not(.home) .mc-tab { opacity: 1; }
@@ -5720,7 +5721,6 @@
 <style>
 .weekly-cell { cursor: pointer; position: relative; }
 .weekly-cell.wk-blank { opacity: .55; } .weekly-cell.wk-blank:hover { opacity: 1; }
-.weekly-cell.wk-has::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .wk-content { width: 520px; }
 .wk-head { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
 .wk-head h3 { flex: 1; margin: 0; font-size: 1.15rem; letter-spacing: -0.02em; color: var(--text-main); }
@@ -6252,6 +6252,9 @@ body.usd-mode .year-buttons-container #be-toggle-btn { display: none; }
     .wk-pk-n { left: 14px; bottom: 14px; font-size: 13px; padding: 5px 12px; } .wk-pk-c { right: 14px; top: 14px; width: 30px; height: 30px; } .wk-pk-c svg { width: 17px; height: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { .wk-pk-bar, .wk-pk-i, .wk-pk-i img, .wk-pk-c, .wk-pk-c svg { transition: none; } }
+/* ---- Balon rengi: özel seçim (--bubble) > glassy gece varsayılanı #FFD208 > vurgu rengi ---- */
+:root { --bubble-c: var(--bubble, var(--accent)); --bubble-on: var(--bubble-text, var(--on-accent, #fff)); }
+:root[data-skin="glassy"][data-glass="dark"] { --bubble-c: var(--bubble, #FFD208); --bubble-on: var(--bubble-text, #000000); }
 /* ---- Günün Sözü: ikon düğmeler, tek sıra (mobil ve bilgisayarda aynı) ---- */
 .q-actions { flex-wrap: nowrap; justify-content: center; gap: 8px; opacity: 1; }
 .q-actions .calc-mini.q-ib { flex: 1 1 0; min-width: 0; max-width: 48px; width: auto; height: 42px; min-height: 42px; padding: 0; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; }
@@ -7200,6 +7203,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                     <span class="tp-ctl"><code class="tp-hex" id="tp-neg-hex"></code><input type="color" id="tp-neg" oninput="setCustomColor('neg', this.value)" onchange="colorsCommitted()"></span></label>
                 <label class="tp-row"><span class="tp-lbl">Vurgu rengi <small>seçili düğmeler</small></span>
                     <span class="tp-ctl"><code class="tp-hex" id="tp-accent-hex"></code><input type="color" id="tp-accent" oninput="setCustomColor('accent', this.value)" onchange="colorsCommitted()"></span></label>
+                <label class="tp-row"><span class="tp-lbl">Balon rengi <small>alt çubuk / panel balonu</small></span>
+                    <span class="tp-ctl"><code class="tp-hex" id="tp-bubble-hex"></code><input type="color" id="tp-bubble" oninput="setCustomColor('bubble', this.value)" onchange="colorsCommitted()"></span></label>
                 <label class="tp-row"><span class="tp-lbl">Yazı rengi</span>
                     <span class="tp-ctl"><code class="tp-hex" id="tp-text-hex"></code><input type="color" id="tp-text" oninput="setCustomColor('text', this.value)" onchange="colorsCommitted()"></span></label>
             </section>
@@ -10248,7 +10253,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         const SKIN_KEY = 'trade_journal_skin', SB_KEY = 'trade_journal_sb_collapsed', HUE_KEY = 'trade_journal_glass_hue', GLOW_KEY = 'trade_journal_glass_glow';
         var ICON_GLASS = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10l-1.2 14.4a2 2 0 0 1-2 1.8h-3.6a2 2 0 0 1-2-1.8L7 4z"/><path d="M7.5 10h9"/></svg>';
         const GS_KEY = 'trade_journal_glass_v1';
-        var gs = (function () { const isHex = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v); try { const o = JSON.parse(localStorage.getItem(GS_KEY) || 'null') || {}; return { pos: isHex(o.pos) ? o.pos : null, neg: isHex(o.neg) ? o.neg : null, text: isHex(o.text) ? o.text : null, accent: isHex(o.accent) ? o.accent : null, bg: isHex(o.bg) ? o.bg : null, font: (o.font >= 0.5 && o.font <= 1.6) ? o.font : 1, pal: (Number.isInteger(o.pal) && o.pal > 0) ? o.pal : null }; } catch (e) { return { pos: null, neg: null, text: null, accent: null, bg: null, font: 1, pal: null }; } })();
+        var gs = (function () { const isHex = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v); try { const o = JSON.parse(localStorage.getItem(GS_KEY) || 'null') || {}; return { pos: isHex(o.pos) ? o.pos : null, neg: isHex(o.neg) ? o.neg : null, text: isHex(o.text) ? o.text : null, accent: isHex(o.accent) ? o.accent : null, bubble: isHex(o.bubble) ? o.bubble : null, bg: isHex(o.bg) ? o.bg : null, font: (o.font >= 0.5 && o.font <= 1.6) ? o.font : 1, pal: (Number.isInteger(o.pal) && o.pal > 0) ? o.pal : null }; } catch (e) { return { pos: null, neg: null, text: null, accent: null, bubble: null, bg: null, font: 1, pal: null }; } })();
         function gsSave() { try { localStorage.setItem(GS_KEY, JSON.stringify(gs)); } catch (e) {} }
         function glassReset() {
             gs = { pos: null, neg: null, text: null, accent: null, bg: null, font: 1, pal: null }; gsSave();
@@ -10867,13 +10872,14 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             return st;
         }
         function normalizeColorState(o) {
-            const st = { pos: null, neg: null, accent: null, textDark: null, textLight: null, bgDark: null, bgLight: null, bgGrad: false, pal: null, pnCustom: false, fontScale: 1, fontScaleM: 0.8, sets: [null, null, null, null, null], slot: -1, customPals: [] };
+            const st = { pos: null, neg: null, accent: null, bubble: null, textDark: null, textLight: null, bgDark: null, bgLight: null, bgGrad: false, pal: null, pnCustom: false, fontScale: 1, fontScaleM: 0.8, sets: [null, null, null, null, null], slot: -1, customPals: [] };
             if (!o || typeof o !== 'object') return st;
             if (typeof o.fontScale === 'number' && o.fontScale >= 0.5 && o.fontScale <= 1.6) st.fontScale = o.fontScale;
             if (typeof o.fontScaleM === 'number' && o.fontScaleM >= 0.5 && o.fontScaleM <= 1.6) st.fontScaleM = o.fontScaleM;
             if (isHex(o.pos)) st.pos = o.pos;
             if (isHex(o.neg)) st.neg = o.neg;
             if (isHex(o.accent)) st.accent = o.accent;
+            if (isHex(o.bubble)) st.bubble = o.bubble;
             if (st.pos === '#22c55e') st.pos = null;      // eski varsayılan -> yeni varsayılan
             if (st.neg === '#ef4444') st.neg = null;
             if (st.accent === '#6366f1') st.accent = null;
@@ -11168,7 +11174,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             showToast('Palet silindi');
         }
         function tpHexSync() {
-            ['pos', 'neg', 'accent', 'text', 'bg'].forEach(k => {
+            ['pos', 'neg', 'accent', 'bubble', 'text', 'bg'].forEach(k => {
                 const i = document.getElementById('tp-' + k), h = document.getElementById('tp-' + k + '-hex');
                 if (i && h) h.textContent = (i.value || '').toUpperCase();
             });
@@ -11247,6 +11253,9 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 st.setProperty('--accent-soft-2', rgbaFrom(a, light ? 0.06 : 0.09));
                 st.setProperty('--accent-line', rgbaFrom(a, light ? 0.4 : 0.45));
             } else ACC.forEach(n => st.removeProperty('--' + n));
+            const bubSel = isGlassy() ? (gs && gs.bubble) : colorState.bubble;   // özel balon rengi (yoksa varsayılan CSS'ten gelir)
+            if (bubSel) { st.setProperty('--bubble', bubSel); st.setProperty('--bubble-text', onAccentFor(bubSel)); }
+            else { st.removeProperty('--bubble'); st.removeProperty('--bubble-text'); }
             st.setProperty('--on-accent', onAccentFor(isGlassy() ? '#e0564b' : (accSel || defAccent())));   // açık vurguda yazı siyah, koyuda beyaz
             const tx = (isGlassy() || PL) ? null : (currentTheme() === 'light' ? colorState.textLight : colorState.textDark);
             if (tx) { st.setProperty('--text-main', tx); st.setProperty('--canvas-text', tx); }
@@ -11274,6 +11283,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             set('tp-neg', isGlassy() ? ((gs && gs.neg) || glassNeg()) : (PNp ? PNp.neg : (colorState.neg || DEFAULT_NEG)));
             set('tp-accent', isGlassy() ? (curPalId() ? palResolve(curPalId(), palMode()).acc : (gs.accent || cssHexVar('--accent') || defAccent())) : (curPalId() ? palResolve(curPalId(), currentTheme()).acc : (colorState.accent || defAccent())));
             const cs = getComputedStyle(document.documentElement);
+            set('tp-bubble', (isGlassy() ? gs.bubble : colorState.bubble) || (isGlassy() && isGlassDark() ? '#FFD208' : (cssHexVar('--accent') || defAccent())));
             const bv = cs.getPropertyValue('--bg-color').trim();
             if (isGlassy()) { const gm = cs.getPropertyValue('--g-mid').trim().split(',').map(x => parseInt(x, 10)); set('tp-bg', gs.bg || (gm.length === 3 && gm.every(n => n >= 0) ? rgbHex(gm) : '#000000')); }
             else set('tp-bg', isHex(bv) ? bv : '#000000');
@@ -11299,10 +11309,11 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         }
 
         function setCustomColor(kind, value) {
-            if (isGlassy()) { if (kind === 'pos') gs.pos = value; else if (kind === 'neg') gs.neg = value; else if (kind === 'accent') { gs.accent = value; gs.pal = null; } else if (kind === 'text') gs.text = value; gsSave(); applyCustomColors(); readThemeColors(); return; }
+            if (isGlassy()) { if (kind === 'pos') gs.pos = value; else if (kind === 'neg') gs.neg = value; else if (kind === 'accent') { gs.accent = value; gs.pal = null; } else if (kind === 'bubble') gs.bubble = value; else if (kind === 'text') gs.text = value; gsSave(); applyCustomColors(); readThemeColors(); return; }
             if (kind === 'pos') { colorState.pos = value; colorState.pnCustom = true; }
             else if (kind === 'neg') { colorState.neg = value; colorState.pnCustom = true; }
             else if (kind === 'accent') { colorState.accent = value; colorState.pal = null; }
+            else if (kind === 'bubble') { colorState.bubble = value; }
             else { colorState.pal = null; if (currentTheme() === 'dark') colorState.textDark = value; else colorState.textLight = value; }
             saveColorState();
             applyCustomColors();
@@ -11350,10 +11361,11 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function fontScaleCommitted() { refreshColorDependents(); drawEquityChart(); if (isAnalysisOpen()) renderAnalysisPanel(false); }
 
         function resetCustomColors() {
-            if (isGlassy()) { gs.pos = null; gs.neg = null; gs.text = null; gs.accent = null; gs.bg = null; gs.font = 1; gs.pal = null; gsSave(); colorState.slot = -1; saveColorState(); applyScale(); applyCustomColors(); readThemeColors(); syncThemePanel(); refreshColorDependents(); showToast('↺ Varsayılan renklere dönüldü'); return; }
+            if (isGlassy()) { gs.pos = null; gs.neg = null; gs.text = null; gs.accent = null; gs.bubble = null; gs.bg = null; gs.font = 1; gs.pal = null; gsSave(); colorState.slot = -1; saveColorState(); applyScale(); applyCustomColors(); readThemeColors(); syncThemePanel(); refreshColorDependents(); showToast('↺ Varsayılan renklere dönüldü'); return; }
             colorState.pos = null;
             colorState.neg = null;
             colorState.accent = null;
+            colorState.bubble = null;
             colorState.bgGrad = false;
             colorState.fontScale = 1;
             colorState.fontScaleM = 0.8;
@@ -25717,6 +25729,14 @@ function psimReset() {
                 if (!curAct) {   // ana ekran: bugüne işlem ekle; pencere açıkken tekrar basınca kapanıp ana ekrana döner
                     closeSheet(); closePanels();
                     if (dayWinOpen()) { closeDayWins(); return; }
+                    /* 1. basış: Hafta/Ay takvimindeyse Gün takvimine dön ve/veya sayfa aşağıdaysa en üste çık; 2. basış: bugünün gün analizi / işlem ekranı */
+                    var toDay = (typeof viewMode !== 'undefined' && viewMode !== 'day' && typeof setViewMode === 'function');
+                    var scrolled = (window.pageYOffset || document.documentElement.scrollTop || 0) > 8;
+                    if (toDay || scrolled) {
+                        if (toDay) setViewMode('day');
+                        if (scrolled) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (er) { window.scrollTo(0, 0); } }
+                        return;
+                    }
                     if (typeof openModal === 'function' && typeof formatDate === 'function') openModal(formatDate(new Date()));
                 } else if (openKey === curAct) closeSheet(); else openSheet(curAct);
                 return;
@@ -26179,11 +26199,13 @@ function psimReset() {
 #cw-wheel{position:relative;width:240px;height:240px;margin:0 auto 16px;touch-action:none;cursor:crosshair}
 #cw-wheel div{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle closest-side,#fff,#fff0),conic-gradient(from 90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
 #cw-wheel i{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 4px #000;pointer-events:none}
+#cw-prev{display:flex;height:46px;margin:0 0 14px;border-radius:14px;overflow:hidden;border:1px solid #fff3}
+#cw-prev span{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:.02em}
 #cw label{font-size:13px}#cw-v{width:100%;height:14px;border-radius:8px;-webkit-appearance:none;appearance:none}
 #cw-v::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000}
 #cw .f{display:flex;gap:8px;margin-top:14px}#cw .f>*{flex:1;min-width:0;padding:9px;border-radius:12px;border:1px solid #fff3;background:#ffffff14;color:#fff;font:inherit;text-align:center}
 </style>
-<dialog id="cw"><div id="cw-wheel"><div></div><i></i></div><label for="cw-v">Parlaklık / koyuluk</label><input type="range" id="cw-v" min="0" max="100">
+<dialog id="cw"><div id="cw-prev" aria-label="Renk önizlemesi"><span id="cw-old">Önceki</span><span id="cw-new">Yeni</span></div><div id="cw-wheel"><div></div><i></i></div><label for="cw-v">Parlaklık / koyuluk</label><input type="range" id="cw-v" min="0" max="100">
 <div class="f"><input id="cw-hex" maxlength="7" aria-label="Renk kodu"><button type="button" id="cw-no">Vazgeç</button><button type="button" id="cw-ok">Tamam</button></div></dialog>
 <script>
 (function () {
@@ -26201,6 +26223,9 @@ function psimReset() {
         knob.style.left = 120 + 120 * s * Math.cos(a) + 'px'; knob.style.top = 120 + 120 * s * Math.sin(a) + 'px'; knob.style.background = hex();
         wheel.firstElementChild.style.filter = 'brightness(' + v + ')';
         $('cw-v').value = Math.round(v * 100); $('cw-hex').value = hex();
+        const ink = c => { const n = parseInt(c.slice(1), 16), L = ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000; return L > 150 ? '#000' : '#fff'; };
+        const po = $('cw-old'), pn = $('cw-new');
+        if (po && pn) { po.style.background = first; po.style.color = ink(first); pn.style.background = hex(); pn.style.color = ink(hex()); }
         const full = v; v = 1; $('cw-v').style.background = 'linear-gradient(90deg,#000,' + hex() + ')'; v = full;
         if (live) emit(hex(), 'input');
     }
@@ -26214,6 +26239,7 @@ function psimReset() {
         const r = wheel.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
         h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; s = Math.min(1, Math.hypot(x, y) / (r.width / 2));
         if (v < .05) v = 1;
+        if (s < .15) { s = 0; v = 1; }   // merkeze yakın bölge = tam beyaz (#FFFFFF)
         paint(true);
     }
     wheel.onpointerdown = e => { wheel.setPointerCapture(e.pointerId); pick(e); };
@@ -26722,10 +26748,10 @@ body.wide-layout.sb-collapsed #side-left > #sb-shell { display: block; position:
 /* baloncuk (mobildeki .msc ile aynı) */
 body.wide-layout.sb-collapsed #side-left > #sb-bub {
     display: block; position: absolute; left: 0; top: 0; z-index: 3; width: 66px; height: 66px; margin: 0; padding: 0; border-radius: 50%; cursor: pointer;
-    color: var(--on-accent, #fff); opacity: 0; scale: .6; will-change: translate; user-select: none;
+    color: var(--bubble-on); opacity: 0; scale: .6; will-change: translate; user-select: none;
     transition: opacity .2s, scale .3s cubic-bezier(.3,1.5,.5,1);
-    background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 74%, #fff) 0%, var(--accent) 52%, color-mix(in srgb, var(--accent) 78%, #000) 100%);
-    box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.1);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--bubble-c) 74%, #fff) 0%, var(--bubble-c) 52%, color-mix(in srgb, var(--bubble-c) 78%, #000) 100%);
+    box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--bubble-c) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.1);
 }
 body.wide-layout.sb-collapsed #side-left > #sb-bub.on { opacity: 1; scale: 1; }
 #sb-bub > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .2s; }
@@ -26781,12 +26807,12 @@ body.wide-layout.sb-collapsed #menu-nav .menu-group.sb-set { display: block; }
 @media (prefers-reduced-motion: reduce) { #sb-fly .menu-item { animation: none; } }
 </style>
 <script id="tod-theme-init">
-    /* Mobil ilk açılış: 08:00-19:00 → Matte + Lacivert·Sis·Amber gündüz · 19:00-08:00 → Glassy + Koyu gri gece. Oturum başına bir kez uygulanır; sonrasında elle yaptığın seçim korunur. */
+    /* PC ilk açılış: Matte + Lacivert·Sis·Amber. Mobil ilk açılış: 08:00-19:00 → Matte + Lacivert·Sis·Amber gündüz · 19:00-08:00 → Glassy + Koyu gri gece. Oturum başına bir kez uygulanır; sonrasında elle yaptığın seçim korunur. */
     (function () {
         try {
             if (!window.__todFresh) return;
             try { sessionStorage.setItem('tj_tod', '1'); } catch (e) {}
-            var h = new Date().getHours(), day = h >= 8 && h < 19;
+            var h = new Date().getHours(), day = window.innerWidth > 768 || (h >= 8 && h < 19);   // PC ilk açılış her zaman Lacivert·Sis·Amber (gündüz)
             var st = window.showToast; window.showToast = function () {};
             try {
                 if (day) {
