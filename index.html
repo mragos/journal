@@ -25757,8 +25757,16 @@ function psimReset() {
                     /* 1. basış: Hafta/Ay takvimindeyse Gün takvimine dön ve/veya sayfa aşağıdaysa en üste çık; 2. basış: bugünün gün analizi / işlem ekranı */
                     var toDay = (typeof viewMode !== 'undefined' && viewMode !== 'day' && typeof setViewMode === 'function');
                     var scrolled = (window.pageYOffset || document.documentElement.scrollTop || 0) > 8;
-                    if (toDay || scrolled) {
+                    /* farklı bir ay/yıl gösteriliyorsa ilk basış bugünün ayına döner (jumpToToday ile aynı hedef) */
+                    var away = false;
+                    try {
+                        var nw = new Date(), ty = nw.getFullYear(), tm = nw.getMonth();
+                        if (!(ty >= 2025 && ty <= 2027)) { ty = 2026; tm = 0; }
+                        away = typeof jumpToToday === 'function' && typeof currentYear !== 'undefined' && typeof currentMonth !== 'undefined' && (currentYear !== ty || currentMonth !== tm);
+                    } catch (er) {}
+                    if (toDay || scrolled || away) {
                         if (toDay) setViewMode('day');
+                        if (away) jumpToToday();
                         if (scrolled) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (er) { window.scrollTo(0, 0); } }
                         return;
                     }
