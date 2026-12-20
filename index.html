@@ -8206,6 +8206,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                                 <div class="day-result">${formattedR}</div>
                                 <div class="day-trades" title="${econEventsOf(dateStr).map(e => e.title).join(' + ')}">${econEventsOf(dateStr).map(e => e.label).join(' + ')}</div>
                                 ${missedHtml}
+                                ${(typeof dwDayHas === 'function' && dwDayHas(dateStr)) ? '<span class="dw-ic" title="İşlem detayı eksik" aria-label="İşlem detayı eksik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 2.8 19.4a1.2 1.2 0 0 0 1 1.8h16.4a1.2 1.2 0 0 0 1-1.8Z"/><path d="M12 9.5v4.6M12 17.2v.1"/></svg></span>' : ''}
                             </div>
                         `;
                     } else {
@@ -8908,7 +8909,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             if (missedEntry && showMissed) { addMissed(rValue); return; }
             pushUndo();
             if (!db[selectedDateStr]) db[selectedDateStr] = [];
-            const t = { r: rValue };
+            const t = { r: rValue, nd: 1 };   // nd: işlem detayı girilmeli (eksikse uyarı)
             if (currentSession) t.s = currentSession;
             db[selectedDateStr].push(t);
             editingIndex = null;
@@ -8938,7 +8939,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             if (missedEntry && showMissed) { input.value = ''; addMissed(val); return; }
             pushUndo();
             if (!db[selectedDateStr]) db[selectedDateStr] = [];
-            const t = { r: val };
+            const t = { r: val, nd: 1 };
             if (currentSession) t.s = currentSession;
             db[selectedDateStr].push(t);
             input.value = '';
@@ -24057,7 +24058,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             wkOpenViewer(u, a.closest('#wk-modal, #entry-modal'));
         }, true);
         const wkPrevBtn = () => '';
-        let tdD = null;
+        let tdD = null, tdWarned = false;
         const TD_F = [['bias', 'Günlük bias', ['Long', 'Short', 'Nötr']], ['dir', 'İşlem yönü', ['Long', 'Short']], ['pd', 'Premium / Discount', ['Premium', 'Discount']], ['liq', 'Likidite hedefi', ['ERL → IRL', 'IRL → ERL']], ['sw', 'Likidite sweep türü', ['PDH', 'PDL', 'PWH', 'PWL', 'Asia High', 'Asia Low']], ['smt', 'SMT', ['Yok', 'GBP', 'DXY']]];
         const TD_T = [['ob', 'OB oluşma saati'], ['obc', 'OB onaylanma saati'], ['in', 'İşleme giriş saati'], ['out', 'İşlemden çıkış saati']];
         function tdDur(a, b) { if (!a || !b) return ''; const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5); const d = (m(b) - m(a) + 1440) % 1440; return (d >= 60 ? Math.floor(d / 60) + ' sa ' : '') + (d % 60) + ' dk'; }
@@ -24085,7 +24086,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
         function tdMaeField() {
             const n = parseFloat(String(tdD.mae === undefined ? '' : tdD.mae).replace(',', '.'));
             const big = n >= 1, val = isNaN(n) ? '' : big ? String(n).replace('.', ',') : n === 0 ? '0' : String(n).split('.')[1] || '';
-            return `<label class="td-f"><span>MAE: girişten sonra en fazla aleyhe gittiği R</span><span class="td-mae"><i>${big ? '-' : '-0,'}</i><input type="text" inputmode="${big ? 'decimal' : 'numeric'}" class="wk-in" placeholder="${big ? '' : '4'}" value="${val}" data-big="${big ? 1 : ''}" oninput="tdMaeInput(this)"></span></label>`;
+            return `<label class="td-f" data-k="mae"><span>MAE: girişten sonra en fazla aleyhe gittiği R</span><span class="td-mae"><i>${big ? '-' : '-0,'}</i><input type="text" inputmode="${big ? 'decimal' : 'numeric'}" class="wk-in" placeholder="${big ? '' : '4'}" value="${val}" data-big="${big ? 1 : ''}" oninput="tdMaeInput(this)"></span></label>`;
         }
         function tdMaeInput(el) {
             if (el.dataset.big) { tdD.mae = el.value; return; }
@@ -24129,18 +24130,18 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             kind = kind === 'm' ? 'm' : 'n';
             const t = tdGet(selectedDateStr, i, kind); if (!t) return;
             tdD = Object.assign({}, t.x, { i, kind, date: selectedDateStr, bias: (weeksDB['g:' + selectedDateStr] || {}).bias, sw: ((t.x && t.x.sw) || []).slice(), m: t.m === undefined ? '' : t.m });
-            const num = (k, label, ph) => `<label class="td-f"><span>${label}</span><input type="text" inputmode="decimal" class="wk-in" placeholder="${ph}" value="${escAttr(String(tdD[k] === undefined ? '' : tdD[k]))}" oninput="tdD.${k}=this.value"></label>`;
+            const num = (k, label, ph) => `<label class="td-f" data-k="${k}"><span>${label}</span><input type="text" inputmode="decimal" class="wk-in" placeholder="${ph}" value="${escAttr(String(tdD[k] === undefined ? '' : tdD[k]))}" oninput="tdD.${k}=this.value"></label>`;
             const res = t.u ? '' : `<div class="wk-sec"><h4>MFE / MAE (R)</h4>
                 ${num('m', t.r > 0 ? 'MFE: TP sonrası dahil ulaştığı en yüksek R' : t.r < 0 ? 'MFE: stop öncesi ulaştığı en yüksek R' : 'MFE: ulaştığı en yüksek R', 'örn. 2.5')}
                 ${t.r >= 0 ? tdMaeField() : ''}
                 ${t.r > 0 ? num('be', 'Girişe geri dönmeden önceki MFE (dönüp TP olduysa)', 'dönmediyse boş') : ''}</div>`;
-            wkCur = 'det';
+            wkCur = 'det'; tdWarned = false;
             if (!edit && (t.x || t.m !== undefined)) { tdSummary(t, i); tdLinks(); document.getElementById('wk-modal').style.display = 'flex'; return; }
             document.getElementById('wk-body').innerHTML = `<div class="wk-head"><h3>${kind === 'm' ? 'Kaçırılan işlem' : 'İşlem'} #${i + 1} detayı<small>${selectedDateStr}</small></h3><button class="wk-ib" onclick="wkClose()" aria-label="Kapat">✕</button></div>
-                <div class="wk-sec">${TD_F.map(([k, n, o]) => `<div class="td-f"><span>${n}</span><div class="td-opts">${o.map(v => { const on = k === 'sw' ? tdD.sw.includes(v) : tdD[k] === v; return `<button class="wk-btn${on ? '' : ' ghost'}" aria-pressed="${on}" onclick="tdPick('${k}','${v}',this)">${v}</button>`; }).join('')}</div></div>`).join('')}</div>
-                <div class="wk-sec"><h4>Saatler</h4>${TD_T.map(([k, n]) => `<label class="td-f"><span>${n}</span><input type="time" class="wk-in" value="${escAttr(tdD[k] || '')}" oninput="tdD.${k}=this.value; document.getElementById('td-dur').textContent=tdDur(tdD.in,tdD.out)||'—'"></label>`).join('')}
+                <div class="wk-sec">${TD_F.map(([k, n, o]) => `<div class="td-f" data-k="${k}"><span>${n}</span><div class="td-opts">${o.map(v => { const on = k === 'sw' ? tdD.sw.includes(v) : tdD[k] === v; return `<button class="wk-btn${on ? '' : ' ghost'}" aria-pressed="${on}" onclick="tdPick('${k}','${v}',this)">${v}</button>`; }).join('')}</div></div>`).join('')}</div>
+                <div class="wk-sec"><h4>Saatler</h4>${TD_T.map(([k, n]) => `<label class="td-f" data-k="${k}"><span>${n}</span><input type="time" class="wk-in" value="${escAttr(tdD[k] || '')}" oninput="tdD.${k}=this.value; document.getElementById('td-dur').textContent=tdDur(tdD.in,tdD.out)||'—'"></label>`).join('')}
                 <div class="td-f"><span>İşlem süresi</span><b id="td-dur">${tdDur(tdD.in, tdD.out) || '—'}</b></div></div>
-                ${res}${tdNoteHTML(false)}<div class="wk-foot"><button class="wk-btn" onclick="tdSave()">Kaydet</button></div><div id="td-links"></div>`;
+                ${res}${tdNoteHTML(false)}<div class="wk-foot"><button class="wk-btn" id="td-save" onclick="tdSave()">Kaydet</button></div><div id="td-links"></div>`;
             tdLinks();
             const nta = document.querySelector('#td-note textarea'); if (nta && nta.value) setTimeout(() => tdNoteGrow(nta), 30);
             document.getElementById('wk-modal').style.display = 'flex';
@@ -24153,6 +24154,15 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
         }
         function tdSave() {
             const t = tdGet(tdD.date, tdD.i, tdD.kind); if (!t) return wkClose();
+            if (!tdWarned) {   // eksik kutu varsa kaydetmeden önce uyar ve kırmızı çerçeveyle göster; tekrar basınca yine de kaydeder
+                const miss = tdMissForm();
+                if (miss.length) {
+                    tdWarned = true; tdMarkMiss();
+                    const f = document.querySelector('#wk-body .td-f.td-miss'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    showToast('⚠ Eksik: ' + miss.map(k => TD_LBL[k] || k).join(', '));
+                    return;
+                }
+            }
             const num = v => { const n = Math.abs(parseFloat(String(v === undefined ? '' : v).replace(',', '.'))); return isNaN(n) ? undefined : n; };
             pushUndo();
             const x = {};
@@ -26806,6 +26816,98 @@ body.wide-layout.sb-collapsed #menu-nav .menu-group.sb-set { display: block; }
 #sb-fly.quick .fly-in { min-width: 0; padding: 8px; border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { #sb-fly .menu-item { animation: none; } }
 </style>
+<style id="dw-css">
+.day-cell .dw-ic { position: absolute; left: 6px; bottom: 6px; width: 20px; height: 20px; color: #f59e0b; pointer-events: none; z-index: 2; }
+.day-cell .dw-ic svg { width: 100%; height: 100%; display: block; fill: color-mix(in srgb, #f59e0b 22%, transparent); stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 768px) { .day-cell .dw-ic { left: 3px; bottom: 3px; width: 15px; height: 15px; } }
+#wk-modal .td-f.td-miss > span:first-child { color: var(--red); }
+#wk-modal .td-f.td-miss > .wk-in, #wk-modal .td-f.td-miss > .td-mae { box-shadow: 0 0 0 2px var(--red) !important; }
+#wk-modal .td-f.td-miss .td-opts { outline: 2px solid var(--red); outline-offset: 5px; border-radius: 12px; }
+#dw-alert { position: fixed; inset: 0; z-index: 2200; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; background: rgba(0,0,0,.45); }
+#dw-alert .dw-card { width: min(380px, 100%); box-sizing: border-box; background: var(--card-bg); color: var(--text-main); border: 1px solid var(--card-border); border-radius: 24px; padding: 22px 20px 16px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+#dw-alert .dw-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 12px; color: #f59e0b; background: color-mix(in srgb, #f59e0b 18%, transparent); }
+#dw-alert .dw-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#dw-alert h3 { margin: 0 0 6px; font-size: var(--fs-lg); font-weight: 800; letter-spacing: -.02em; }
+#dw-alert p { margin: 0 0 12px; font-size: var(--fs-md); color: var(--text-muted); line-height: 1.4; }
+#dw-alert ul { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#dw-alert li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); font-size: var(--fs-md); font-weight: 600; }
+#dw-alert li span { color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+#dw-alert .dw-btns { display: flex; gap: 8px; }
+#dw-alert .dw-btns button { flex: 1; min-height: 44px; border-radius: 14px; border: 0; font: inherit; font-weight: 700; cursor: pointer; background: var(--btn-bg); color: var(--btn-text); }
+#dw-alert .dw-btns button.dw-go { background: var(--accent); color: var(--on-accent, #fff); }
+</style>
+<script id="dw-warn">
+/* Eksik işlem detayı uyarısı: yeni girilen (nd) gerçek işlemler için; gün kartında ⚠, hafta sonunda uyarı, kayıtta kırmızı çerçeve */
+const TD_LBL = { bias: 'Günlük bias', dir: 'İşlem yönü', pd: 'Premium / Discount', liq: 'Likidite hedefi', sw: 'Likidite sweep türü', smt: 'SMT', ob: 'OB oluşma saati', obc: 'OB onaylanma saati', in: 'İşleme giriş saati', out: 'İşlemden çıkış saati', m: 'MFE', mae: 'MAE' };
+function tdMissList(d, t) {
+    if (!t || t.u) return [];
+    const has = v => v !== undefined && v !== null && v !== '', num = v => has(v) && !isNaN(parseFloat(String(v).replace(',', '.')));
+    const miss = [];
+    if (!has(d.bias)) miss.push('bias');
+    ['dir', 'pd', 'liq'].forEach(k => { if (!has(d[k])) miss.push(k); });
+    if (!d.sw || !d.sw.length) miss.push('sw');
+    if (!has(d.smt)) miss.push('smt');
+    ['ob', 'obc', 'in', 'out'].forEach(k => { if (!has(d[k])) miss.push(k); });
+    if (!num(d.m)) miss.push('m');
+    if (t.r >= 0 && !num(d.mae)) miss.push('mae');   // MAE kutusu yalnızca R ≥ 0 işlemlerde sorulur
+    return miss;
+}
+function tdMissForm() {
+    if (!tdD || tdD.kind === 'm') return [];
+    return tdMissList(tdD, tdGet(tdD.date, tdD.i, tdD.kind));
+}
+function tdMissStored(t, d) {
+    const x = t.x || {}, g = (typeof weeksDB !== 'undefined' && weeksDB['g:' + d]) || {};
+    return tdMissList({ bias: g.bias, dir: x.dir, pd: x.pd, liq: x.liq, smt: x.smt, sw: x.sw || [], ob: x.ob, obc: x.obc, in: x.in, out: x.out, m: t.m, mae: x.mae }, t);
+}
+function dwDayHas(d) { return (db[d] || []).some(t => t && t.nd && !t.u && tdMissStored(t, d).length > 0); }
+function tdMarkMiss() {
+    const miss = tdMissForm(), body = document.getElementById('wk-body');
+    if (body) body.querySelectorAll('.td-f[data-k]').forEach(el => el.classList.toggle('td-miss', tdWarned && miss.includes(el.dataset.k)));
+    const b = document.getElementById('td-save'); if (b) b.textContent = tdWarned && miss.length ? 'Yine de kaydet' : 'Kaydet';
+    return miss;
+}
+['input', 'click'].forEach(ev => document.addEventListener(ev, e => { if (tdWarned && e.target.closest && e.target.closest('#wk-body .td-f')) setTimeout(tdMarkMiss, 0); }));
+
+(function () {
+    const SS = 'tj_dw_wk';
+    const weekMon = d => { const [y, m, dd] = d.split('-').map(Number), x = new Date(y, m - 1, dd); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    function dwClose() { const a = document.getElementById('dw-alert'); if (a) a.remove(); }
+    function dwShow(list) {
+        dwClose();
+        const rows = list.map(([k, arr]) => { const mon = weekMon(arr[0].date), fri = new Date(mon); fri.setDate(fri.getDate() + 4);
+            return `<li>${mon.getDate()} – ${fri.getDate()} ${monthNames[fri.getMonth()]}<span>${arr.length} işlem</span></li>`; }).join('');
+        const total = list.reduce((a, [, arr]) => a + arr.length, 0), first = list[0][1][0];
+        const el = document.createElement('div'); el.id = 'dw-alert'; el.setAttribute('role', 'alertdialog');
+        el.innerHTML = `<div class="dw-card"><div class="dw-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 2.8 19.4a1.2 1.2 0 0 0 1 1.8h16.4a1.2 1.2 0 0 0 1-1.8Z"/><path d="M12 9.5v4.6M12 17.2v.1"/></svg></div>
+            <h3>İşlem detayları eksik</h3><p>Hafta sona erdi ama ${total} işlemin detayı eksiksiz girilmemiş. Gün kartlarında ⚠ işaretiyle görünüyor.</p><ul>${rows}</ul>
+            <div class="dw-btns"><button type="button" class="dw-later">Sonra</button><button type="button" class="dw-go">İncele</button></div></div>`;
+        document.body.appendChild(el);
+        el.addEventListener('click', e => { if (e.target === el || e.target.closest('.dw-later')) dwClose(); });
+        el.querySelector('.dw-go').onclick = () => { dwClose(); try { selectedDateStr = first.date; tdOpen(first.i, true, 'n'); } catch (er) {} };
+    }
+    function dwCheck() {
+        try {
+            if (typeof db === 'undefined' || document.getElementById('dw-alert')) return;
+            if (typeof dayWinOpen === 'function' && dayWinOpen()) return;   // açık bir pencere varsa sonraki kontrole bırak
+            const now = new Date(), weeks = {};
+            Object.keys(db).forEach(d => (db[d] || []).forEach((t, i) => {
+                if (!(t && t.nd && !t.u) || !tdMissStored(t, d).length) return;
+                const mon = weekMon(d), end = new Date(mon); end.setDate(end.getDate() + 4); end.setHours(20, 0, 0, 0);   // hafta sonu: Cuma 20:00
+                if (now < end) return;
+                (weeks[formatDate(mon)] = weeks[formatDate(mon)] || []).push({ date: d, i });
+            }));
+            let shown = []; try { shown = JSON.parse(sessionStorage.getItem(SS) || '[]'); } catch (e) {}
+            const fresh = Object.keys(weeks).filter(k => !shown.includes(k)).sort();
+            if (!fresh.length) return;
+            try { sessionStorage.setItem(SS, JSON.stringify(shown.concat(fresh))); } catch (e) {}
+            dwShow(fresh.map(k => [k, weeks[k]]));
+        } catch (e) {}
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') dwClose(); });
+    setTimeout(dwCheck, 2500); setInterval(dwCheck, 60000);
+})();
+</script>
 <script id="tod-theme-init">
     /* PC ilk açılış: Matte + Lacivert·Sis·Amber. Mobil ilk açılış: 08:00-19:00 → Matte + Lacivert·Sis·Amber gündüz · 19:00-08:00 → Glassy + Koyu gri gece. Oturum başına bir kez uygulanır; sonrasında elle yaptığın seçim korunur. */
     (function () {
