@@ -6511,22 +6511,44 @@ html.scroll-locked.sb-gutter { scrollbar-gutter: stable; }
 .pod-fsbtn { width: 34px; height: 32px; padding: 0; border: 1px solid var(--card-border); border-radius: 999px; background: var(--card-bg); color: var(--text-main, inherit); display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pod-fsbar { display: none; }
 .pod-trlink { display: inline-flex; align-items: center; text-decoration: none; } .pod-trlink[hidden] { display: none; }
-.pod-player.pod-fs { position: fixed !important; z-index: 2147483000; margin: 0 !important; border: 0 !important; border-radius: 0 !important; aspect-ratio: auto; background: #000; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; }
+
+/* ===== Tam ekran video =====
+   Oynatıcı tüm çerçeveyi doldurur (üstten alta, soldan sağa boşluk yok); çıkış ikonu videonun sağ üstünde.
+   Dikey telefonda sayfa gövdesi 90° yatırılır: dashboard, açılan pencereler ve oynatıcı aynı yatay çerçevede olur. */
+.pod-player.pod-fs, .ei-page.watch .ei-wplayer.pod-fs { position: fixed !important; z-index: 1050; top: 0; left: 0; bottom: 0; right: var(--fs-r, 0px); width: auto !important; max-width: none !important; height: auto !important; aspect-ratio: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: #000; flex: none; transform: none !important; }
+.pod-player.pod-fs iframe { height: 100%; }
+.pod-player.pod-fs .pod-fsbar { display: flex; position: absolute; top: 10px; right: 10px; z-index: 3; }
+.pod-player.pod-fs .pod-fsbar .pod-fsbtn { width: 38px; height: 38px; background: rgba(0,0,0,.55); color: #fff; border-color: rgba(255,255,255,.3); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
 @media (orientation: portrait) {
-    .pod-player.pod-fs { width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+    html.pod-fs-on { overflow: hidden !important; }
+    html.pod-fs-on body { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vh !important; width: 100dvh !important; height: 100vw !important; height: 100dvw !important; min-height: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
 }
-/* tam ekranda kontroller videonun DIŞINDA, altta ayrı bir şeritte: YouTube'un CC / ayar simgeleriyle çakışamaz */
-.pod-player.pod-fs iframe { height: calc(100% - 46px); }
-.pod-player.pod-fs .pod-fsbar { display: flex; justify-content: center; align-items: center; gap: 8px; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; z-index: 3; }
-.pod-player.pod-fs .pod-fsbar .pod-trbtn, .pod-player.pod-fs .pod-fsbar .pod-fsbtn { background: rgba(0,0,0,.6); color: #fff; border-color: rgba(255,255,255,.25); }
+
+/* Dashboard (alt çubuk): tam ekranda sağda ince, yalnızca ikonlu dikey şerit */
+html.pod-fs-on body.mobile-layout { --fs-r: calc(46px + env(safe-area-inset-bottom, 0px)); }
+html.pod-fs-on body.mobile-layout #msbar { left: auto; right: 0; top: 0; bottom: 0; width: var(--fs-r); height: auto; box-sizing: border-box; padding: 6px env(safe-area-inset-bottom, 0px) 6px 0; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; background: color-mix(in srgb, var(--card-bg) 86%, transparent); border-left: 1px solid var(--card-border); opacity: .88; }
+html.pod-fs-on body.mobile-layout #msbar::before, html.pod-fs-on body.mobile-layout #msbar .msh, html.pod-fs-on body.mobile-layout #msbar .msg, html.pod-fs-on body.mobile-layout #msbar .msx, html.pod-fs-on body.mobile-layout #msbar .msc { display: none !important; }
+html.pod-fs-on body.mobile-layout #msbar .msb { flex: 1 1 0; max-height: 46px; }
+html.pod-fs-on body.mobile-layout #msbar .msb .msl { display: none; }
+html.pod-fs-on body.mobile-layout #msbar .msb .ico, html.pod-fs-on body.mobile-layout #msbar .msb svg { width: 22px; height: 22px; }
+html.pod-fs-on body.mobile-layout #msbar .msb.hid { opacity: 1; pointer-events: auto; transform: none; }
+html.pod-fs-on body.mobile-layout #msbar .msb.hid:not(.msd) { color: var(--accent); }
+
+/* Dashboard'dan açılan pencereler yatay çerçeveye göre açılır, şeridin yanında biter */
+html.pod-fs-on body.mobile-layout #mssheet { left: auto; right: calc(var(--fs-r) + 8px); top: auto; bottom: 8px; width: min(460px, calc(100% - var(--fs-r) - 24px)); max-height: calc(100% - 16px); }
+html.pod-fs-on body.mobile-layout .modal { padding: 8px var(--fs-r, 0px) 8px 8px !important; }
+html.pod-fs-on .modal-content { max-width: 100% !important; max-height: 100% !important; }
+html.pod-fs-on body.mobile-layout .modal .modal-content { max-height: 100% !important; }
+html.pod-fs-on #entry-modal .modal-content, html.pod-fs-on #wk-modal .wk-content.day-win { width: min(560px, 100%) !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; }
+html.pod-fs-on .modal-content.fullscreen-modal, html.pod-fs-on .an-modal, html.pod-fs-on .an-modal.fs, html.pod-fs-on .pnl-content { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; }
+html.pod-fs-on :is(.bars-modal, .hm-modal-content, .jr-modal-content, .q-modal-content, .ps-mcard, .pod-content) { max-width: 100% !important; max-height: 100% !important; }
+html.pod-fs-on .an-panel { top: 6px; bottom: 6px; left: 6px; right: calc(var(--fs-r, 0px) + 6px); }
+html.pod-fs-on body.mobile-layout :is(#theme-panel, #settings-panel) { left: calc((100% - var(--fs-r, 0px)) / 2) !important; top: 50% !important; bottom: auto !important; width: min(780px, calc(100% - var(--fs-r, 0px) - 24px)) !important; height: min(calc(100% - 16px), 700px) !important; max-height: calc(100% - 16px) !important; }
+
 /* pencerenin açılış animasyonu transform'u tutuyordu: fixed konum pencereye göre kayıyordu */
 html.pod-fs-on #an-panel, html.pod-fs-on #an-panel .gl-detail { transform: none !important; animation: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none !important; }
 html.pod-fs-on .modal-content, html.pod-fs-on .modal { animation-fill-mode: none !important; transform: none !important; }
-/* Eğitim videoları: .ei-page.watch .ei-wplayer (özgüllük 0,3,0) tam ekran boyutlarını eziyordu; burada daha yüksek özgüllükle geri alınır */
-.ei-page.watch .ei-wplayer.pod-fs { position: fixed !important; top: 0; left: 0; width: 100vw; width: 100dvw; max-width: none !important; height: 100vh; height: 100dvh; aspect-ratio: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; flex: none; z-index: 2147483000; background: #000; }
-@media (orientation: portrait) {
-    .ei-page.watch .ei-wplayer.pod-fs { width: 100vh; width: 100dvh; height: 100vw; height: 100dvw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
-}
 /* üst kapsayıcıların giriş animasyonu / transform'u fixed konumu kendine bağlıyordu */
 html.pod-fs-on .an-panel-body, html.pod-fs-on .an-panel-body > *, html.pod-fs-on .gl-wrap, html.pod-fs-on #edu-detail, html.pod-fs-on .ei-page.watch { transform: none !important; animation: none !important; filter: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; contain: none !important; will-change: auto !important; overflow: visible !important; }
 html.pod-fs-on .ei-page.watch .en-bar { visibility: hidden; }
@@ -10378,7 +10400,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             let f = document.getElementById('sb-fly');
             if (!f) {
                 f = document.createElement('div'); f.id = 'sb-fly'; f.innerHTML = '<div class="fly-in"></div>'; document.body.appendChild(f);
-                f.addEventListener('mouseenter', () => clearTimeout(flyT)); f.addEventListener('mouseleave', flyHideSoon); f.addEventListener('click', () => { if (!f.querySelector('.year-filter-bar')) flyHide(); });
+                f.addEventListener('click', () => { if (!f.querySelector('.year-filter-bar')) flyHide(); });
             }
             return f;
         }
@@ -10392,7 +10414,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const f = flyEl(), box = f.firstChild, yb = document.querySelector('.year-filter-bar'); if (!yb) return;
             clearTimeout(flyT); box.innerHTML = ''; box.appendChild(yb);
             const r = el.getBoundingClientRect(), sr = document.getElementById('side-left').getBoundingClientRect();
-            f.style.left = (sr.right - 6) + 'px'; f.style.top = r.top + 'px'; f.classList.add('on');
+            f.style.left = (sr.right - 6) + 'px'; f.style.top = r.top + 'px'; f.classList.add('on'); flySrcMark(el);
             const hh = f.getBoundingClientRect().height; if (r.top + hh > innerHeight - 12) f.style.top = Math.max(12, innerHeight - hh - 12) + 'px';
         }
         function flyHideSoon() { clearTimeout(flyT); flyT = setTimeout(flyHide, 220); }
@@ -10491,6 +10513,71 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             jrPlaceBar(wide);
             if (typeof positionPanel === 'function') positionPanel();
         }
+        /* Daraltılmış (ikon) panel: mobil tab bar'daki baloncuk modeli.
+           Üzerine gelince baloncuk ikonlar arasında gezinir; tıklayınca yan menü açılır; seçili/açık öğenin üzerinde durur. */
+        function sbBubInit(side) {
+            if (!side || side.__bub) return; side.__bub = 1;
+            const SZ = 44;
+            let bub = document.getElementById('sb-bub');
+            if (!bub) { bub = document.createElement('i'); bub.id = 'sb-bub'; bub.setAttribute('aria-hidden', 'true'); side.appendChild(bub); }
+            let hov = null, raf = 0, shown = false, mark = null;
+            const col = () => document.body.classList.contains('wide-layout') && document.body.classList.contains('sb-collapsed');
+            const rowOf = el => {
+                if (!el || !el.closest) return null;
+                const g = el.closest('.menu-group'); if (g) return g.querySelector('.menu-group-head');
+                return el.closest('#sb-yr, .menu-nav > .menu-item');
+            };
+            const rest = () => side.querySelector('.fly-src') || side.querySelector('.menu-nav > .menu-item.active') || side.querySelector('.menu-group.has-active .menu-group-head');
+            const hide = () => { if (bub.classList.contains('on')) bub.classList.remove('on'); shown = false; if (mark) { mark.classList.remove('bub-on'); mark = null; } };
+            const place = () => {
+                raf = 0;
+                if (!col()) { hide(); return; }
+                const t = hov || rest();
+                if (!t || !t.offsetParent) { hide(); return; }
+                if (mark && mark !== t) mark.classList.remove('bub-on');
+                const sr = side.getBoundingClientRect(), r = t.getBoundingClientRect();
+                const x = r.left - sr.left - side.clientLeft + (r.width - SZ) / 2, y = r.top - sr.top - side.clientTop + (r.height - SZ) / 2;
+                if (!shown) bub.style.transition = 'none';
+                bub.style.translate = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
+                if (!shown) { void bub.offsetWidth; bub.style.transition = ''; }
+                if (!bub.classList.contains('on')) bub.classList.add('on');
+                shown = true;
+                if (!t.classList.contains('bub-on')) t.classList.add('bub-on');
+                mark = t;
+            };
+            const req = () => { if (!raf) raf = requestAnimationFrame(place); };
+            side.addEventListener('mouseover', e => {
+                if (!col()) return;
+                const row = rowOf(e.target); if (!row) return;
+                if (!row.title) { const n = row.querySelector('.mg-name'); const tx = ((n || row).textContent || '').trim(); if (tx) row.title = tx; }
+                if (hov !== row) { hov = row; req(); }
+            });
+            side.addEventListener('mouseleave', () => { hov = null; req(); });
+            /* tıklama: grup / yıl simgesi yan menüyü açar (tekrar tıklayınca kapanır); doğrudan öğeler normal çalışır */
+            side.addEventListener('click', e => {
+                if (!col()) return;
+                const f = document.getElementById('sb-fly'), open = !!(f && f.classList.contains('on'));
+                const y = e.target.closest('#sb-yr');
+                if (y) { e.preventDefault(); e.stopPropagation(); if (open && f.querySelector('.year-filter-bar')) flyHide(); else flyYear(y); return; }
+                const g = e.target.closest('.menu-group');
+                if (g && e.target.closest('.menu-group-head')) {
+                    e.preventDefault(); e.stopPropagation();
+                    const h = g.querySelector('.menu-group-head');
+                    if (open && h && h.classList.contains('fly-src')) flyHide(); else flyShow(g);
+                    return;
+                }
+                if (open && e.target.closest('.menu-nav > .menu-item')) flyHide();
+            }, true);
+            document.addEventListener('click', e => {
+                const f = document.getElementById('sb-fly');
+                if (f && f.classList.contains('on') && !e.target.closest('#sb-fly, #side-left')) flyHide();
+            });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') { const f = document.getElementById('sb-fly'); if (f && f.classList.contains('on')) flyHide(); } });
+            new MutationObserver(req).observe(side, { subtree: true, attributes: true, attributeFilter: ['class'] });
+            new MutationObserver(() => { req(); setTimeout(req, 480); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            window.addEventListener('resize', req);
+            req();
+        }
         function glassInit() {
             const layout = document.querySelector('.app-layout'), main = document.querySelector('.main-col'), side = document.getElementById('side-left'), right = document.getElementById('side-right');
             if (!layout || !main || !side) return;
@@ -10517,15 +10604,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 t.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
                 t.onclick = sbToggle; layout.appendChild(t);
             }
-            if (!side.__fly) {
-                side.__fly = 1;
-                side.addEventListener('mouseover', e => {
-                    if (!document.body.classList.contains('sb-collapsed')) return;
-                    const y = e.target.closest('#sb-yr'); if (y) { flyYear(y); return; }
-                    const t = e.target.closest('.menu-group, .menu-nav > .menu-item'); if (t) flyShow(t);
-                });
-                side.addEventListener('mouseleave', flyHideSoon);
-            }
+            sbBubInit(side);
             if (right && !document.getElementById('glass-quote')) {
                 const q = document.createElement('div'); q.id = 'glass-quote';
                 q.innerHTML = '<button type="button" class="gq-refresh" onclick="gqNew()" title="Başka söz" aria-label="Başka söz"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg></button><p class="gq-text"></p><p class="gq-by"></p>';
@@ -16928,9 +17007,9 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             bar.querySelector('.pod-trbtn').onclick = () => podTrManual(box);
             if (podMob()) {
                 bar.querySelector('.pod-fsbtn').onclick = () => podFsToggle(box);
-                const fb = document.createElement('div'); fb.className = 'pod-fsbar';   // yalnızca tam ekranda görünür, üst orta
-                fb.innerHTML = '<button type="button" class="pod-trbtn">TR altyazı</button><button type="button" class="pod-fsbtn" aria-label="Küçült">' + IC_FS + '</button>';
-                fb.children[0].onclick = () => podTrManual(box); fb.children[1].onclick = () => podFsToggle(box);
+                const fb = document.createElement('div'); fb.className = 'pod-fsbar';   // yalnızca tam ekranda görünür, sağ üst
+                fb.innerHTML = '<button type="button" class="pod-fsbtn" aria-label="Tam ekrandan çık"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>';
+                fb.children[0].onclick = () => podFsToggle(box);
                 box.appendChild(fb);
             }
             setTimeout(() => { if (!box.__pl && document.body.contains(box)) box.__say('YouTube oynatıcı API’si başlatılamadı (internet bağlantısı / sayfayı http:// üzerinden aç)'); }, 9000);
@@ -21367,8 +21446,8 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
            böylece "yukarıdan sürükleyip geri'ye bas" uyarısı çıkmaz. Telefon fiziksel olarak yatay çevrilirse döndürme kalkar. */
         function podMob() { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
         function podFsToggle(box) { box = box || document.getElementById('pod-player'); if (!box) return; if (box.classList.contains('pod-fs')) podFsOff(box); else podFsOn(box); }
-        function podFsOn(box) { box.classList.add('pod-fs'); document.documentElement.classList.add('pod-fs-on'); }
-        function podFsOff(box) { if (box) box.classList.remove('pod-fs'); document.documentElement.classList.remove('pod-fs-on'); }
+        function podFsOn(box) { try { podFsOn.__y = window.pageYOffset || 0; } catch (e) {} box.classList.add('pod-fs'); document.documentElement.classList.add('pod-fs-on'); }
+        function podFsOff(box) { if (box) box.classList.remove('pod-fs'); const was = document.documentElement.classList.contains('pod-fs-on'); document.documentElement.classList.remove('pod-fs-on'); if (was && podFsOn.__y) { const y = podFsOn.__y; podFsOn.__y = 0; requestAnimationFrame(() => { try { window.scrollTo(0, y); } catch (e) {} }); } }
         function podPlay(id) {
             const p = pods.find(q => q.id === id); if (!p) return;
             const v = podYtId(p.y), box = document.getElementById('pod-player'); if (!v || !box) return;
@@ -21390,9 +21469,9 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             bar.querySelector('.pod-trbtn').onclick = () => podTrManual(box);
             if (podMob()) {
                 bar.querySelector('.pod-fsbtn').onclick = () => podFsToggle(box);
-                const fb = document.createElement('div'); fb.className = 'pod-fsbar';   // yalnızca tam ekranda görünür, üst orta
-                fb.innerHTML = '<button type="button" class="pod-trbtn">TR altyazı</button><button type="button" class="pod-fsbtn" aria-label="Küçült">' + IC_FS + '</button>';
-                fb.children[0].onclick = () => podTrManual(box); fb.children[1].onclick = () => podFsToggle(box);
+                const fb = document.createElement('div'); fb.className = 'pod-fsbar';   // yalnızca tam ekranda görünür, sağ üst
+                fb.innerHTML = '<button type="button" class="pod-fsbtn" aria-label="Tam ekrandan çık"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>';
+                fb.children[0].onclick = () => podFsToggle(box);
                 box.appendChild(fb);
             }
             setTimeout(() => { if (!box.__pl && document.body.contains(box)) box.__say('YouTube oynatıcı API’si başlatılamadı (internet bağlantısı / sayfayı http:// üzerinden aç)'); }, 9000);
@@ -26293,5 +26372,28 @@ function toggleMatte() { if (isGlassy()) pickSkin(baseTheme()); else pickSkin(ba
 .an-panel.edu-mode:has(#edu-wrap[data-g="vid"]) .en-pill .en-ib svg { width: 14px; height: 14px; stroke-width: 2; }
 </style>
 
+<style id="sb-bubble-css">
+/* Daraltılmış dashboard: mobil tab bar baloncuğu (hover'da gezinir, açık öğede durur) */
+#sb-bub { display: none; }
+body.wide-layout.sb-collapsed #sb-bub {
+    display: block; position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; pointer-events: none; z-index: 0;
+    opacity: 0; scale: .6; translate: 0 0; box-sizing: border-box;
+    transition: translate .42s cubic-bezier(.3,1.35,.5,1), opacity .2s, scale .3s cubic-bezier(.3,1.5,.5,1);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 74%, #fff) 0%, var(--accent) 52%, color-mix(in srgb, var(--accent) 78%, #000) 100%);
+    box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.1);
+}
+body.wide-layout.sb-collapsed #sb-bub.on { opacity: 1; scale: 1; }
+:root[data-skin="glassy"] body.wide-layout.sb-collapsed #sb-bub {
+    background: linear-gradient(145deg, rgba(255,255,255,.45), rgba(255,255,255,.16)); border: 1px solid rgba(255,255,255,.45);
+    box-shadow: 0 10px 24px rgba(var(--g-deep),.38), 0 0 18px rgba(255,255,255,.2), inset 0 1px 0 rgba(255,255,255,.6);
+}
+/* satırların kendi hover/aktif arka planı ve yan çubuk kalkar; vurguyu baloncuk taşır */
+:root body.wide-layout.sb-collapsed:not(#x) #side-left :is(.menu-item, .menu-group-head, #sb-yr) { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; border-color: transparent !important; transform: none !important; }
+:root body.wide-layout.sb-collapsed:not(#x) #side-left :is(.menu-item, .menu-group-head)::before { display: none !important; }
+:root body.wide-layout.sb-collapsed:not(#x) #side-left .bub-on { color: var(--on-accent, #fff) !important; }
+:root body.wide-layout.sb-collapsed:not(#x) #side-left .bub-on :is(.mi-ico, .mg-ico) { color: var(--on-accent, #fff) !important; filter: none; }
+:root[data-skin="glassy"] body.wide-layout.sb-collapsed:not(#x) #side-left .bub-on, :root[data-skin="glassy"] body.wide-layout.sb-collapsed:not(#x) #side-left .bub-on :is(.mi-ico, .mg-ico) { color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { body.wide-layout.sb-collapsed #sb-bub { transition: opacity .1s; } }
+</style>
 </body>
 </html>
