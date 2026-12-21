@@ -27347,6 +27347,24 @@ function guideGloss(id) {
 :root[data-neu]:not([data-skin="glassy"]):not(#x) body:not(.wide-layout) .app-layout{gap:20px}
 :root[data-neu]:not([data-skin="glassy"]):not(#x) body:not(.wide-layout) :is(.stats-row-5,.stats-row-3,.stats-row-2){gap:16px}
 </style>
+<style id="neu-fix-css">
+/* Neumorphic: Toplam R turuncu (gündüz koyu turuncu, gece turuncu) */
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z){--neu-total-r:#a85200}
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z)[data-theme="dark"]{--neu-total-r:#f08a24}
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) :is(#lbl-total-r,#stat-total-r),:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) :is(#lbl-total-r,#stat-total-r) *{color:var(--neu-total-r)!important;-webkit-text-fill-color:var(--neu-total-r)!important}
+/* Neumorphic: R / $ seçili düğmesi ve bugünün gün numarası okunur olsun (zemin = vurgu, yazı = vurgu üstü renk) */
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) .unit-btn.active,:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) .unit-btn.active:hover{background:var(--accent)!important;color:var(--on-accent)!important;border-color:transparent!important;box-shadow:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) .day-cell.is-today .day-num{color:var(--on-accent)!important}
+</style>
+<style id="bar-three-css">
+/* Alt ayar çubuğu: Renk teması ikonu kalktı (Ayarlar içinde var); Matte / Neumorphic / Glassy'de aynı 7 ikon */
+body.wide-layout #side-left > .floating-controls #theme-colors-btn{display:none!important}
+:root:not(#x) body.wide-layout #side-left>.floating-controls #neu-quick-btn{order:4}
+:root:not(#x) body.wide-layout #side-left>.floating-controls #glass-quick-btn{order:5}
+:root:not(#x) body.wide-layout #side-left>.floating-controls #gs-btn{order:6}
+:root:not(#x) body.wide-layout.sb-collapsed #side-left>.floating-controls #gs-btn{--i:6}
+:root:not(#x) body.wide-layout.sb-collapsed #side-left>.floating-controls:is(:hover,:focus-within)::before{height:calc(100% + 216px)}
+</style>
 <script id="neu-js">
 (function(){
   var r=document.documentElement,K='trade_journal_neu',flip=window.toggleTheme,matte=window.toggleMatte;
@@ -27363,6 +27381,97 @@ function guideGloss(id) {
   window.toggleMatte=function(){if(on()){set(false);redraw();return;}return matte.apply(this,arguments);};
   new MutationObserver(function(){if(r.getAttribute('data-skin')==='glassy'&&on())set(false);}).observe(r,{attributes:true,attributeFilter:['data-skin']});
   sync();
+})();
+</script>
+<style id="neu-v2-css">
+/* Neumorphic: gün / hafta / ay kartlarında zemin yok; +R yumuşak yeşil, −R turuncu */
+:root[data-neu]:not([data-skin="glassy"]){--neu-gain:#3d8b63;--neu-loss:#c96500}
+:root[data-neu]:not([data-skin="glassy"])[data-theme="dark"]{--neu-gain:#8fcfa6;--neu-loss:#ff9f43}
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) body :is(.day-cell,.period-card){background:var(--bg-color)!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) body :is(.day-cell.cell-profit .day-result,.period-card.cell-profit .period-card-body),
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) body :is(.day-cell.cell-profit .day-result,.period-card.cell-profit .period-card-body) *{color:var(--neu-gain)!important;-webkit-text-fill-color:var(--neu-gain)!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) body :is(.day-cell.cell-loss .day-result,.period-card.cell-loss .period-card-body),
+:root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y):not(#z) body :is(.day-cell.cell-loss .day-result,.period-card.cell-loss .period-card-body) *{color:var(--neu-loss)!important;-webkit-text-fill-color:var(--neu-loss)!important}
+/* Neumorphic mobil: alt tab bar zeminden bir ton koyu */
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body.mobile-layout #msbar .msg{background:color-mix(in srgb,var(--bg-color) 91%,#000)!important}
+:root[data-neu]:not([data-skin="glassy"])[data-theme="dark"]:not(#x) body.mobile-layout #msbar .msg{background:color-mix(in srgb,var(--bg-color) 80%,#000)!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body.mobile-layout #msbar .mp-st{stroke:color-mix(in srgb,var(--text-main) 16%,transparent)!important}
+/* Mobil: bildirim ekranın üstünden iner (görünüm bilgisayardakiyle aynı) */
+body.mobile-layout #toast{top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important;z-index:2147483001!important;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;visibility:hidden;transform:translateX(-50%) translateY(-160%) scale(.94)!important;transition:opacity .35s,transform .45s,visibility 0s .45s!important}
+body.mobile-layout #toast.show{visibility:visible;transform:translateX(-50%) translateY(0) scale(1)!important;transition:opacity .35s,transform .45s!important}
+</style>
+<style id="neu-user-css"></style>
+<script id="neu-v2-js">
+(function () {
+  var root = document.documentElement, KEY = 'trade_journal_neu_colors', data = {};
+  try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  var ROWS = [['pos','+ rengi','kazanç','--neu-gain'],['neg','− rengi','kayıp','--neu-loss'],['accent','Vurgu rengi','seçili düğmeler','--accent'],
+    ['bubble','Balon rengi','alt çubuk balonu','--bubble-c'],['text','Yazı rengi','','--text-main'],['bg','Arka plan rengi','kartlar dahil','--bg-color']];
+  function mode() { return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+  function mix(a, p, b) { return 'color-mix(in srgb,' + a + ' ' + p + '%,' + b + ')'; }
+  function vars(list) { return list.map(function (v) { return v[0] + ':' + v[1] + '!important'; }).join(';'); }
+  function build() {
+    var css = '';
+    ['light', 'dark'].forEach(function (m) {
+      var c = data[m] || {}, v = [], dark = m === 'dark';
+      var sel = ':root[data-neu]:not([data-skin="glassy"])' + (dark ? ':not([data-theme="light"])' : '[data-theme="light"]') + ':not(#x):not(#y):not(#z):not(#w)';
+      if (c.bg) {
+        ['--bg-color','--card-bg','--surface-2','--btn-bg','--float-bg','--seg-track','--pal-side'].forEach(function (n) { v.push([n, c.bg]); });
+        v.push(['--btn-hover', mix(c.bg, 94, dark ? '#fff' : '#000')], ['--neu-d', mix(c.bg, dark ? 76 : 82, '#000')], ['--neu-l', mix(c.bg, dark ? 92 : 25, '#fff')]);
+      }
+      if (c.text) v.push(['--text-main', c.text], ['--btn-text', c.text], ['--canvas-text', c.text], ['--text-muted', mix(c.text, 72, 'transparent')]);
+      if (c.accent) v.push(['--accent', c.accent], ['--accent-hover', c.accent], ['--badge-text', c.accent], ['--chart-line', c.accent], ['--line-blue', c.accent],
+        ['--accent-soft', mix(c.accent, 14, 'transparent')], ['--accent-soft-2', mix(c.accent, 7, 'transparent')], ['--accent-line', mix(c.accent, 40, 'transparent')],
+        ['--on-accent', typeof onAccentFor === 'function' ? onAccentFor(c.accent) : '#fff']);
+      [['pos', 'green', '--neu-gain'], ['neg', 'red', '--neu-loss']].forEach(function (k) {
+        var h = c[k[0]]; if (!h) return;
+        v.push(['--' + k[1], h], ['--' + k[1] + '-fill', h], ['--' + k[1] + '-bg', mix(h, 12, 'transparent')], ['--' + k[1] + '-line', mix(h, 38, 'transparent')], [k[2], h]);
+        if (k[0] === 'neg') v.push(['--line-red', h]);
+      });
+      if (c.bubble) {
+        v.push(['--bubble-c', c.bubble]);
+        css += sel + ' body :is(#sb-bub,.msc,.view-mode-group .mode-btn.active){background:' + c.bubble + '!important;border-color:' + c.bubble + '!important}';
+      }
+      if (v.length) css += sel + '{' + vars(v) + '}';
+    });
+    document.getElementById('neu-user-css').textContent = css;
+  }
+  function redraw() {
+    try { if (typeof readThemeColors === 'function') readThemeColors(); if (typeof refreshColorDependents === 'function') refreshColorDependents(); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} build(); }
+  function hex(value) {
+    var x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#888888'; x.fillStyle = value.trim(); return x.fillStyle.charAt(0) === '#' ? x.fillStyle : '#888888';
+  }
+  function sync() {
+    var cs = getComputedStyle(root), c = data[mode()] || {};
+    ROWS.forEach(function (r) {
+      var i = document.getElementById('nc-' + r[0]); if (!i) return;
+      i.value = c[r[0]] || hex(cs.getPropertyValue(r[3]) || (r[0] === 'bubble' ? '#f08a24' : ''));
+      document.getElementById('nc-' + r[0] + '-hex').textContent = i.value;
+    });
+  }
+  function mount() {
+    var toast = document.getElementById('toast'); if (toast) document.body.appendChild(toast);
+    var host = document.querySelector('#theme-panel .tp-n'); if (!host || document.getElementById('nc-box')) return;
+    var box = document.createElement('section'); box.className = 'tp-sec tp-n'; box.id = 'nc-box';
+    box.innerHTML = '<div class="tp-sec-h">Renkler <small>gündüz ve gece ayrı kaydedilir</small></div>' + ROWS.map(function (r) {
+      return '<label class="tp-row"><span class="tp-lbl">' + r[1] + ' <small>' + r[2] + '</small></span><span class="tp-ctl"><code class="tp-hex" id="nc-' + r[0] + '-hex"></code><input type="color" id="nc-' + r[0] + '" data-k="' + r[0] + '"></span></label>';
+    }).join('') + '<button type="button" class="action-btn" id="nc-reset">↺ Varsayılan renkler</button>';
+    host.after(box);
+    box.addEventListener('input', function (e) {
+      var k = e.target.dataset.k; if (!k) return;
+      (data[mode()] = data[mode()] || {})[k] = e.target.value;
+      document.getElementById('nc-' + k + '-hex').textContent = e.target.value; save();
+    });
+    box.addEventListener('change', redraw);
+    document.getElementById('nc-reset').addEventListener('click', function () { delete data[mode()]; save(); sync(); redraw(); });
+    new MutationObserver(sync).observe(document.getElementById('theme-panel'), { attributes: true });
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-neu'] });
+    sync();
+  }
+  build();
+  if (document.readyState === 'complete') mount(); else window.addEventListener('load', mount);
 })();
 </script>
 </body>
