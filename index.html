@@ -23511,6 +23511,18 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             document.getElementById('sy-url').value = ''; document.getElementById('sy-pass').value = '';
             syStatus('Bağlantı kesildi.');
         }
+        /* Parola kutusunda Enter = Bağlan ve eşitle */
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.isComposing && e.target && e.target.id === 'sy-pass') { e.preventDefault(); syConnect(); }
+        });
+        /* Bilgisayarda Backspace = geri (açık pencereyi kapatır / önceki ekrana döner); yazı alanlarında normal silme */
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Backspace' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+            const t = e.target, tag = t && t.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+            e.preventDefault();
+            try { history.back(); } catch (err) {}
+        });
         function syInitUI() {
             const u = document.getElementById('sy-url'), p = document.getElementById('sy-pass');
             if (u) u.value = sy.url || ''; if (p) p.value = sy.pass || '';
@@ -23925,10 +23937,13 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 title.innerHTML = `${x.n ? `<b>${escHtml(x.n)}</b>` : ''}${items.length > 1 ? ` <small>${i + 1} / ${items.length}</small>` : ''}`;
                 link.href = x.u;
                 const p = o.querySelector('.prev'), n = o.querySelector('.next');
-                if (p) p.hidden = i === 0; if (n) n.hidden = i === items.length - 1;
+                if (p) p.hidden = items.length < 2; if (n) n.hidden = items.length < 2;
             };
             const size = () => { if (typeof zreset === 'function') zreset(); o.style.setProperty('--sw', track.clientWidth + 'px'); o.style.setProperty('--sh', track.clientHeight + 'px'); };
-            const go = d => track.scrollTo({ left: (cur() + d) * track.clientWidth, behavior: 'smooth' });
+            const go = d => {   // sona gelince başa, başta geri gidilince sona döner
+                const n = items.length, t = n > 1 ? (cur() + d + n) % n : 0, wrap = n > 1 && (cur() + d < 0 || cur() + d >= n);
+                track.scrollTo({ left: t * track.clientWidth, behavior: wrap ? 'auto' : 'smooth' });
+            };
             /* ---- Yakınlaştırma: PC'de tekerlek / çift tık, telefonda kıstırma / çift dokunuş / sürükleme ---- */
             const zs = { s: 1, tx: 0, ty: 0 }; let zi = -1;
             const ZMAX = 6;
