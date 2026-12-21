@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark" id="meta-color-scheme">
     <meta name="theme-color" content="#f2f2f7" id="meta-theme-color">
     <link rel="manifest" href="manifest.json">
@@ -7000,6 +7000,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 <button class="menu-item" data-key="guide" onclick="menuOpen('guide')"><span class="mi-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14.5H7.5A1.5 1.5 0 0 0 6 21z"/><path d="M6 19.5a1.5 1.5 0 0 1 1.5-1.5H18"/><path d="M10 8h5M10 11.5h5"/></svg></span>Kılavuz</button>
                 <button class="menu-item" data-key="gloss" onclick="menuOpen('gloss')"><span class="mi-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2z"/><path d="M12 6.5v13"/></svg></span>Sözlük</button>
                 <button class="menu-item" data-key="ask" onclick="menuOpen('ask')"><span class="mi-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>Asistan</button>
+                <button class="menu-item" data-key="notif" onclick="notifOpen()"><span class="mi-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span>Bildirimler</button>
                 <div class="menu-group sb-set" data-group="sbset"><button class="menu-group-head" type="button" aria-expanded="false" title="Ayarlar"><span class="mg-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/></svg></span><span class="mg-name">Ayarlar</span><svg class="mg-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><div class="menu-group-body"><div class="mg-inner"><div class="mg-list"></div></div></div></div>
             </div>
         </div>
@@ -8717,6 +8718,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const el = document.getElementById('toast');
             if (!el) return;
             el.innerText = msg;
+            el.classList.remove('lk');
             el.classList.add('show');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
@@ -27193,7 +27195,7 @@ function guideGloss(id) {
    · Her açılışta kilitli başlar; durum yalnızca bu cihazda tutulur (eşitlenmez, diğer cihazları etkilemez).
    · Kilit açıkken yapılan değişiklikler normal şekilde diğer cihazlara iletilir.
    · Kilitliyken görüntüleme, gezinme ve buluttan veri alma çalışır; veri değiştiren işlemler engellenir.
-   · Açma/kapama: bilgisayarda ana ekranda Space tuşuna iki kez, mobilde ortadaki gün düğmesine 3 sn basılı tutma. */
+   · Açma/kapama: bilgisayarda ana ekranda Space tuşuna iki kez, mobilde ortadaki gün düğmesine 1,5 sn basılı tutma. */
 (function () {
     var LOCK = window.__lock = { on: true };
     var ico = document.createElement('div');
@@ -27212,11 +27214,12 @@ function guideGloss(id) {
     if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
     function toast(m) { try { showToast(m); } catch (e) {} }
     var lastDeny = 0;
-    function hint() { return document.body.classList.contains('mobile-layout') ? 'Açmak için ortadaki gün düğmesine 3 sn bas.' : 'Açmak için ana ekranda Space tuşuna iki kez bas.'; }
+    function hint() { return document.body.classList.contains('mobile-layout') ? 'Açmak için ortadaki gün düğmesine 1,5 sn bas.' : 'Açmak için ana ekranda Space tuşuna iki kez bas.'; }
     LOCK.deny = function () { var n = Date.now(); if (n - lastDeny < 1200) return; lastDeny = n; paint(true); toast('🔒 Kilitli — değişiklik yapılamaz. ' + hint()); };
     LOCK.toggle = function () {
         LOCK.on = !LOCK.on; paint(true);
         toast(LOCK.on ? '🔒 Kilitlendi' : '🔓 Kilit açıldı');
+        var tk = document.getElementById('toast'); if (tk) tk.classList.add('lk');
         try { if (navigator.vibrate) navigator.vibrate(LOCK.on ? 25 : [25, 40, 25]); } catch (e) {}
     };
     /* Veri değiştiren işlemler (kullanıcı eylemleri). Kaydetme / eşitleme işlevleri bilerek listede yok. */
@@ -27254,14 +27257,14 @@ function guideGloss(id) {
     document.addEventListener('keyup', function (e) {
         if ((e.code === 'Space' || e.key === ' ') && !editable(e.target) && onMain()) e.preventDefault();
     }, true);
-    /* Mobil: ortadaki gün düğmesine 3 sn basılı tut */
+    /* Mobil: ortadaki gün düğmesine 1,5 sn basılı tut */
     function bindHold() {
         var b = document.querySelector('#msbar .msc'); if (!b || b.__lkh) return; b.__lkh = 1;
         var t = null, sx = 0, sy = 0, fired = false;
         var clear = function () { clearTimeout(t); t = null; };
         b.addEventListener('pointerdown', function (e) {
             fired = false; sx = e.clientX; sy = e.clientY; clear();
-            t = setTimeout(function () { t = null; fired = true; LOCK.toggle(); }, 3000);
+            t = setTimeout(function () { t = null; fired = true; LOCK.toggle(); }, 1500);
         });
         b.addEventListener('pointermove', function (e) { if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) clear(); });
         ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, clear); });
@@ -27434,6 +27437,13 @@ body.mobile-layout #toast.show{visibility:visible;transform:translateX(-50%) tra
 :root:not(#x) body .eh-ic{background:color-mix(in srgb,var(--accent) 14%,transparent)!important;color:color-mix(in srgb,var(--accent) 65%,var(--text-main))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent)!important}
 :root[data-neu]:not([data-skin="glassy"]):not(#x):not(#y) body .eh-ic{background:var(--bg-color)!important;color:var(--accent)!important;box-shadow:var(--neu-sm)!important}
 </style>
+<style id="lock-toast-css">
+#toast.lk{font-size:calc(var(--fs-sm) * 1.2)!important;padding:13px 26px!important}
+</style>
+<style id="edge-css">
+/* Mobil: uygulama durum çubuğunun altına kadar uzanır, içerik saat / şarj ile çakışmaz */
+body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important}
+</style>
 <style id="neu-user-css"></style>
 <script id="neu-v2-js">
 (function () {
@@ -27506,6 +27516,106 @@ body.mobile-layout #toast.show{visibility:visible;transform:translateX(-50%) tra
   }
   build();
   if (document.readyState === 'complete') mount(); else window.addEventListener('load', mount);
+})();
+</script>
+<script id="statusbar-js">
+(function () {
+  var root = document.documentElement, mine = false;
+  function paint() {
+    var meta = document.getElementById('meta-theme-color'); if (!meta) return;
+    if (root.hasAttribute('data-neu') && root.getAttribute('data-skin') !== 'glassy') {
+      var bg = getComputedStyle(root).getPropertyValue('--bg-color').trim();
+      if (bg) { meta.setAttribute('content', bg); mine = true; }
+    } else if (mine) { mine = false; if (typeof applyCustomColors === 'function') applyCustomColors(); }
+  }
+  new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['data-neu', 'data-theme', 'data-skin', 'style'] });
+  var user = document.getElementById('neu-user-css'); if (user) new MutationObserver(paint).observe(user, { childList: true });
+  window.addEventListener('load', paint); paint();
+})();
+</script>
+<style id="notif-css">
+body:not(.mobile-layout) [data-key="notif"]{display:none!important}
+[data-key="notif"][data-new]::after{content:attr(data-new);margin-left:6px;padding:0 6px;border-radius:99px;background:#f08a24;color:#fff;font-size:.7rem;font-weight:800}
+#ntf-box{position:fixed;inset:0;z-index:2147482000;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(0,0,0,.45)}
+#ntf-box.open{display:flex}
+#ntf-card{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px;max-height:100%;padding:18px;border-radius:24px;background:var(--card-bg);color:var(--text-main);box-shadow:0 18px 50px rgba(0,0,0,.3)}
+#ntf-card h3{margin:0;font-size:1.15rem}
+#ntf-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#ntf-list details{border-radius:16px;background:color-mix(in srgb,var(--text-main) 7%,transparent);padding:0 14px}
+#ntf-list summary{padding:13px 0;font-weight:700;cursor:pointer}
+#ntf-list summary small,#ntf-list li small{display:block;font-weight:500;color:var(--text-muted)}
+#ntf-list ul{margin:0;padding:0 0 12px 18px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+#ntf-ok{border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;background:var(--accent);color:var(--on-accent,#fff)}
+</style>
+<div id="ntf-box" role="dialog" aria-modal="true" aria-labelledby="ntf-title"><div id="ntf-card"><h3 id="ntf-title"></h3><div id="ntf-list"></div><button type="button" id="ntf-ok">Tamam</button></div></div>
+<script id="notif-js">
+(function () {
+  var KEY = 'trade_journal_notifs', MONTH = 30 * 864e5, openedAt = Date.now(), log = [];
+  try { log = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  var CATS = { days: ['📈', 'yeni işlem eklendi'], podcasts: ['🎧', 'yeni podcast bölümü eklendi'], edvids: ['▶️', 'yeni eğitim videosu eklendi'],
+    edimgs: ['🖼️', 'yeni eğitim görseli eklendi'], edvcats: ['📁', 'yeni video kategorisi eklendi'], edicats: ['📁', 'yeni görsel kategorisi eklendi'],
+    podcats: ['📁', 'yeni podcast kategorisi eklendi'], links: ['🔗', 'yeni bağlantı eklendi'], weeks: ['🗓️', 'yeni haftalık analiz eklendi'],
+    entries: ['📒', 'yeni hesap kaydı eklendi'], accounts: ['💼', 'yeni hesap eklendi'], quotes: ['💬', 'yeni söz eklendi'] };
+  var box = document.getElementById('ntf-box'), list = document.getElementById('ntf-list');
+  function mobile() { return document.body.classList.contains('mobile-layout'); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function day(t) { return new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }); }
+  function save() {
+    log = log.filter(function (n) { return Date.now() - n.t < MONTH; }).slice(-300);
+    try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {}
+    var count = log.filter(function (n) { return !n.seen; }).length;
+    document.querySelectorAll('[data-key="notif"]').forEach(function (b) { if (count) b.setAttribute('data-new', count); else b.removeAttribute('data-new'); });
+  }
+  function show(title, items) {
+    var groups = {};
+    items.slice().reverse().forEach(function (n) { var k = n.c + '|' + day(n.t); (groups[k] = groups[k] || []).push(n); });
+    document.getElementById('ntf-title').textContent = title;
+    list.innerHTML = Object.keys(groups).map(function (k) {
+      var g = groups[k], c = CATS[g[0].c], total = g.reduce(function (a, n) { return a + (n.q || 1); }, 0);
+      return '<details><summary>' + c[0] + ' ' + total + ' ' + c[1] + '<small>' + day(g[0].t) + '</small></summary><ul>' +
+        g.map(function (n) { return '<li>' + esc(n.name) + '</li>'; }).join('') + '</ul></details>';
+    }).join('') || '<p>Son 30 günde yeni bildirim yok.</p>';
+    box.classList.add('open');
+  }
+  function close() { box.classList.remove('open'); log.forEach(function (n) { n.seen = 1; }); save(); }
+  function popup() { var fresh = log.filter(function (n) { return !n.seen; }); if (mobile() && fresh.length) show('Yeni eklenenler', fresh); }
+  window.notifOpen = function () { show('Bildirimler', log); };
+  document.getElementById('ntf-ok').addEventListener('click', close);
+  box.addEventListener('click', function (e) { if (e.target === box) close(); });
+  function label(c, key, v) {
+    var t = v && (v.title || v.name || v.text || v.label || v.note);
+    if (t) return String(t).slice(0, 140);
+    if (/^\d{4}-\d\d-\d\d/.test(key)) { try { return dLabel(key.slice(0, 10)); } catch (e) {} }
+    return (v && v.date) || key;
+  }
+  function collect(before, after) {
+    var added = 0, now = Date.now();
+    Object.keys(CATS).forEach(function (c) {
+      Object.keys(after[c] || {}).forEach(function (key) {
+        var v = after[c][key], old = (before[c] || {})[key];
+        if (v === null || v === undefined) return;
+        if (c === 'days') {
+          var q = v.length - (old ? old.length : 0); if (q <= 0) return;
+          var rs = v.slice(-q).map(function (t) { try { return fmtR(+t.r); } catch (e) { return t.r + 'R'; } });
+          log.push({ c: c, t: now, q: q, name: label(c, key) + ' · ' + rs.join(', ') }); added++;
+        } else if (!old) { log.push({ c: c, t: now, name: label(c, key, v) }); added++; }
+      });
+    });
+    if (!added) return;
+    save();
+    if (box.classList.contains('open') || Date.now() - openedAt < 30000) popup();
+  }
+  var apply = window.syApply;
+  if (typeof apply === 'function') window.syApply = function () {
+    var first = !sy.last, before = JSON.stringify(syRecs()), result = apply.apply(this, arguments);
+    try { if (!first) collect(JSON.parse(before), syRecs()); } catch (e) { console.warn('bildirim', e); }
+    return result;
+  };
+  /* mobilde büyük pencere varken eski küçük "yeni işlem" balonu tekrar çıkmasın */
+  var small = window.syNoticeShow;
+  if (typeof small === 'function') window.syNoticeShow = function (m) { if (!box.classList.contains('open')) return small(m); };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { openedAt = Date.now(); popup(); } });
+  window.addEventListener('load', function () { save(); setTimeout(popup, 1200); });
 })();
 </script>
 </body>
