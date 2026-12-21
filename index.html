@@ -16,6 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap">
     <script id="theme-boot">
+        function neuC(c) { return document.documentElement.hasAttribute('data-neu') && document.documentElement.getAttribute('data-skin') !== 'glassy' ? '#f08a24' : c; }
         (function () {
             var t = 'light';
             var mob = window.innerWidth <= 768, fresh = true;
@@ -34,6 +35,7 @@
                     if (fresh) localStorage.setItem('trade_journal_skin', '');   // PC ilk açılış: Matte (Glassy değil) + Lacivert·Sis·Amber
                 }
             } catch (e) {}
+            try { if (localStorage.getItem('trade_journal_neu') === '1') { document.documentElement.setAttribute('data-neu', ''); localStorage.setItem('trade_journal_skin', ''); } } catch (e) {}
             var sk = null, gm = null, th = null; try { sk = localStorage.getItem('trade_journal_skin'); gm = localStorage.getItem('trade_journal_glass_mode'); th = localStorage.getItem('trade_journal_theme'); } catch (e) {}
             if (mob && th === 'dark') t = 'dark';
             if (sk === 'glassy') {
@@ -7073,7 +7075,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         <button class="action-btn icon-btn" id="backup-btn" onclick="exportData()" title="Yedekle (JSON)" aria-label="Yedekle"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg></button>
         <button class="action-btn icon-btn" id="restore-btn" onclick="document.getElementById('importFile').click()" title="Yükle" aria-label="Yükle"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="m7.5 9 4.5-4.5L16.5 9"/><path d="M5 20h14"/></svg></button>
         <input type="file" id="importFile" style="display:none" onchange="importData(event)">
-        <button class="action-btn icon-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Gece / Gündüz modu" aria-label="Tema"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4 8 8 0 1 0 20 14.2z"/></svg></button>
+        <button class="action-btn icon-btn" id="theme-toggle-btn" onclick="toggleMatte()" title="Matte modu · 60/30/10 (tekrar basınca aydınlık / koyu)" aria-label="Matte modu"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-90 12 12)" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="butt"><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="58.5 41.5" opacity=".3"/><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="28.5 71.5" stroke-dashoffset="-60" opacity=".65"/><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="8.5 91.5" stroke-dashoffset="-90"/></g></svg></button>
+        <button class="action-btn icon-btn" id="neu-quick-btn" onclick="toggleNeu()" title="Neumorphic teması" aria-label="Neumorphic modu"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="5"/><rect x="8.5" y="8.5" width="7" height="7" rx="2.5"/></svg></button>
         <button class="action-btn icon-btn" id="glass-quick-btn" onclick="toggleGlassy()" title="Glassy temasını aç" aria-label="Glassy modu"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5 11.8 9.2 16.5 11 11.8 12.8 10 17.5 8.2 12.8 3.5 11 8.2 9.2z"/><path d="M18 3.5v4"/><path d="M16 5.5h4"/><path d="M18 15.5v4"/><path d="M16 17.5h4"/></svg></button>
         <button class="action-btn icon-btn" id="theme-colors-btn" onclick="toggleThemePanel(event)" title="Renk teması" aria-label="Renk teması"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.9-.8 1.9-1.7 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.7 1.8-1.7H16.5A4.5 4.5 0 0 0 21 11.5 8.5 8.5 0 0 0 12 3z"/><circle cx="7.6" cy="11.4" r=".9" fill="currentColor"/><circle cx="10.2" cy="7.4" r=".9" fill="currentColor"/><circle cx="14.6" cy="7.4" r=".9" fill="currentColor"/></svg></button>
         <button class="action-btn icon-btn" id="gs-btn" onclick="gsOpen()" title="Ara (Ctrl+K)" aria-label="Ara"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
@@ -7210,12 +7213,14 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 <div class="tp-seg" id="tp-seg" data-on="p" role="tablist">
                     <span class="tp-seg-thumb"></span>
                     <button type="button" class="on" data-t="p" role="tab" onclick="tpTab('p')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/><path d="M12 21c-1.5 0-2-1.2-1.4-2.3.6-1.1.2-2.2-1-2.2H8"/></svg> Matte</button>
+                    <button type="button" data-t="n" role="tab" onclick="tpTab('n')"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="5"/><rect x="8.5" y="8.5" width="7" height="7" rx="2.5"/></svg> Neumorphic</button>
                     <button type="button" data-t="g" role="tab" onclick="tpTab('g')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10l-1.2 14.4a2 2 0 0 1-2 1.8h-3.6a2 2 0 0 1-2-1.8L7 4z"/><path d="M7.5 10h9"/></svg> Glassy</button>
                     <button type="button" data-t="o" role="tab" onclick="tpTab('o')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10l-1.2 14.4a2 2 0 0 1-2 1.8h-3.6a2 2 0 0 1-2-1.8L7 4z"/><path d="M7.5 10h9"/></svg> Diğer</button>
                 </div>
             </div>
 
-            <div class="tp-sec tp-p tp-sec-glass tp-sec-matte"><div class="gt-row"><button type="button" class="action-btn" id="matte-toggle-btn" onclick="toggleMatte()" aria-label="Matte modu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 14h16"/></svg><span class="gt-lbl">Matte modu</span></button><button type="button" class="action-btn" id="matte-exit-btn" onclick="setSkin('glassy')" title="Glassy'ye geç" aria-label="Glassy'ye geç">✦</button></div><div class="tp-hint">Açıkken tekrar basınca aydınlık / koyu değişir. Yanındaki ✦ ile Glassy'ye geçersin.</div></div>
+            <div class="tp-sec tp-n"><button type="button" class="action-btn" id="neu-panel-btn" onclick="toggleNeu()">Neumorphic’i aç</button></div>
+            <div class="tp-sec tp-p tp-sec-glass tp-sec-matte"><div class="gt-row"><button type="button" class="action-btn" id="matte-toggle-btn" onclick="toggleMatte()" aria-label="Matte modu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-90 12 12)" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="butt"><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="58.5 41.5" opacity=".3"/><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="28.5 71.5" stroke-dashoffset="-60" opacity=".65"/><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="8.5 91.5" stroke-dashoffset="-90"/></g></svg><span class="gt-lbl">Matte modu</span></button><button type="button" class="action-btn" id="matte-exit-btn" onclick="setSkin('glassy')" title="Glassy'ye geç" aria-label="Glassy'ye geç">✦</button></div><div class="tp-hint">Açıkken tekrar basınca aydınlık / koyu değişir. Yanındaki ✦ ile Glassy'ye geçersin.</div></div>
 
             <section class="tp-sec tp-p tp-sec-pal">
                 <div class="tp-sec-h">Hazır paletler <small>%60 · %30 · %10</small></div>
@@ -10247,6 +10252,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         /* ---------- Tema (gece / gündüz) ---------- */
         var ICON_SUN = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>';
         var ICON_MOON = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4 8 8 0 1 0 20 14.2z"/></svg>';
+        var ICON_MATTE = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-90 12 12)" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="butt"><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="58.5 41.5" opacity=".3"/><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="28.5 71.5" stroke-dashoffset="-60" opacity=".65"/><circle cx="12" cy="12" r="4.5" pathLength="100" stroke-dasharray="8.5 91.5" stroke-dashoffset="-90"/></g></svg>';
         const THEME_KEY = 'trade_journal_theme';
         let TC = {};   // canvas çizimleri için tema renkleri
         // çizgi altı: degrade + ince ızgara dokusu (canvas grafikler)
@@ -10294,8 +10300,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             readThemeColors();
             const b = document.getElementById('theme-toggle-btn');
             if (b) {
-                b.innerHTML = isGlassy() ? (baseTheme() === 'dark' ? ICON_MOON : ICON_SUN) : (theme === 'dark' ? ICON_SUN : ICON_MOON);
-                b.title = isGlassy() ? (baseTheme() === 'dark' ? 'Gece moduna geç' : 'Gündüz moduna geç') : (theme === 'dark' ? 'Gündüz moduna geç' : 'Gece moduna geç');
+                b.innerHTML = ICON_MATTE;
+                b.title = isGlassy() ? 'Matte moduna geç' : (theme === 'dark' ? 'Matte · gündüz moduna geç' : 'Matte · gece moduna geç');
             }
             syncThemePanel();
             syncSkinUI();
@@ -10471,7 +10477,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             return isGlassy();
         }
         function setSkin(s, mode) {
-            flyHide();
+            { const _f = document.getElementById('sb-fly'); if (!(_f && _f.classList.contains('on') && _f.classList.contains('quick'))) flyHide(); }   // hızlı tema ikonları açıkken tema değişince kapanmasın; fare çekilince kapanır
             const rt = document.documentElement;
             rt.classList.add('theme-switching'); clearTimeout(window.__thT); window.__thT = setTimeout(() => rt.classList.remove('theme-switching'), 700);
             let gm = mode; if (gm === undefined) { try { gm = localStorage.getItem(GMODE_KEY); } catch (e) {} }
@@ -10563,7 +10569,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         }
         function flyQuick(el) {
             const f = flyEl(), box = f.firstChild; clearTimeout(flyT); yrRestore(); box.innerHTML = '';
-            const defs = [['backup-btn', 'Yedekle', 'exportData()'], ['restore-btn', 'Yükle', "document.getElementById('importFile').click()"], ['theme-toggle-btn', 'Gece / Gündüz', 'toggleTheme()'], ['glass-quick-btn', 'Glassy', 'toggleGlassy()']];
+            const defs = [['backup-btn', 'Yedekle', 'exportData()'], ['restore-btn', 'Yükle', "document.getElementById('importFile').click()"], ['theme-toggle-btn', 'Matte', 'toggleMatte()'], ['neu-quick-btn', 'Neumorphic', 'toggleNeu()'], ['glass-quick-btn', 'Glassy', 'toggleGlassy()']];
             defs.forEach(d => {
                 const src = document.getElementById(d[0]); if (!src) return;
                 const b = document.createElement('button'); b.type = 'button'; b.className = 'fq-btn'; b.title = b.ariaLabel = d[1];
@@ -12724,14 +12730,14 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             sess: {
                 keys: ['01', '05', '09', 'tot'],
                 label: { '01': '01:00', '05': '05:00', '09': '09:00', 'tot': 'Toplam' },
-                color: { '01': '#2563eb', '05': '#ef4444', '09': '#8b5cf6', 'tot': 'var(--text-main)' },
+                color: { '01': '#2563eb', '05': '#ef4444', '09': neuC('#8b5cf6'), 'tot': 'var(--text-main)' },
                 match: (t, k) => t.s === k,
                 note: 'Seansı seçilmemiş işlemler yalnızca <b>Toplam</b> çizgisinde yer alır.'
             },
             day: {
                 keys: ['1', '2', '3', '4', '5', 'tot'],
                 label: { '1': 'Pazartesi', '2': 'Salı', '3': 'Çarşamba', '4': 'Perşembe', '5': 'Cuma', 'tot': 'Toplam' },
-                color: { '1': '#2563eb', '2': '#ef4444', '3': '#8b5cf6', '4': '#f59e0b', '5': '#14b8a6', 'tot': 'var(--text-main)' },
+                color: { '1': '#2563eb', '2': '#ef4444', '3': neuC('#8b5cf6'), '4': '#f59e0b', '5': '#14b8a6', 'tot': 'var(--text-main)' },
                 match: (t, k) => String(t.wd) === k,
                 note: 'Her çizgi, o haftanın gününde yapılan işlemlerin kümülatif R eğrisidir.'
             }
@@ -14172,7 +14178,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const luck = worse / sims * 100;
 
             // renkler
-            const CL = { worst: '#b91c1c', best: '#15803d', median: '#7c3aed', mean: '#0891b2', actual: '#000000' };
+            const CL = { worst: '#b91c1c', best: '#15803d', median: neuC('#7c3aed'), mean: '#0891b2', actual: '#000000' };
             const sWorst = ord[0], sBest = ord[sims - 1], sMed = rank(50);
 
             // grafik
@@ -20467,7 +20473,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
            GÜNLÜK: hesap takibi (prop / canlı / demo) + kopya bağlantısı
            ===================================================== */
         const JR_KEY = 'trade_journal_accounts_v1';
-        const JR_COLORS = ['#6366f1', '#0ea5e9', '#f59e0b', '#ec4899', '#14b8a6', '#8b5cf6', '#ef4444', '#22c55e'];
+        const JR_COLORS = [neuC('#6366f1'), '#0ea5e9', '#f59e0b', '#ec4899', '#14b8a6', neuC('#8b5cf6'), '#ef4444', '#22c55e'];
         let jrState = { accounts: [], entries: [] };
         let jrTab = 'accounts', jrFilter = 'all', jrLimit = 120, jrShowArchived = false;
         let jrAccForm = null, jrEnt = null;
@@ -22984,6 +22990,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             const SEL = '#entry-modal .links-row > .link-pill, #wk-modal .links-row > a.link-btn[data-li], #wk-modal .wk-links > div[data-tf]';
             let st = null, suppressUntil = 0;
             function sortDone(parent, order) {
+                if (window.__lock && window.__lock.on) { window.__lock.deny(); try { renderLinks(); } catch (e) {} try { wkRender(); } catch (e) {} return; }
                 if (parent.matches('.links-row')) {
                     const date = parent.dataset.date;
                     const arr = date ? (linksDB[date] || []).filter(l => l && l.url) : [];
@@ -24755,7 +24762,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
    - Tüm değişiklikler geri alınabilir (Ctrl/Cmd+Z).
 ===================================================== */
 const PSIM_KEY = 'trade_journal_psim_v1';
-const PSIM_COLORS = ['#6366f1', '#f59e0b', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#a855f7', '#14b8a6', '#ef4444', '#3b82f6', '#eab308', '#10b981'];
+const PSIM_COLORS = [neuC('#6366f1'), '#f59e0b', '#06b6d4', '#ec4899', '#84cc16', '#f97316', neuC('#a855f7'), '#14b8a6', '#ef4444', '#3b82f6', '#eab308', '#10b981'];
 const PSIM_RULES0 = { steps: 2, t1: 8, t2: 5, md1: 3, md2: 3, maxDD: 10, dayDD: 5, r1: 1, r2: 1, rf: 1, payDays: 14, payMin: 2, paySplit: 80 };
 const PSIM_SIZES = [5000, 10000, 25000, 50000, 100000, 200000];
 const PSIM_PRICES0 = { 10000: 80, 25000: 180, 50000: 250, 100000: 500, 200000: 1000 };   // boyuta göre varsayılan hesap fiyatı
@@ -25737,7 +25744,8 @@ function psimReset() {
                 if (typeof backupHasData === 'function' && !backupHasData()) { __bt.disabled = true; __bt.title = 'Yedeklenecek veri yok'; __bt.style.opacity = '.45'; __bt.style.pointerEvents = 'none'; }
                 g.appendChild(__bt);
                 g.appendChild(tile(bSvg('restore-btn'), 'Yükle', function () { var f = document.getElementById('importFile'); if (f) f.click(); }));
-                g.appendChild(tile(bSvg('theme-toggle-btn'), 'Gece / Gündüz', function () { toggleTheme(); }, false, true));
+                g.appendChild(tile(bSvg('theme-toggle-btn'), 'Matte', function () { toggleMatte(); }, false, true));
+                g.appendChild(tile(bSvg('neu-quick-btn'), 'Neumorphic', function () { toggleNeu(); }, false, true));
                 g.appendChild(tile(bSvg('glass-quick-btn'), 'Glassy', function () { toggleGlassy(); }, false, true));
                 g.appendChild(tile(bSvg('theme-colors-btn'), 'Renk teması', function (e) { openPanel('theme', e); }));
                 g.appendChild(tile(bSvg('gs-btn'), 'Ara', function () { gsOpen(); }, true));
@@ -27167,6 +27175,195 @@ function guideGloss(id) {
     glossOpen(id);
 }
 
+</script>
+<script>
+/* ===================== KİLİT: hatalı ekleme / silme / düzenlemeye karşı tedbir =====================
+   · Her açılışta kilitli başlar; durum yalnızca bu cihazda tutulur (eşitlenmez, diğer cihazları etkilemez).
+   · Kilit açıkken yapılan değişiklikler normal şekilde diğer cihazlara iletilir.
+   · Kilitliyken görüntüleme, gezinme ve buluttan veri alma çalışır; veri değiştiren işlemler engellenir.
+   · Açma/kapama: bilgisayarda ana ekranda Space tuşuna iki kez, mobilde ortadaki gün düğmesine 3 sn basılı tutma. */
+(function () {
+    var LOCK = window.__lock = { on: true };
+    var ico = document.createElement('div');
+    ico.id = 'lock-ind'; ico.setAttribute('aria-hidden', 'true');
+    var st = document.createElement('style');
+    st.textContent = '#lock-ind{position:fixed;top:max(6px,env(safe-area-inset-top));right:8px;width:18px;height:18px;z-index:2147483000;pointer-events:none;opacity:.2;transition:opacity .25s;color:#888}' +
+        '#lock-ind svg{width:100%;height:100%;display:block}#lock-ind.flash{opacity:.55}';
+    document.head.appendChild(st);
+    var SVG_C = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    var SVG_O = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
+    function paint(flash) {
+        ico.innerHTML = LOCK.on ? SVG_C : SVG_O;
+        if (flash) { ico.classList.add('flash'); clearTimeout(paint.t); paint.t = setTimeout(function () { ico.classList.remove('flash'); }, 1400); }
+    }
+    function mount() { if (!ico.parentNode) document.body.appendChild(ico); paint(false); }
+    if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+    function toast(m) { try { showToast(m); } catch (e) {} }
+    var lastDeny = 0;
+    function hint() { return document.body.classList.contains('mobile-layout') ? 'Açmak için ortadaki gün düğmesine 3 sn bas.' : 'Açmak için ana ekranda Space tuşuna iki kez bas.'; }
+    LOCK.deny = function () { var n = Date.now(); if (n - lastDeny < 1200) return; lastDeny = n; paint(true); toast('🔒 Kilitli — değişiklik yapılamaz. ' + hint()); };
+    LOCK.toggle = function () {
+        LOCK.on = !LOCK.on; paint(true);
+        toast(LOCK.on ? '🔒 Kilitlendi' : '🔓 Kilit açıldı');
+        try { if (navigator.vibrate) navigator.vibrate(LOCK.on ? 25 : [25, 40, 25]); } catch (e) {}
+    };
+    /* Veri değiştiren işlemler (kullanıcı eylemleri). Kaydetme / eşitleme işlevleri bilerek listede yok. */
+    var GUARD = ('saveEdit startEdit editToMissed editDeleteClick addTrade addULO addCustomTrade removeTrade moveTrade convertToMissed convertToNormal dtConvert dtDelete ' +
+        'addMissed delMissed saveLink moveLink editLink deleteLink undoLast importData resetAllData importRemove abRestore abDelete ' +
+        'tdSave tdEdit tdNoteInput tdNoteFlush tdNoteSave tdMaeInput ' +
+        'wkPut wkPasteOpen wkPasteSave wkDelLink wkClearAll wkSaveHL wkHLPick wkHLToggle wkHLDel wkToggleEdit wkCfgName wkCfgDel wkCfgMove wkCfgAdd wkCfgPut ' +
+        'jrSaveAcc jrDelAcc jrSaveEnt jrDelEntry jrArchive jrAdvance jrUnlink jrOverride jrFinAdd jrFinDel ' +
+        'shgSaveForm shgDelTask shgRuleAdd shgRuleDel qFav qAddSave qDelCustom ' +
+        'podNew podEdit podSubmit podDel podSetCat podMove podSortAll podFix podFixLive podCatAdd podCatRename podCatMove podCatDel ' +
+        'vidNew vidEdit vidSubmit vidDel imgNew imgEdit imgSubmit imgDel ' +
+        'eduCatAdd eduCatRename eduCatMove eduCatDel eduItemCat eduItemMove eduSortAll').split(/\s+/);
+    LOCK.wrapped = []; LOCK.missing = [];
+    function wrapAll() {
+        GUARD.forEach(function (n) {
+            var f = window[n];
+            if (typeof f !== 'function' || f.__lk) { if (typeof f !== 'function') LOCK.missing.push(n); return; }
+            var w = function () { if (LOCK.on) { LOCK.deny(); return; } return f.apply(this, arguments); };
+            w.__lk = 1; window[n] = w; LOCK.wrapped.push(n);
+        });
+    }
+    if (document.readyState === 'complete') wrapAll(); else window.addEventListener('load', wrapAll);
+    /* PC: ana ekranda Space iki kez */
+    var lastSp = 0;
+    function editable(t) { var g = t && t.tagName; return g === 'INPUT' || g === 'TEXTAREA' || g === 'SELECT' || (t && t.isContentEditable); }
+    function onMain() { try { return window.__bkState && window.__bkState().L === 0; } catch (e) { return false; } }
+    document.addEventListener('keydown', function (e) {
+        if (e.code !== 'Space' && e.key !== ' ') return;
+        if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || editable(e.target) || !onMain()) { lastSp = 0; return; }
+        e.preventDefault();
+        if (e.repeat) return;
+        var n = Date.now();
+        if (n - lastSp < 450) { lastSp = 0; LOCK.toggle(); } else lastSp = n;
+    }, true);
+    document.addEventListener('keyup', function (e) {
+        if ((e.code === 'Space' || e.key === ' ') && !editable(e.target) && onMain()) e.preventDefault();
+    }, true);
+    /* Mobil: ortadaki gün düğmesine 3 sn basılı tut */
+    function bindHold() {
+        var b = document.querySelector('#msbar .msc'); if (!b || b.__lkh) return; b.__lkh = 1;
+        var t = null, sx = 0, sy = 0, fired = false;
+        var clear = function () { clearTimeout(t); t = null; };
+        b.addEventListener('pointerdown', function (e) {
+            fired = false; sx = e.clientX; sy = e.clientY; clear();
+            t = setTimeout(function () { t = null; fired = true; LOCK.toggle(); }, 3000);
+        });
+        b.addEventListener('pointermove', function (e) { if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) clear(); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, clear); });
+        b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        /* basılı tutma sonrası gelen tıklama "bugüne işlem ekle" olarak çalışmasın */
+        document.addEventListener('click', function (e) {
+            if (fired && e.target.closest && e.target.closest('#msbar .msc')) { fired = false; e.stopPropagation(); e.preventDefault(); }
+        }, true);
+    }
+    if (document.readyState === 'complete') bindHold(); else window.addEventListener('load', function () { bindHold(); setTimeout(bindHold, 800); });
+})();
+</script>
+
+<style id="neu-css">
+:root[data-neu]:not([data-skin="glassy"]){--bg-color:#e4e9f0!important;--card-bg:#e4e9f0!important;--surface-2:#e4e9f0!important;--btn-bg:#e4e9f0!important;--btn-hover:#dde3ec!important;--float-bg:#e4e9f0!important;--seg-track:#e4e9f0!important;--card-border:transparent!important;--text-main:#474d59!important;--btn-text:#474d59!important;--text-muted:#5d677f!important;--accent:#5b6ee1!important;--accent-hover:#4c5ecb!important;--on-accent:#fff!important;--neu-d:#bcc4d2;--neu-l:#ffffff}
+:root[data-neu]:not([data-skin="glassy"])[data-theme="dark"]{--bg-color:#33373f!important;--card-bg:#33373f!important;--surface-2:#33373f!important;--btn-bg:#33373f!important;--btn-hover:#3a3f48!important;--float-bg:#33373f!important;--seg-track:#33373f!important;--text-main:#cdd0d6!important;--btn-text:#cdd0d6!important;--text-muted:#9aa4b8!important;--accent:#7c8cf8!important;--neu-d:#282b32;--neu-l:#3b404a}
+:root[data-neu]:not([data-skin="glassy"]){--neu-out:6px 6px 14px var(--neu-d),-6px -6px 14px var(--neu-l);--neu-sm:3px 3px 7px var(--neu-d),-3px -3px 7px var(--neu-l);--neu-in:inset 3px 3px 7px var(--neu-d),inset -3px -3px 7px var(--neu-l)}
+:root[data-neu]:not([data-skin="glassy"]) body{background:var(--bg-color)!important}
+:root[data-neu]:not([data-skin="glassy"]) :is(.side-card,.stat-card,.an-card,.sp-card,.calc-card,.rs-card,.q-card,.ps-tile,.ps-mcard,.ls-box,.lot-panel,.chart-container-box,.period-card,.calendar-container,.year-filter-bar){background:var(--card-bg)!important;border-color:transparent!important;border-radius:20px;box-shadow:var(--neu-out)!important}
+:root[data-neu]:not([data-skin="glassy"]) :is(.modal-content,.theme-panel){background:var(--card-bg)!important;box-shadow:0 18px 50px rgba(0,0,0,.28)!important}
+:root[data-neu]:not([data-skin="glassy"]) :is(.action-btn,.icon-btn,.gl-cat,.edu-tab,.simx-tab,.session-btn){border-color:transparent!important;box-shadow:var(--neu-sm)!important}
+:root[data-neu]:not([data-skin="glassy"]) :is(.action-btn,.icon-btn,.gl-cat,.edu-tab,.simx-tab,.session-btn):active,:root[data-neu]:not([data-skin="glassy"]) :is(.gl-cat,.edu-tab,.simx-tab,.session-btn).active,:root[data-neu]:not([data-skin="glassy"]) .menu-item.active{box-shadow:var(--neu-in)!important}
+:root[data-neu]:not([data-skin="glassy"]) .menu-item.active{background:var(--card-bg)!important;color:var(--accent)!important}
+:root[data-neu]:not([data-skin="glassy"]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){background:var(--card-bg)!important;border-color:transparent!important;box-shadow:var(--neu-in)!important}
+:root[data-neu]:not([data-skin="glassy"]) .day-cell{box-shadow:var(--neu-sm)}
+:root[data-neu]:not([data-skin="glassy"]) :is(button,input,select,textarea,.menu-item):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#neu-toggle-btn{width:100%;min-height:48px}
+#neu-toggle-btn[aria-pressed="true"]{outline:2px solid var(--accent)}
+</style>
+<style id="neu-side-css">
+/* mat görünüm: beyaz parlama yok */
+:root[data-neu]:not([data-skin="glassy"]):not(#x){--neu-l:#e7ebf1;--pal-side:var(--bg-color)!important;--pal-side-on:var(--text-main)!important;--pal-side-on-rgb:45,54,80!important}
+:root[data-neu]:not([data-skin="glassy"])[data-theme="dark"]:not(#x){--neu-l:#3b404a;--pal-side-on-rgb:232,236,244!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body #side-left:not(.has-shell){background:var(--bg-color)!important;border:0!important;border-radius:24px;box-shadow:var(--neu-out)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body #side-left :is(.side-card,.year-filter-bar,.acct-inner){background:var(--bg-color)!important;border:0!important;box-shadow:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body #side-left :is(.menu-item,.menu-group-head,.side-title,.menu-heading,#sb-brand,#sb-yr,.acct-btn,.unit-btn){color:var(--text-main)!important;text-shadow:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body #side-left :is(.menu-item,.menu-group-head){background:transparent!important;border-color:transparent!important;border-radius:14px;box-shadow:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body #side-left :is(.menu-item,.menu-group-head):hover{background:var(--btn-hover)!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body #side-left :is(.menu-item,.acct-btn,.unit-btn).active{background:var(--bg-color)!important;color:var(--accent)!important;box-shadow:var(--neu-in)!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body #side-left :is(.mi-ico,.mg-ico){filter:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body .floating-controls,:root[data-neu]:not([data-skin="glassy"]):not(#x) body .floating-controls::before{background:var(--bg-color)!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body .floating-controls :is(.icon-btn,.action-btn){background:transparent!important;color:var(--text-main)!important;box-shadow:none!important;filter:none!important;text-shadow:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body .floating-controls :is(.icon-btn,.action-btn):hover{background:var(--btn-hover)!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body .floating-controls :is(.icon-btn,.action-btn):active{box-shadow:var(--neu-in)!important}
+</style>
+<style id="neu-mono-css">
+:root[data-neu]:not([data-skin="glassy"]):not(#x){--accent:#4a505c!important;--accent-hover:#4a505c!important;--on-accent:#fff!important;--badge-text:#4a505c!important;--accent-soft:rgba(74,80,92,.12)!important;--accent-soft-2:rgba(74,80,92,.06)!important;--accent-line:rgba(74,80,92,.35)!important;--accent-glow:transparent!important;--chart-line:#4a505c!important;--line-blue:#4a505c!important;--line-red:#f08a24!important;--green:#4a505c!important;--green-fill:#4a505c!important;--green-bg:rgba(74,80,92,.09)!important;--green-line:rgba(74,80,92,.35)!important;--red:#b85f00!important;--red-fill:#f08a24!important;--red-bg:rgba(240,138,36,.13)!important;--red-line:rgba(240,138,36,.4)!important}
+:root[data-neu]:not([data-skin="glassy"])[data-theme="dark"]:not(#x){--accent:#cdd0d6!important;--accent-hover:#cdd0d6!important;--on-accent:#33373f!important;--badge-text:#cdd0d6!important;--accent-soft:rgba(205,208,214,.12)!important;--accent-soft-2:rgba(205,208,214,.06)!important;--accent-line:rgba(205,208,214,.35)!important;--accent-glow:transparent!important;--chart-line:#cdd0d6!important;--line-blue:#cdd0d6!important;--line-red:#f08a24!important;--green:#cdd0d6!important;--green-fill:#cdd0d6!important;--green-bg:rgba(205,208,214,.09)!important;--green-line:rgba(205,208,214,.35)!important;--red:#ff9f43!important;--red-fill:#f08a24!important;--red-bg:rgba(240,138,36,.13)!important;--red-line:rgba(240,138,36,.4)!important}
+:root[data-neu]:not([data-skin="glassy"]) .st-ic{--c:var(--accent)!important;color:var(--on-accent)!important}
+:root[data-neu]:not([data-skin="glassy"]) :is(.btn-plus3,.btn-plus1){color:var(--on-accent)!important}
+</style>
+<style id="neu-orange-css">
+:root[data-neu]:not([data-skin="glassy"]):not(#x){--bubble-c:#f08a24!important;--bubble-on:#fff!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body :is(#sb-bub,.msc){background:#f08a24!important;color:#fff!important;box-shadow:0 3px 8px -4px rgba(0,0,0,.35)!important;filter:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body :is(#sb-bub,.msc)::before,:root[data-neu]:not([data-skin="glassy"]):not(#x) body :is(#sb-bub,.msc)::after{box-shadow:none!important}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body .view-mode-group .mode-btn.active{background:#f08a24!important;border-color:#f08a24!important;color:#fff!important;box-shadow:none!important}
+#neu-quick-btn[aria-pressed="true"]{color:#f08a24!important}
+</style>
+<style id="neu-tab-css">
+#theme-panel .tp-n{display:none}
+#theme-panel[data-tab="n"] .tp-n{display:block}
+#theme-panel[data-tab="n"] :is(.tp-p,.tp-g,.tp-o,.hue-wrap){display:none!important}
+#neu-panel-btn{width:100%;min-height:54px;border-radius:18px;font-weight:700}
+#tp-seg{grid-template-columns:repeat(4,1fr)!important}
+#tp-seg button{gap:4px;padding-inline:2px;font-size:.8rem;min-width:0}
+#tp-seg .tp-seg-thumb{width:25%!important}
+#tp-seg[data-on="n"] .tp-seg-thumb{left:25%!important}
+#tp-seg[data-on="g"] .tp-seg-thumb{left:50%!important}
+#tp-seg[data-on="o"] .tp-seg-thumb{left:75%!important}
+:root body .floating-controls #neu-quick-btn{order:3}
+:root body.wide-layout.sb-collapsed #side-left>.floating-controls #neu-quick-btn{--i:4}
+:root body.wide-layout.sb-collapsed #side-left>.floating-controls #glass-quick-btn{--i:5}
+:root body.wide-layout.sb-collapsed #side-left>.floating-controls #theme-colors-btn{--i:6}
+:root body.wide-layout.sb-collapsed #side-left>.floating-controls #gs-btn{--i:7}
+:root body.wide-layout.sb-collapsed #side-left>.floating-controls:is(:hover,:focus-within)::before{height:calc(100% + 216px)}
+</style>
+<style id="bar-five-css">
+#settings-btn{order:0}#backup-btn{order:1}#restore-btn{order:2}#theme-toggle-btn{order:3}#neu-quick-btn{order:4}#glass-quick-btn{order:5}#theme-colors-btn{order:6}#gs-btn{order:7}
+:root body.wide-layout:not(.sb-collapsed):not(#x) #side-left>.floating-controls:is(:hover,:focus-within){width:100%;box-sizing:border-box}
+:root body.wide-layout:not(.sb-collapsed):not(#x) #side-left>.floating-controls:is(:hover,:focus-within) .icon-btn:not(#settings-btn){flex:1 1 0!important;width:auto!important;min-width:0;max-width:34px;margin-left:0!important}
+:root body.wide-layout:not(.sb-collapsed):not(#x) #side-left>.floating-controls:is(:hover,:focus-within) .icon-btn .ic{flex:none}
+:root body.wide-layout.sb-collapsed #side-left>.floating-controls:is(:hover,:focus-within)::before{height:calc(100% + 252px)}
+#theme-toggle-btn.active,#neu-quick-btn[aria-pressed="true"]{color:var(--accent)}
+</style>
+<style id="neu-gap-css">
+/* Neumorphic gölgeler ~20px taşar: kartlar arası boşluk bundan büyük olmalı, kaydırma alanları gölgeyi kesmemeli */
+:root[data-neu]:not([data-skin="glassy"]):not(#x){--gap-ui:24px;--neu-pad:14px}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body.wide-layout{padding:clamp(20px,1.6vw,28px)}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body.wide-layout .app-layout{gap:clamp(28px,2.2vw,40px)}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body.wide-layout :is(.main-col,#side-right){padding:var(--neu-pad);margin:calc(var(--neu-pad) * -1)}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body.wide-layout .main-col{gap:var(--gap-ui)}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body.wide-layout #side-right{gap:var(--gap-ui)}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body .stats-container{gap:var(--gap-ui)}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body :is(.stats-row-5,.stats-row-3,.stats-row-2){gap:22px}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body:not(.wide-layout) .app-layout{gap:20px}
+:root[data-neu]:not([data-skin="glassy"]):not(#x) body:not(.wide-layout) :is(.stats-row-5,.stats-row-3,.stats-row-2){gap:16px}
+</style>
+<script id="neu-js">
+(function(){
+  var r=document.documentElement,K='trade_journal_neu',flip=window.toggleTheme,matte=window.toggleMatte;
+  function on(){return r.hasAttribute('data-neu');}
+  function sync(){var b=document.getElementById('neu-quick-btn');if(b)b.setAttribute('aria-pressed',on());var p=document.getElementById('neu-panel-btn');if(p)p.textContent=on()?'Aydınlık / karanlık değiştir':'Neumorphic’i aç';}
+  function set(v){r.toggleAttribute('data-neu',v);try{localStorage.setItem(K,v?'1':'');}catch(e){}sync();}
+  function redraw(){if(typeof renderAnalysis==='function')renderAnalysis();}
+  window.toggleNeu=function(){
+    if(on()){flip();return;}
+    set(true);
+    if(r.getAttribute('data-skin')==='glassy')pickSkin(baseTheme());else redraw();
+  };
+  window.toggleTheme=function(){if(on()){set(false);redraw();return;}return flip.apply(this,arguments);};
+  window.toggleMatte=function(){if(on()){set(false);redraw();return;}return matte.apply(this,arguments);};
+  new MutationObserver(function(){if(r.getAttribute('data-skin')==='glassy'&&on())set(false);}).observe(r,{attributes:true,attributeFilter:['data-skin']});
+  sync();
+})();
 </script>
 </body>
 </html>
