@@ -23505,15 +23505,16 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             }
         }
         // --- diğer cihazdan yeni işlem gelince uygulama içi bildirim ---
-        function syDayCounts() { const o = {}; Object.keys(db).forEach(d => { if (Array.isArray(db[d])) o[d] = db[d].length; }); return o; }
+        function syDayCounts() { const o = {}; Object.keys(db).forEach(d => { if (Array.isArray(db[d])) o[d] = db[d].length; }); Object.keys(missedDB).forEach(d => { if (Array.isArray(missedDB[d])) o['mx:' + d] = missedDB[d].length; }); return o; }
         let syNoticeTimer = null, syNoticePending = null;
         function syNotifyNew(before, after) {
-            let total = 0; const days = [];
-            Object.keys(after).forEach(d => { const add = after[d] - (before[d] || 0); if (add > 0) { total += add; days.push(d); } });
+            let total = 0, mx = 0; const days = [];
+            Object.keys(after).forEach(d => { const add = after[d] - (before[d] || 0); if (add > 0) { total += add; const day = d.replace('mx:', ''); if (day !== d) mx += add; if (!days.includes(day)) days.push(day); } });
             if (!total) return;
             days.sort();
             const where = days.slice(-2).map(d => { try { return dLabel(d); } catch (e) { return d; } }).join(', ') + (days.length > 2 ? ' …' : '');
-            const msg = { t: total === 1 ? 'Yeni işlem eklendi' : total + ' yeni işlem eklendi', s: where };
+            const what = mx === total ? 'kaçırılan işlem' : 'işlem';
+            const msg = { t: total === 1 ? 'Yeni ' + what + ' eklendi' : total + ' yeni ' + what + ' eklendi', s: where };
             if (document.hidden) syNoticePending = msg; else syNoticeShow(msg);
         }
         function syNoticeShow(msg) {
@@ -27573,6 +27574,9 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
 #ntf-list summary{padding:13px 0;font-weight:700;cursor:pointer}
 #ntf-list summary small,#ntf-list li small{display:block;font-weight:500;color:var(--text-muted)}
 #ntf-list ul{margin:0;padding:0 0 12px 18px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+#ntf-list .ntf-go{display:block;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:4px 0;cursor:pointer}
+#ntf-list .ntf-one{flex:none;border-radius:16px;background:color-mix(in srgb,var(--text-main) 7%,transparent);padding:13px 14px}
+#ntf-list .ntf-one small{display:block;font-weight:500;color:var(--text-muted)}
 #ntf-ok{border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;background:var(--accent);color:var(--on-accent,#fff)}
 </style>
 <div id="ntf-box" role="dialog" aria-modal="true" aria-labelledby="ntf-title"><div id="ntf-card"><h3 id="ntf-title"></h3><div id="ntf-list"></div><button type="button" id="ntf-ok">Tamam</button></div></div>
@@ -27580,7 +27584,8 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
 (function () {
   var KEY = 'trade_journal_notifs', MONTH = 30 * 864e5, openedAt = Date.now(), log = [];
   try { log = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
-  var CATS = { days: ['📈', 'yeni işlem eklendi'], podcasts: ['🎧', 'yeni podcast bölümü eklendi'], edvids: ['▶️', 'yeni eğitim videosu eklendi'],
+  var CATS = { days: ['📈', 'yeni işlem eklendi'], missed: ['👁️', 'yeni kaçırılan işlem eklendi'],
+    shots: ['🖼️', 'yeni Outlook görseli eklendi'], wshots: ['🖼️', 'yeni haftalık analiz görseli eklendi'], dayan: ['📝', 'yeni günlük analiz eklendi'], podcasts: ['🎧', 'yeni podcast bölümü eklendi'], edvids: ['▶️', 'yeni eğitim videosu eklendi'],
     edimgs: ['🖼️', 'yeni eğitim görseli eklendi'], edvcats: ['📁', 'yeni video kategorisi eklendi'], edicats: ['📁', 'yeni görsel kategorisi eklendi'],
     podcats: ['📁', 'yeni podcast kategorisi eklendi'], links: ['🔗', 'yeni bağlantı eklendi'], weeks: ['🗓️', 'yeni haftalık analiz eklendi'],
     entries: ['📒', 'yeni hesap kaydı eklendi'], accounts: ['💼', 'yeni hesap eklendi'], quotes: ['💬', 'yeni söz eklendi'] };
@@ -27600,11 +27605,46 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
     document.getElementById('ntf-title').textContent = title;
     list.innerHTML = Object.keys(groups).map(function (k) {
       var g = groups[k], c = CATS[g[0].c], total = g.reduce(function (a, n) { return a + (n.q || 1); }, 0);
-      return '<details><summary>' + c[0] + ' ' + total + ' ' + c[1] + '<small>' + day(g[0].t) + '</small></summary><ul>' +
-        g.map(function (n) { return '<li>' + esc(n.name) + '</li>'; }).join('') + '</ul></details>';
+      var head = c[0] + ' ' + total + ' ' + c[1];
+      if (g.length === 1) return '<button type="button" class="ntf-go ntf-one" data-i="' + log.indexOf(g[0]) + '"><b>' + head + '</b><small>' + esc(g[0].name) + '</small><small>' + day(g[0].t) + '</small></button>';
+      return '<details><summary>' + head + '<small>' + day(g[0].t) + '</small></summary><ul>' +
+        g.map(function (n) { return '<li><button type="button" class="ntf-go" data-i="' + log.indexOf(n) + '">' + esc(n.name) + '</button></li>'; }).join('') + '</ul></details>';
     }).join('') || '<p>Son 30 günde yeni bildirim yok.</p>';
     box.classList.add('open');
   }
+  /* bildirime dokununca ilgili içeriği aç */
+  function outlook() {
+    setTimeout(function () {
+      var h = [].filter.call(document.querySelectorAll('#wk-body h4'), function (e) { return /^\s*Outlook/.test(e.textContent); })[0];
+      if (h) h.scrollIntoView({ block: 'start' });
+    }, 150);
+  }
+  function section(sec) { openAnalysis('edu'); eduOpenSec(sec); }
+  function go(n) {
+    var k = n.k, c = n.c;
+    if (!k) return false;   /* eski kayıtlarda hedef bilgisi yok */
+    document.querySelectorAll('#wk-modal, #entry-modal, #pod-modal, #quote-modal').forEach(function (m) { if (m.style.display === 'flex') m.style.display = 'none'; });
+    var d = k.replace(/^g:/, '');
+    if (c === 'days' || c === 'links' || c === 'dayan') wkOpen('g:' + d);
+    else if (c === 'missed') { if (!showMissed) toggleMissed(); wkOpen('g:' + d); }
+    else if (c === 'shots') { wkOpen(k); outlook(); }
+    else if (c === 'wshots' || c === 'weeks') { wkOpen(k); if (c === 'wshots') outlook(); }
+    else if (c === 'podcasts') { podOpen(); podShow(k); }
+    else if (c === 'podcats') podOpen();
+    else if (c === 'edvids') { section('vid'); vidPick(k); }
+    else if (c === 'edvcats') section('vid');
+    else if (c === 'edimgs') { section('img'); imgOpen(k); }
+    else if (c === 'edicats') section('img');
+    else if (c === 'accounts' || c === 'entries') { openAnalysis('journal'); if (c === 'entries' && n.a) jrSetFilter(n.a); }
+    else if (c === 'quotes') { openQuote(); if (k.indexOf('c:') === 0) qShow(k.slice(2)); }
+    return true;
+  }
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('.ntf-go'); if (!b) return;
+    var n = log[+b.getAttribute('data-i')]; if (!n || !n.k) return;
+    close();
+    try { if (typeof closeSettingsPanel === 'function') closeSettingsPanel(); go(n); } catch (err) { console.warn('bildirim', err); showToast('İçerik açılamadı'); }
+  });
   function close() { box.classList.remove('open'); log.forEach(function (n) { n.seen = 1; }); save(); }
   function popup() { var fresh = log.filter(function (n) { return !n.seen; }); if (mobile() && fresh.length) show('Yeni eklenenler', fresh); }
   window.notifOpen = function () { show('Bildirimler', log); };
@@ -27616,17 +27656,36 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
     if (/^\d{4}-\d\d-\d\d/.test(key)) { try { return dLabel(key.slice(0, 10)); } catch (e) {} }
     return (v && v.date) || key;
   }
+  /* analiz kaydındaki görseller: adres -> görselin adı */
+  function shots(w) {
+    var o = {};
+    Object.keys(w || {}).forEach(function (k) {
+      var u = w[k];
+      if (k === 'alb' && Array.isArray(u)) u.forEach(function (x) { o[x] = 'Albüm'; });
+      else if (/^(l|ls|le)_[a-z0-9]+$/i.test(k) && k !== 'l_order' && typeof u === 'string' && u) o[u] = w[k + '_n'] || k.split('_')[1].toUpperCase();
+    });
+    return o;
+  }
   function collect(before, after) {
     var added = 0, now = Date.now();
     Object.keys(CATS).forEach(function (c) {
       Object.keys(after[c] || {}).forEach(function (key) {
         var v = after[c][key], old = (before[c] || {})[key];
         if (v === null || v === undefined) return;
-        if (c === 'days') {
+        if (c === 'weeks') {
+          if (key === 'cfg') return;
+          var daily = key.slice(0, 2) === 'g:', name = label(c, daily ? key.slice(2) : key);
+          var had = shots(old), now2 = shots(v), fresh = Object.keys(now2).filter(function (u) { return !(u in had); });
+          if (fresh.length) { log.push({ c: daily ? 'shots' : 'wshots', k: key, t: now, q: fresh.length, name: name + ' · ' + fresh.map(function (u) { return now2[u]; }).join(', ') }); added++; }
+          /* otomatik dolan HOTD / LOTD saatleri tek başına bildirim üretmez */
+          else if (!old && Object.keys(v).some(function (k) { return k !== 'hi' && k !== 'lo' && k !== 'l_order'; })) { log.push({ c: daily ? 'dayan' : 'weeks', k: key, t: now, name: name }); added++; }
+          return;
+        }
+        if (c === 'days' || c === 'missed') {
           var q = v.length - (old ? old.length : 0); if (q <= 0) return;
           var rs = v.slice(-q).map(function (t) { try { return fmtR(+t.r); } catch (e) { return t.r + 'R'; } });
-          log.push({ c: c, t: now, q: q, name: label(c, key) + ' · ' + rs.join(', ') }); added++;
-        } else if (!old) { log.push({ c: c, t: now, name: label(c, key, v) }); added++; }
+          log.push({ c: c, k: key, t: now, q: q, name: label(c, key) + ' · ' + rs.join(', ') }); added++;
+        } else if (!old) { log.push({ c: c, k: key, a: v && v.accId, t: now, name: label(c, key, v) }); added++; }
       });
     });
     if (!added) return;
