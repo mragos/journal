@@ -27450,6 +27450,16 @@ body.mobile-layout #toast.show{visibility:visible;transform:translateX(-50%) tra
 /* Mobil: uygulama durum çubuğunun altına kadar uzanır, içerik saat / şarj ile çakışmaz */
 body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important}
 </style>
+<style id="pod-fit-css">
+/* Podcast ve günün sözü pencereleri: içerik ezilmez, sığmazsa pencere kayar */
+:is(#pod-detail-body,#pod-body,.q-modal-content) > *{flex-shrink:0}
+/* Podcast: oynatıcı altındaki fazladan “YouTube’da aç” kaldırıldı (alttaki YouTube düğmesi yeterli) */
+#pod-detail-body .pod-trlink{display:none!important}
+</style>
+<style id="quote-top-css">
+/* Günün sözü, podcast açıkken de en önde açılır */
+#quote-modal{z-index:1900!important}
+</style>
 <style id="neu-user-css"></style>
 <script id="neu-v2-js">
 (function () {
