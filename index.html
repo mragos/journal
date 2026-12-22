@@ -27,7 +27,28 @@
     <title>AgosFX Journal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" media="print" onload="this.media='all'">
-    <script id="theme-boot">
+    <script id="save-warn">
+/* Kayıt yazılamazsa (depolama dolu / kapalı) "yedek al" uyarısı gösterir */
+(function () {
+    var orig = Storage.prototype.setItem;
+    function warn() {
+        if (!document.body) { document.addEventListener('DOMContentLoaded', warn, { once: true }); return; }
+        if (document.getElementById('save-warn-box')) return;
+        var box = document.createElement('div'); box.id = 'save-warn-box'; box.setAttribute('role', 'alert');
+        box.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top, 0px) + 12px);max-width:460px;margin:0 auto;z-index:2147483647;background:#b91c1c;color:#fff;border-radius:16px;padding:14px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.35)';
+        box.innerHTML = '<div>Kaydedilemedi: depolama dolu ya da kapalı olabilir. Sayfayı kapatmadan yedek al.</div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" style="flex:1;border:0;border-radius:10px;padding:10px;background:#fff;color:#111;font:inherit">Yedek al</button><button type="button" style="border:0;border-radius:10px;padding:10px 14px;background:rgba(255,255,255,.2);color:#fff;font:inherit">Kapat</button></div>';
+        var b = box.querySelectorAll('button');
+        b[0].onclick = function () { if (typeof exportData === 'function') exportData(); };
+        b[1].onclick = function () { box.remove(); };
+        document.body.appendChild(box);
+    }
+    Storage.prototype.setItem = function (k, v) {
+        try { return orig.call(this, k, v); }
+        catch (e) { if (this === window.localStorage && /^(trade_journal|hza_)/.test(k)) warn(); throw e; }
+    };
+})();
+</script>
+<script id="theme-boot">
         function neuC(c) { return document.documentElement.hasAttribute('data-neu') && document.documentElement.getAttribute('data-skin') !== 'glassy' ? '#f08a24' : c; }
         (function () {
             var t = 'light';
@@ -7763,7 +7784,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         const dayNamesMap = { 1: "Pazartesi", 2: "Salı", 3: "Çarşamba", 4: "Perşembe", 5: "Cuma" };
 
         function saveDB() {
-            localStorage.setItem('trade_journal_db_v2', JSON.stringify(db));
+            try { localStorage.setItem('trade_journal_db_v2', JSON.stringify(db)); } catch (e) {}   // uyarıyı save-warn gösterir; ekran yine de yenilenir
             if (typeof abSchedule === 'function') abSchedule();
             try { if (typeof shgAutoSync === 'function') shgAutoSync(); } catch (e) {}   // Shugyo günleri işlemlerden otomatik işaretlenir
             render();
@@ -23304,7 +23325,8 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
            yapılsa veri kaybolmaz, silmeler de eşitlenir.
            ===================================================== */
         const SY_KEY = 'trade_journal_sync_v1';
-        const SY_COLLS = ['days', 'links', 'accounts', 'entries', 'quotes', 'podcasts', 'podcats', 'podmeta', 'weeks', 'edvids', 'edvcats', 'edimgs', 'edicats', 'edmeta', 'missed'];
+        const SY_COLLS = ['days', 'links', 'accounts', 'entries', 'quotes', 'podcasts', 'podcats', 'podmeta', 'weeks', 'edvids', 'edvcats', 'edimgs', 'edicats', 'edmeta', 'missed', 'spiral', 'shugyo', 'psim'];
+const SY_NEW = ['missed', 'spiral', 'shugyo', 'psim'];   // sonradan eklenenler: ilk eşitlemede buluttaki kayıt ezilmez
         let sy = { url: '', pass: '', auto: true, last: 0, meta: {}, msg: '' };
         try { const r = JSON.parse(localStorage.getItem(SY_KEY) || 'null'); if (r && typeof r === 'object') sy = Object.assign(sy, r); } catch (e) {}
         let syBusy = false, syAgain = false, syApplying = false, syTimer = 0, syKeyCache = null;
@@ -23318,7 +23340,8 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
 
         /* --- yerel kayıtlar --- */
         function syRecs() {
-            const r = { days: {}, links: {}, accounts: {}, entries: {}, quotes: {}, podcasts: {}, podcats: {}, podmeta: {}, weeks: {}, edvids: {}, edvcats: {}, edimgs: {}, edicats: {}, edmeta: {}, missed: {} };
+            const r = { days: {}, links: {}, accounts: {}, entries: {}, quotes: {}, podcasts: {}, podcats: {}, podmeta: {}, weeks: {}, edvids: {}, edvcats: {}, edimgs: {}, edicats: {}, edmeta: {}, missed: {}, spiral: {}, shugyo: {}, psim: {} };
+    syExtraRecs(r);
             if (typeof weeksDB !== 'undefined') Object.keys(weeksDB).forEach(k => { if (wkHas(k)) r.weeks[k] = weeksDB[k]; });
             Object.keys(db).forEach(d => { if (Array.isArray(db[d]) && db[d].length) r.days[d] = db[d]; });
             Object.keys(missedDB).forEach(d => { if (Array.isArray(missedDB[d]) && missedDB[d].length) r.missed[d] = missedDB[d]; });
@@ -23342,10 +23365,35 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             return r;
         }
         // yerel değişiklikleri zaman damgasıyla işaretle
-        function syLocalDoc() {
+        /* Spiral ve prop firm simülasyonu tek kayıt, Shugyo görev görev eşitlenir. Hiç değiştirilmemiş varsayılanlar gönderilmez. */
+function syPsimData(p) { return { cash0: p.cash0, nextNo: p.nextNo, templates: p.templates, accounts: p.accounts, events: p.events, prices: p.prices }; }
+function syExtraRecs(r) {
+    if (syStr(spClean(spiralState)) !== syStr(spClean(spDefault()))) r.spiral.state = spiralState;
+    shgState.tasks.forEach(t => { r.shugyo[t.id] = t; });
+    if (typeof psimClean === 'function' && syStr(syPsimData(psim)) !== syStr(syPsimData(psimClean(null)))) r.psim.state = syPsimData(psim);
+}
+/* Her cihazın kendiliğinden oluşturduğu örnek "Görev 1": dokunulmamışsa eşitlemede ikinci kopya olmasın */
+function syIsSeed(t) {
+    const d = shgSeedTask(), manual = Object.keys(t.marks || {}).some(k => !(t.auto || {})[k]);
+    return !manual && ['name', 'start', 'end', 'color', 'skipWeekends', 'maxTrades', 'rules'].every(k => syStr(t[k]) === syStr(d[k]));
+}
+function syApplyExtra(merged) {
+    const sp = (merged.spiral || {}).state;
+    if (sp) { spiralState = sp.v === null ? spDefault() : spClean(sp.v); spSave(); }
+    const M = merged.shugyo || {}, seen = new Set(), list = [];
+    shgState.tasks.forEach(t => { const w = M[t.id]; seen.add(t.id); if (!w) list.push(t); else if (w.v !== null) list.push(w.v); });
+    Object.keys(M).forEach(id => { if (!seen.has(id) && M[id].v !== null) list.push(M[id].v); });
+    shgState = shgClean({ seeded: true, tasks: list }); shgSave();
+    const ps = (merged.psim || {}).state;
+    if (ps && typeof psimClean === 'function') {
+        psim = psimClean(Object.assign({}, ps.v === null ? {} : ps.v, { v: 2, cursor: psim.cursor, lastRules: psim.lastRules, lastForm: psim.lastForm }));
+        psimHist.u = []; psimHist.r = []; psimSave();
+    }
+}
+function syLocalDoc() {
             const recs = syRecs(), now = Date.now(), first = !sy.last, doc = {};
             SY_COLLS.forEach(c => {
-                const isNew = c === 'missed' && !sy.meta[c];
+                const isNew = SY_NEW.includes(c) && !sy.meta[c];
                 doc[c] = {}; sy.meta[c] = sy.meta[c] || {};
                 const M = sy.meta[c];
                 Object.keys(recs[c]).forEach(k => {
@@ -23446,11 +23494,12 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             }
             if (merged.weeks && typeof weeksDB !== 'undefined') Object.keys(merged.weeks).forEach(k => { const w = merged.weeks[k]; if (w.v === null) delete weeksDB[k]; else weeksDB[k] = w.v; });
             syApplying = true;
+    try { syApplyExtra(merged); } catch (e) { console.error(e); }
             try { if (typeof wkSave === 'function') wkSave(); saveDB(); saveLinks(); jrSave(); qSave(); if (typeof podSave === 'function') { podSave(); podCatSave(); } if (typeof vidSave === 'function') { vidSave(); vidCatSave(); imgSave(); imgCatSave(); } } finally { syApplying = false; }
             try { if (document.getElementById('pod-modal').style.display === 'flex') podRefresh(); } catch (e) {}
             try { undoStack.length = 0; updateUndoUI(); } catch (e) {}
             try { if (typeof jrRenderEntryAcc === 'function') jrRenderEntryAcc(); if (isEntryModalOpen()) renderModalTradeList(); } catch (e) {}
-            try { jrRefresh(); } catch (e) {}
+            try { jrRefresh(); } catch (e) {} try { if (isAnalysisOpen()) renderAnalysisPanel(false); } catch (e) {} try { if (typeof psimUI !== 'undefined' && psimUI.open) psimRender(); } catch (e) {}
             try { render(); renderMissedSection(); } catch (e) {}
         }
         // eşitleme sonrası meta'yı birleşik sonuca göre güncelle
@@ -23519,7 +23568,10 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                     if (!Object.keys(db).length && !jrState.accounts.length) { syStatus('Bu adres ve parolayla kayıtlı veri bulunamadı. Bu cihaz ilk cihaz değilse adresi ve parolayı kontrol et; eşitleme başlatılmadı.', 'err'); return; }
                 }
                 if (!salt) salt = syB64(crypto.getRandomValues(new Uint8Array(16)));
-                const local = syLocalDoc();
+                if (sy.last && !sy.meta.spiral) await abSnapshot('Eşitleme güncellemesi öncesi', true);
+        // bu cihaz Shugyo'yu ilk kez eşitliyor ve bulutta görev varsa: kendiliğinden oluşmuş örnek görev ikinci kopya olmasın
+        if (!sy.meta.shugyo && Object.values(remote.shugyo || {}).some(w => w.v !== null)) shgState.tasks = shgState.tasks.filter(t => (remote.shugyo || {})[t.id] || !syIsSeed(t));
+        const local = syLocalDoc();
                 const { out, toLocal, toRemote } = syMerge(local, remote);
                 const syFirst = !sy.last, syBefore = syDayCounts();
                 if (toLocal) syApply(Object.fromEntries(SY_COLLS.map(c => [c, out[c]])));
@@ -24687,7 +24739,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
 
         // yerel kayıt fonksiyonlarına eşitleme tetikleyicisi
         (function () {
-            ['saveDB', 'saveMissed', 'saveLinks', 'jrSave', 'qSave', 'podSave', 'podCatSave', 'wkSave', 'vidSave', 'vidCatSave', 'imgSave', 'imgCatSave'].forEach(n => {
+            ['saveDB', 'saveMissed', 'saveLinks', 'jrSave', 'qSave', 'podSave', 'podCatSave', 'wkSave', 'vidSave', 'vidCatSave', 'imgSave', 'imgCatSave', 'shgSave', 'spSave'].forEach(n => {
                 const f = window[n]; if (typeof f !== 'function') return;
                 window[n] = function () { const r = f.apply(this, arguments); sySchedule(); return r; };
             });
@@ -24696,7 +24748,8 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
         document.addEventListener('visibilitychange', () => { if (!document.hidden) sySchedule(600); });
         window.addEventListener('online', () => sySchedule(800));
         setInterval(() => { if (!document.hidden) sySchedule(100); }, 90000);
-        window.addEventListener('load', () => { syInitUI(); sySchedule(1500); });
+        window.addEventListener('load', () => { const f = window.psimSave; if (typeof f === 'function') window.psimSave = function () { const r = f.apply(this, arguments); sySchedule(); return r; }; });
+window.addEventListener('load', () => { syInitUI(); sySchedule(1500); });
         /* İlk açılış: cihazda hiç veri yoksa Ayarlar > Senkronizasyon otomatik açılır (parola girip buluttan yüklemek için).
            Veri bir kez yüklendikten sonra bir daha açılmaz. */
         function syHasLocalData() {
@@ -25850,7 +25903,7 @@ function psimReset() {
                 g.appendChild(tile(bSvg('glass-quick-btn'), 'Glassy', function () { toggleGlassy(); }, false, true));
                 g.appendChild(tile(bSvg('theme-colors-btn'), 'Renk teması', function (e) { openPanel('theme', e); }));
                 g.appendChild(tile(bSvg('gs-btn'), 'Ara', function () { gsOpen(); }, true));
-                g.appendChild(tile(bSvg('settings-btn'), 'Diğer ayarlar', function (e) { openPanel('settings', e); }, true));
+                g.appendChild(tile(bSvg('settings-btn'), 'Tüm ayarlar', function (e) { openPanel('settings', e); }, true));
                 body.appendChild(g);
             } else if (k === 'other') {
                 appendClones(Array.prototype.slice.call(document.querySelectorAll('#menu-nav > .menu-item')));
@@ -25991,7 +26044,7 @@ function psimReset() {
         back.addEventListener('click', closeSheet);
         sheet.addEventListener('click', function (e) {
             var nav = e.target.closest('.menu-item, .mss-tile, .mss-search');
-            if (nav && !/Renk teması|Diğer ayarlar|Gece|Glassy/.test(nav.textContent || '')) exitVideoFs();
+            if (nav && !/Renk teması|Tüm ayarlar|Gece|Glassy/.test(nav.textContent || '')) exitVideoFs();
             if (e.target.closest('.menu-item')) setTimeout(closeSheet, 0);
         });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openKey) closeSheet(); });
