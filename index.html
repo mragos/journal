@@ -15,6 +15,16 @@
     <title>AgosFX Journal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap">
+    <style>html.tj-boot, html.tj-boot body { background: var(--boot-bg, #b2b4bd) !important; } html.tj-boot body > * { visibility: hidden !important; } html.tj-boot *, html.tj-boot *::before, html.tj-boot *::after { transition: none !important; }</style>
+    <script>
+        /* asıl palet uygulanana kadar yalnızca kendi zemin rengi görünür */
+        (function () {
+            var r = document.documentElement, bg = '#b2b4bd';
+            try { bg = localStorage.getItem('tj_boot_bg') || bg; } catch (e) {}
+            r.style.setProperty('--boot-bg', bg); r.classList.add('tj-boot');
+            setTimeout(function () { r.classList.remove('tj-boot'); }, 6000);   // güvenlik: ekran asla boş kalmasın
+        })();
+    </script>
     <script id="theme-boot">
         function neuC(c) { return document.documentElement.hasAttribute('data-neu') && document.documentElement.getAttribute('data-skin') !== 'glassy' ? '#f08a24' : c; }
         (function () {
@@ -27758,5 +27768,26 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
   window.addEventListener('load', function () { setTimeout(run, 4000); });
 })();
 </script>
+<script>
+(function () {
+    var r = document.documentElement;
+    (function wait() {
+        if (!r.hasAttribute('data-pal-id')) { requestAnimationFrame(wait); return; }   // palet henüz uygulanmadı
+        requestAnimationFrame(function () {
+            var bg = getComputedStyle(r).getPropertyValue('--bg-color').trim();
+            if (bg) {
+                try { localStorage.setItem('tj_boot_bg', bg); } catch (e) {}
+                var m = document.getElementById('meta-theme-color'); if (m) m.setAttribute('content', bg);
+            }
+            requestAnimationFrame(function () { r.classList.remove('tj-boot'); });
+        });
+    })();
+})();
+</script>
+<style>
+/* Neumorphic: gün kartındaki kârlı sonuç, haftalık/aylık ile aynı yeşil */
+:root[data-neu]:not([data-skin="glassy"]) body .day-cell.cell-profit .day-result:not(#a):not(#b):not(#c):not(#d):not(#e),
+:root[data-neu]:not([data-skin="glassy"]) body .day-cell.cell-profit .day-result:not(#a):not(#b):not(#c):not(#d):not(#e) * { color: var(--neu-gain) !important; -webkit-text-fill-color: var(--neu-gain) !important; }
+</style>
 </body>
 </html>
