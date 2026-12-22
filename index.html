@@ -6156,6 +6156,12 @@ body.wide-layout:not(.usd-mode) #side-left .year-buttons-container .unit-input {
 @media (max-width: 768px) { body:not(.usd-mode) .year-buttons-container .unit-input { display: none; } }
 .day-cell .day-missed { font-size: var(--fs-2xs); font-weight: 700; text-align: center; white-space: nowrap; padding: 2px 4px; margin-top: 3px; border-radius: 6px; background: #facc15; color: #111; border: 1px solid var(--mx); }
 .day-missed.mx-pos, .day-missed.mx-neg, .day-missed.mx-zero { color: #111; }
+/* mobil: şeritte göz ikonu ve adet yok, yalnızca R sonucu tam ortada */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+    .day-cell .day-missed { display: flex; justify-content: center; align-items: center; padding-left: 0; padding-right: 0; }
+    .day-cell .day-missed svg, .day-cell .day-missed .mx-n { display: none; }
+    .day-cell.has-missed .hl-ic { top: 3px !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; }
+}
 .missed-sec { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--row-line); }
 .missed-sec .ap-lbl { color: var(--text-main); }
 .mx-list { display: flex; flex-direction: column; gap: 6px; }
@@ -8274,7 +8280,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
                         const msd = showMissed ? missedOf(dateStr) : [];
                         const msNet = msd.reduce((a, t) => a + (+t.r), 0);
-                        const missedHtml = msd.length ? `<div class="day-missed ${msNet > 0 ? 'mx-pos' : (msNet < 0 ? 'mx-neg' : 'mx-zero')}" title="Kaçırılan işlemler (günün / haftanın / ayın toplamına dahil)">${MX_EYE_SM}${msd.length > 1 ? msd.length + '× ' : ''}${fmtRc(msNet)}</div>` : '';
+                        const missedHtml = msd.length ? `<div class="day-missed ${msNet > 0 ? 'mx-pos' : (msNet < 0 ? 'mx-neg' : 'mx-zero')}" title="Kaçırılan işlemler (günün / haftanın / ayın toplamına dahil)">${MX_EYE_SM}${msd.length > 1 ? `<span class="mx-n">${msd.length}× </span>` : ''}${fmtRc(msNet)}</div>` : '';
                         gridHtml += `
                             <div class="day-cell ${bgClass}${msd.length ? ' has-missed' : ''}${dateStr === formatDate(new Date()) ? ' is-today' : ''}" style="--int:${intOf(realNetR, 4)}" onclick="dayClick('${dateStr}')">
                                 ${indicatorsHtml}
@@ -23258,7 +23264,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
            yapılsa veri kaybolmaz, silmeler de eşitlenir.
            ===================================================== */
         const SY_KEY = 'trade_journal_sync_v1';
-        const SY_COLLS = ['days', 'links', 'accounts', 'entries', 'quotes', 'podcasts', 'podcats', 'podmeta', 'weeks', 'edvids', 'edvcats', 'edimgs', 'edicats', 'edmeta'];
+        const SY_COLLS = ['days', 'links', 'accounts', 'entries', 'quotes', 'podcasts', 'podcats', 'podmeta', 'weeks', 'edvids', 'edvcats', 'edimgs', 'edicats', 'edmeta', 'missed'];
         let sy = { url: '', pass: '', auto: true, last: 0, meta: {}, msg: '' };
         try { const r = JSON.parse(localStorage.getItem(SY_KEY) || 'null'); if (r && typeof r === 'object') sy = Object.assign(sy, r); } catch (e) {}
         let syBusy = false, syAgain = false, syApplying = false, syTimer = 0, syKeyCache = null;
@@ -23272,9 +23278,10 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
 
         /* --- yerel kayıtlar --- */
         function syRecs() {
-            const r = { days: {}, links: {}, accounts: {}, entries: {}, quotes: {}, podcasts: {}, podcats: {}, podmeta: {}, weeks: {}, edvids: {}, edvcats: {}, edimgs: {}, edicats: {}, edmeta: {} };
+            const r = { days: {}, links: {}, accounts: {}, entries: {}, quotes: {}, podcasts: {}, podcats: {}, podmeta: {}, weeks: {}, edvids: {}, edvcats: {}, edimgs: {}, edicats: {}, edmeta: {}, missed: {} };
             if (typeof weeksDB !== 'undefined') Object.keys(weeksDB).forEach(k => { if (wkHas(k)) r.weeks[k] = weeksDB[k]; });
             Object.keys(db).forEach(d => { if (Array.isArray(db[d]) && db[d].length) r.days[d] = db[d]; });
+            Object.keys(missedDB).forEach(d => { if (Array.isArray(missedDB[d]) && missedDB[d].length) r.missed[d] = missedDB[d]; });
             Object.keys(linksDB || {}).forEach(d => { if (Array.isArray(linksDB[d]) && linksDB[d].length) r.links[d] = linksDB[d]; });
             jrState.accounts.forEach(a => { r.accounts[a.id] = a; });
             jrState.entries.forEach(e => { r.entries[e.id] = e; });
@@ -23298,11 +23305,12 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
         function syLocalDoc() {
             const recs = syRecs(), now = Date.now(), first = !sy.last, doc = {};
             SY_COLLS.forEach(c => {
+                const isNew = c === 'missed' && !sy.meta[c];
                 doc[c] = {}; sy.meta[c] = sy.meta[c] || {};
                 const M = sy.meta[c];
                 Object.keys(recs[c]).forEach(k => {
                     const h = syHash(recs[c][k]);
-                    if (!M[k]) M[k] = { t: first ? 0 : now, h };
+                    if (!M[k]) M[k] = { t: (first || isNew) ? 0 : now, h };
                     else if (M[k].h !== h) M[k] = { t: now, h };
                     doc[c][k] = { v: recs[c][k], t: M[k].t };
                 });
@@ -23334,6 +23342,9 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
         function syApply(merged) {
             // gün işlemleri
             Object.keys(merged.days).forEach(d => { const w = merged.days[d]; if (w.v === null) delete db[d]; else db[d] = w.v; });
+            // kaçırılan işlemler
+            Object.keys(merged.missed || {}).forEach(d => { const w = merged.missed[d]; if (w.v === null) delete missedDB[d]; else missedDB[d] = w.v; });
+            try { localStorage.setItem(MISSED_KEY, JSON.stringify(missedDB)); } catch (e) {}
             // bağlantılar
             Object.keys(merged.links).forEach(d => { const w = merged.links[d]; if (w.v === null) delete linksDB[d]; else linksDB[d] = w.v; });
             // hesaplar & kayıtlar: yerel sırayı koru
@@ -23400,6 +23411,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             try { undoStack.length = 0; updateUndoUI(); } catch (e) {}
             try { if (typeof jrRenderEntryAcc === 'function') jrRenderEntryAcc(); if (isEntryModalOpen()) renderModalTradeList(); } catch (e) {}
             try { jrRefresh(); } catch (e) {}
+            try { render(); renderMissedSection(); } catch (e) {}
         }
         // eşitleme sonrası meta'yı birleşik sonuca göre güncelle
         function syCommitMeta(merged) {
@@ -24600,7 +24612,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
 
         // yerel kayıt fonksiyonlarına eşitleme tetikleyicisi
         (function () {
-            ['saveDB', 'saveLinks', 'jrSave', 'qSave', 'podSave', 'podCatSave', 'wkSave', 'vidSave', 'vidCatSave', 'imgSave', 'imgCatSave'].forEach(n => {
+            ['saveDB', 'saveMissed', 'saveLinks', 'jrSave', 'qSave', 'podSave', 'podCatSave', 'wkSave', 'vidSave', 'vidCatSave', 'imgSave', 'imgCatSave'].forEach(n => {
                 const f = window[n]; if (typeof f !== 'function') return;
                 window[n] = function () { const r = f.apply(this, arguments); sySchedule(); return r; };
             });
