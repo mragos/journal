@@ -2,8 +2,20 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
+    <style>html { background: #b2b4bd; }</style>
+    <style>html.tj-boot::after { content: "" !important; display: block !important; position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important; background: var(--boot-bg, #b2b4bd) !important; opacity: 1 !important; visibility: visible !important; z-index: 2147483647 !important; }
+    html.tj-boot, html.tj-boot body { background: var(--boot-bg, #b2b4bd) !important; } html.tj-boot body > * { visibility: hidden !important; } html.tj-boot *, html.tj-boot *::before, html.tj-boot *::after { transition: none !important; }</style>
+    <script>
+        /* asıl palet uygulanana kadar yalnızca kendi zemin rengi görünür */
+        (function () {
+            var r = document.documentElement, bg = '#b2b4bd';
+            try { bg = localStorage.getItem('tj_boot_bg') || bg; } catch (e) {}
+            r.style.setProperty('--boot-bg', bg); r.classList.add('tj-boot');
+            setTimeout(function () { r.classList.remove('tj-boot'); }, 6000);   // güvenlik: ekran asla boş kalmasın
+        })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="color-scheme" content="light dark" id="meta-color-scheme">
+    <meta name="color-scheme" content="only light" id="meta-color-scheme">
     <meta name="theme-color" content="#f2f2f7" id="meta-theme-color">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -14,17 +26,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>AgosFX Journal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap">
-    <style>html.tj-boot, html.tj-boot body { background: var(--boot-bg, #b2b4bd) !important; } html.tj-boot body > * { visibility: hidden !important; } html.tj-boot *, html.tj-boot *::before, html.tj-boot *::after { transition: none !important; }</style>
-    <script>
-        /* asıl palet uygulanana kadar yalnızca kendi zemin rengi görünür */
-        (function () {
-            var r = document.documentElement, bg = '#b2b4bd';
-            try { bg = localStorage.getItem('tj_boot_bg') || bg; } catch (e) {}
-            r.style.setProperty('--boot-bg', bg); r.classList.add('tj-boot');
-            setTimeout(function () { r.classList.remove('tj-boot'); }, 6000);   // güvenlik: ekran asla boş kalmasın
-        })();
-    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" media="print" onload="this.media='all'">
     <script id="theme-boot">
         function neuC(c) { return document.documentElement.hasAttribute('data-neu') && document.documentElement.getAttribute('data-skin') !== 'glassy' ? '#f08a24' : c; }
         (function () {
@@ -11150,11 +11152,13 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const cp = palGet(id); if (cp && (cp.id >= 100 || cp.full)) return { pos: cp.pos, neg: cp.neg };   // özel palet: seçilen + / − renkleri aynen
             const d = PAL_PN[id]; return d ? { pos: palTone(d.pos, L.main, 0.28), neg: palTone(d.neg, L.main, 0.15) } : null; }
         function palEsc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        /* 6 hazır palet yalnızca sıra numarasıyla anılır */
+        function palLabel(p) { const i = [4, 2, 7, 8, 100, 101].indexOf(p.id); return i >= 0 ? (i + 1) + '. Palet' : p.name; }
         function renderPalettes() {
             const box = document.getElementById('pal-row'); if (!box) return;
             const cur = curPalId(), mode = palMode(), modeTxt = mode === 'dark' ? 'gece' : 'gündüz';
             box.innerHTML = palAll().map((p, i) => {
-                const r = palResolve(p.id, mode), pn = palPN(p.id, palSurface(r)), custom = p.id >= 100, nm = palEsc(p.name);
+                const r = palResolve(p.id, mode), pn = palPN(p.id, palSurface(r)), custom = p.id >= 100, nm = palEsc(palLabel(p));
                 return `<button type="button" class="pal-btn ${cur === p.id ? 'on' : ''} ${custom ? 'pal-custom' : ''}" onclick="selectPalette(${p.id})" title="${nm} — ${modeTxt} modu. Seçiliyken tekrar basınca gündüz/gece değişir">`
                     + `<span class="pal-bar"><i style="flex:60;background:${r.main}"></i><i style="flex:30;background:${r.sec}"></i><i style="flex:10;background:${r.acc}"></i></span>`
                     + `<b>${i + 1}</b><u style="background:${pn.pos}"></u><u class="n" style="background:${pn.neg}"></u>`
@@ -11164,7 +11168,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 + `<button type="button" class="pal-btn pal-add" onclick="palEditorOpen()" title="Kendi paletini oluştur (%60 · %30 · %10)"><span class="pal-bar"><em>+</em></span><span class="pal-name">Yeni palet</span></button>`
                 + `<button type="button" class="pal-btn pal-off" onclick="selectPalette(0)" title="Paleti kapat"><span class="pal-bar"><em>✕</em></span><span class="pal-name">Paleti kapat</span></button>`;
         }
-        function palToast(v) { const i = palAll().findIndex(x => x.id === v); const n = palGet(v).name; return /^Palet \d+$/.test(n) ? n : 'Palet ' + (i + 1) + ': ' + n; }
+        function palToast(v) { if ([4, 2, 7, 8, 100, 101].includes(v)) return palLabel(palGet(v)); const i = palAll().findIndex(x => x.id === v); const n = palGet(v).name; return /^Palet \d+$/.test(n) ? n : 'Palet ' + (i + 1) + ': ' + n; }
         function selectPalette(id) {
             const v = palGet(id) ? id : null;
             if (v && curPalId() === v) {   // seçili palete bir kez daha basınca aydınlık / karanlık mod değişir
@@ -27728,7 +27732,7 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
   }
   function paint() {
     queued = false;
-    var today = formatDate(new Date()), dayStart = since(true), weekStart = since(false);
+    var today = formatDate(new Date()), dayStart = '2026-12-23' /* gün uyarıları 22 Aralık'tan sonrası */, weekStart = since(false);
     document.querySelectorAll('.day-cell[onclick^="dayClick"]').forEach(function (el) {
       var d = el.getAttribute('onclick').slice(10, 20), wd = new Date(d + 'T00:00:00').getDay();
       set(el, wd > 0 && wd < 6 && d >= dayStart && d < today && !full('g:' + d), 'HOTD / LOTD saati eksik');
@@ -27788,6 +27792,12 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
 /* Neumorphic: gün kartındaki kârlı sonuç, haftalık/aylık ile aynı yeşil */
 :root[data-neu]:not([data-skin="glassy"]) body .day-cell.cell-profit .day-result:not(#a):not(#b):not(#c):not(#d):not(#e),
 :root[data-neu]:not([data-skin="glassy"]) body .day-cell.cell-profit .day-result:not(#a):not(#b):not(#c):not(#d):not(#e) * { color: var(--neu-gain) !important; -webkit-text-fill-color: var(--neu-gain) !important; }
+</style>
+<style>
+/* Renk teması paneli: Glassy sekmesinde içerik ekrandan taşmasın */
+#theme-panel .tp-view { grid-template-columns: minmax(0, 1fr); }
+#theme-panel .tp-view > *, #theme-panel .tp-top > *, #theme-panel .hue-wrap > * { min-width: 0; }
+#theme-panel #hue-row { flex-wrap: wrap; }
 </style>
 </body>
 </html>
