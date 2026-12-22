@@ -27234,10 +27234,16 @@ function guideGloss(id) {
         'eduCatAdd eduCatRename eduCatMove eduCatDel eduItemCat eduItemMove eduSortAll').split(/\s+/);
     LOCK.wrapped = []; LOCK.missing = [];
     function wrapAll() {
+        /* buluttan veri alma kilide takılmaz: birleştirme ve uygulama sırasında kilit denetimi atlanır */
+        ['syMerge', 'syApply'].forEach(function (n) {
+            var f = window[n]; if (typeof f !== 'function' || f.__sys) return;
+            var w = function () { LOCK.sys = (LOCK.sys || 0) + 1; try { return f.apply(this, arguments); } finally { LOCK.sys--; } };
+            w.__sys = 1; window[n] = w;
+        });
         GUARD.forEach(function (n) {
             var f = window[n];
             if (typeof f !== 'function' || f.__lk) { if (typeof f !== 'function') LOCK.missing.push(n); return; }
-            var w = function () { if (LOCK.on) { LOCK.deny(); return; } return f.apply(this, arguments); };
+            var w = function () { if (LOCK.on && !LOCK.sys) { LOCK.deny(); return; } return f.apply(this, arguments); };
             w.__lk = 1; window[n] = w; LOCK.wrapped.push(n);
         });
     }
@@ -27661,6 +27667,28 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
   document.addEventListener('visibilitychange', queue);
   window.addEventListener('load', queue);
   queue();
+})();
+</script>
+<script id="hl-seed-2612">
+/* Aralık 2026 high / low kayıtları: yalnızca boş alanlar doldurulur, mevcut kayıtların üzerine yazılmaz */
+(function () {
+  var FLAG = 'hl_seed_2612', SEED = {"2026-12-14":{"hi":{"d":0,"t":"17:30"},"lo":{"d":2,"t":"13:45"}},"2026-12-07":{"hi":{"d":2,"t":"18:30"},"lo":{"d":3,"t":"15:45"}},"g:2026-12-01":{"hi":{"t":"05:30"},"lo":{"t":"10:00"}},"g:2026-12-14":{"hi":{"t":"17:30"},"lo":{"t":"12:00"}},"g:2026-12-15":{"hi":{"t":"13:15"},"lo":{"t":"01:00"}},"g:2026-12-16":{"hi":{"t":"18:00"},"lo":{"t":"13:45"}},"g:2026-12-02":{"hi":{"t":"02:15"},"lo":{"t":"11:45"}},"g:2026-12-03":{"hi":{"t":"18:45"},"lo":{"t":"09:30"}},"g:2026-12-04":{"hi":{"t":"08:30"},"lo":{"t":"05:30"}},"g:2026-12-07":{"hi":{"t":"13:45"},"lo":{"t":"17:15"}},"g:2026-12-08":{"hi":{"t":"02:00"},"lo":{"t":"07:15"}},"g:2026-12-09":{"hi":{"t":"16:45"},"lo":{"t":"14:15"}},"g:2026-12-10":{"hi":{"t":"18:30"},"lo":{"t":"15:45"}},"g:2026-12-11":{"hi":{"t":"05:00"},"lo":{"t":"17:00"}},"2026-11-30":{"hi":{"d":0,"t":"17:00"},"lo":{"d":4,"t":"05:30"}},"g:2026-11-30":{"hi":{"t":"17:00"},"lo":{"t":"12:00"}},"g:2026-12-17":{"hi":{"t":"15:45"},"lo":{"t":"17:00"}},"g:2026-12-18":{"hi":{"t":"01:15"},"lo":{"t":"15:45"}},"g:2026-12-21":{"hi":{"t":"09:45"},"lo":{"t":"17:45"}}};
+  function run() {
+    try {
+      if (localStorage.getItem(FLAG)) return;
+      /* boş (yeni) cihaz bu kayıtları buluttan alır */
+      if (!sy.last && !Object.keys(db).length) return;
+      var changed = false;
+      Object.keys(SEED).forEach(function (k) {
+        var cur = Object.assign({}, weeksDB[k]);
+        ['hi', 'lo'].forEach(function (f) { if (SEED[k][f] && !(cur[f] && cur[f].t)) { cur[f] = SEED[k][f]; changed = true; } });
+        weeksDB[k] = cur;
+      });
+      if (changed) { wkSave(); if (typeof sySchedule === 'function') sySchedule(); }
+      localStorage.setItem(FLAG, '1');
+    } catch (e) { console.warn('hl', e); }
+  }
+  window.addEventListener('load', function () { setTimeout(run, 4000); });
 })();
 </script>
 </body>
