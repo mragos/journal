@@ -27732,15 +27732,18 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
   }
   function paint() {
     queued = false;
-    var today = formatDate(new Date()), dayStart = '2026-12-23' /* gün uyarıları 22 Aralık'tan sonrası */, weekStart = since(false);
+    /* yalnızca bir önceki iş günü ve bir önceki hafta */
+    var p = new Date(); do { p.setDate(p.getDate() - 1); } while (p.getDay() === 0 || p.getDay() === 6);
+    var m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7) - 7);
+    var prevDay = formatDate(p), prevWeek = formatDate(m);
     document.querySelectorAll('.day-cell[onclick^="dayClick"]').forEach(function (el) {
       var d = el.getAttribute('onclick').slice(10, 20), wd = new Date(d + 'T00:00:00').getDay();
-      set(el, wd > 0 && wd < 6 && d >= dayStart && d < today && !full('g:' + d), 'HOTD / LOTD saati eksik');
+      set(el, wd > 0 && wd < 6 && d === prevDay && !full('g:' + d), 'HOTD / LOTD saati eksik');
     });
     document.querySelectorAll('.weekly-cell[onclick^="wkOpen"], .period-card[data-wk]').forEach(function (el) {
       var k = el.getAttribute('data-wk') || el.getAttribute('onclick').slice(8, 18), sat = new Date(k + 'T00:00:00');
       sat.setDate(sat.getDate() + 5);
-      set(el, k >= weekStart && formatDate(sat) <= today && !full(k), 'HOTW / LOTW saati eksik');
+      set(el, k === prevWeek && !full(k), 'HOTW / LOTW saati eksik');
     });
   }
   function queue() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
