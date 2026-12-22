@@ -6657,6 +6657,25 @@ html.pod-fs-on .an-panel-body, html.pod-fs-on .an-panel-body > *, html.pod-fs-on
 html.pod-fs-on .ei-page.watch .en-bar { visibility: hidden; }
 </style>
 <style id="wk-zoom-css">
+/* Aynı güne ait görsellerin küçük listesi */
+.wk-vthumbs { position: absolute; z-index: 2; width: 108px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: none; }
+.wk-vthumbs[hidden] { display: none; }
+.wk-vthumbs button { all: unset; flex: none; display: block; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.wk-vthumbs img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; box-sizing: border-box; border: 2px solid transparent; border-radius: 9px; background: rgba(255,255,255,.1); }
+.wk-vthumbs span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.25; color: rgba(255,255,255,.7); overflow-wrap: anywhere; }
+.wk-vthumbs .on img { border-color: #fff; }
+.wk-vthumbs .on span { color: #fff; font-weight: 700; }
+.wk-vbtn.on[data-act="thumbs"] { background: #fff; color: #111; }
+.wk-zoom.thumbs .wk-vslide img { left: 112px; width: calc(100% - 120px); }
+.wk-zoom.thumbs .wk-vnav.prev { left: 122px; }
+@media (orientation: portrait) and (max-width: 768px) {
+    /* Görsel yan çevriliyken diğer görsele geçiş de çevrilir: telefon yan tutulunca sağa/sola kaydırılır */
+    .wk-zoom.rot .wk-vtrack { flex-direction: column; overflow-x: hidden; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
+    .wk-zoom.rot .wk-vslide { min-height: 0; }
+    .wk-zoom.thumbs:not(.rot) .wk-vslide img { left: 112px; }
+    .wk-zoom.thumbs.rot .wk-vslide img { left: 50%; top: calc(50% + 54px); width: calc(var(--sh) - 108px); }
+    .wk-zoom.rot .wk-vthumbs { transform-origin: 0 0; transform: translateX(var(--sw)) rotate(90deg); }
+}
 .wk-vz { position: absolute; inset: 0; transform-origin: 0 0; }
 .wk-vtrack { touch-action: none; }
 .wk-zoom.zoomed .wk-vslide { cursor: grab; } .wk-zoom.zoomed .wk-vz { will-change: transform; }
@@ -23959,11 +23978,11 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             let wkKey = null, groups = null;
             if (list === 'week') {
                 wkKey = wkCur; groups = wkWeekGroups(wkKey); list = [];
-                groups.forEach(g => g.items.forEach(([n, u]) => list.push([g.label + ' · ' + n, u])));
+                groups.forEach(g => g.items.forEach(([n, u]) => list.push([g.label + ' · ' + n, u, g.label, n])));
             }
             const seen = new Set(), all = [];
-            const add = (u, n) => { const src = wkImg(u); if (!src || seen.has(src)) return; seen.add(src); all.push({ u, n: n || '', src }); };
-            if (list) list.forEach(x => add(x[1], x[0]));   // hazır sıra
+            const add = (u, n, day, short) => { const src = wkImg(u); if (!src || seen.has(src)) return; seen.add(src); all.push({ u, n: n || '', src, day: day || '', short: short || n || '' }); };
+            if (list) list.forEach(x => add(x[1], x[0], x[2], x[3]));   // hazır sıra
             else {
                 (root || document).querySelectorAll('a.link-btn[href], a.wk-lb.on[href]').forEach(a => add(a.getAttribute('href'), a.textContent.trim()));
                 (root || document).querySelectorAll('.wk-shot img[data-url]').forEach(im => add(im.dataset.url, ''));
@@ -23977,28 +23996,50 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             const weekly = !!wkKey;
             const o = document.createElement('div'); o.className = 'wk-zoom' + (rot ? ' rot' : '') + (weekly ? ' wkw' : '');
             o.__urls = items.map(x => x.u);
-            o.innerHTML = `<div class="wk-vbar"><button type="button" class="wk-vbtn" data-act="close" aria-label="Kapat">✕</button><div class="wk-vtitle"></div><button type="button" class="wk-vbtn wk-vrot" data-act="rot" aria-label="Görseli çevir" title="Görseli çevir">${WK_ICO_ROT}</button>${weekly ? `<button type="button" class="wk-vbtn" data-act="pick" aria-label="Albüme ekle" title="Albüme ekle">${WK_ICO_PICK}</button>` : ''}<button type="button" class="wk-vbtn" data-act="dl" aria-label="Görseli indir" title="Görseli indir">${WK_ICO_DL}</button><a class="wk-vbtn" data-act="link" target="_blank" rel="noopener noreferrer" aria-label="Linke git" title="Linke git">${WK_ICO_LINK}</a></div>
+            o.innerHTML = `<div class="wk-vbar"><button type="button" class="wk-vbtn" data-act="close" aria-label="Kapat">✕</button><div class="wk-vtitle"></div><button type="button" class="wk-vbtn wk-vrot" data-act="rot" aria-label="Görseli çevir" title="Görseli çevir">${WK_ICO_ROT}</button><button type="button" class="wk-vbtn" data-act="thumbs" aria-label="Günün görselleri" title="Günün görselleri" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="6" height="4.5" rx="1.2"/><rect x="3.5" y="10" width="6" height="4.5" rx="1.2"/><rect x="3.5" y="16" width="6" height="4.5" rx="1.2"/><rect x="12.5" y="4" width="8" height="16.5" rx="1.8"/></svg></button>${weekly ? `<button type="button" class="wk-vbtn" data-act="pick" aria-label="Albüme ekle" title="Albüme ekle">${WK_ICO_PICK}</button>` : ''}<button type="button" class="wk-vbtn" data-act="dl" aria-label="Görseli indir" title="Görseli indir">${WK_ICO_DL}</button><a class="wk-vbtn" data-act="link" target="_blank" rel="noopener noreferrer" aria-label="Linke git" title="Linke git">${WK_ICO_LINK}</a></div>
                 ${weekly ? `<div class="wk-vrail" role="tablist"><button type="button" class="wk-vbtn on" role="tab" data-act="m-all" aria-label="Tümü" title="Tümü">${WK_ICO_ALL}</button><button type="button" class="wk-vbtn" role="tab" data-act="m-sel" aria-label="Seçili" title="Seçili">${WK_ICO_SEL}</button></div>` : ''}
                 <div class="wk-vtrack"></div>
+                <div class="wk-vthumbs" hidden></div>
                 <button type="button" class="wk-vnav prev" data-act="prev" aria-label="Önceki">‹</button><button type="button" class="wk-vnav next" data-act="next" aria-label="Sonraki">›</button>
                 ${weekly ? '<div class="wk-vpick" hidden></div>' : ''}`;
             const track = o.querySelector('.wk-vtrack'), title = o.querySelector('.wk-vtitle'), link = o.querySelector('[data-act="link"]');
             const slideHTML = (x, i) => `<div class="wk-vslide" data-i="${i}"><div class="wk-vz"><img data-shot="${escAttr(x.src)}" alt="${escAttr(x.n)}" loading="eager" draggable="false" onerror="wkViewErr(this)"></div></div>`;
             const renderSlides = () => { track.innerHTML = items.map(slideHTML).join(''); o.__urls = items.map(x => x.u); };
             renderSlides();
-            const cur = () => Math.max(0, Math.min(items.length - 1, Math.round(track.scrollLeft / (track.clientWidth || 1))));
+            const vert = () => o.classList.contains('rot') && window.matchMedia('(orientation: portrait) and (max-width: 768px)').matches;
+            const span = () => (vert() ? track.clientHeight : track.clientWidth) || 1;
+            const pos = () => vert() ? track.scrollTop : track.scrollLeft;
+            const setPos = v => { if (vert()) track.scrollTop = v; else track.scrollLeft = v; };
+            const moveTo = (v, behavior) => track.scrollTo(vert() ? { top: v, behavior } : { left: v, behavior });
+            const cur = () => Math.max(0, Math.min(items.length - 1, Math.round(pos() / span())));
+            /* ---- Küçük resimler: ekrandaki görselle aynı güne ait olanlar ---- */
+            const strip = o.querySelector('.wk-vthumbs'); let stripDay = null;
+            const thumbs = () => {
+                const x = items[cur()]; if (strip.hidden || !x) return;
+                if (stripDay !== x.day) {
+                    stripDay = x.day;
+                    strip.innerHTML = all.filter(y => y.day === x.day).map((y, k) => `<button type="button" data-act="th" data-k="${all.indexOf(y)}"><img data-shot="${escAttr(y.src)}" alt="" draggable="false"><span>${escHtml(y.short || 'Görsel ' + (k + 1))}</span></button>`).join('');
+                }
+                strip.querySelectorAll('button').forEach(b => b.classList.toggle('on', all[+b.dataset.k] === x));
+            };
+            const place = () => {
+                if (strip.hidden) return;
+                strip.style.left = track.offsetLeft + 'px'; strip.style.top = track.offsetTop + 'px';
+                strip.style.height = (vert() ? track.clientWidth : track.clientHeight) + 'px';
+            };
             const upd = () => {
                 const i = cur(), x = items[i];
                 if (i !== zi) { zi = i; zreset(); }
                 title.innerHTML = `${x.n ? `<b>${escHtml(x.n)}</b>` : ''}${items.length > 1 ? ` <small>${i + 1} / ${items.length}</small>` : ''}`;
                 link.href = x.u;
+                thumbs();
                 const p = o.querySelector('.prev'), n = o.querySelector('.next');
                 if (p) p.hidden = items.length < 2; if (n) n.hidden = items.length < 2;
             };
-            const size = () => { if (typeof zreset === 'function') zreset(); o.style.setProperty('--sw', track.clientWidth + 'px'); o.style.setProperty('--sh', track.clientHeight + 'px'); };
+            const size = () => { if (typeof zreset === 'function') zreset(); o.style.setProperty('--sw', track.clientWidth + 'px'); o.style.setProperty('--sh', track.clientHeight + 'px'); place(); if (zi >= 0) setPos(zi * span()); };
             const go = d => {   // sona gelince başa, başta geri gidilince sona döner
                 const n = items.length, t = n > 1 ? (cur() + d + n) % n : 0, wrap = n > 1 && (cur() + d < 0 || cur() + d >= n);
-                track.scrollTo({ left: t * track.clientWidth, behavior: wrap ? 'auto' : 'smooth' });
+                moveTo(t * span(), wrap ? 'auto' : 'smooth');
             };
             /* ---- Yakınlaştırma: PC'de tekerlek / çift tık, telefonda kıstırma / çift dokunuş / sürükleme ---- */
             const zs = { s: 1, tx: 0, ty: 0 }; let zi = -1;
@@ -24037,7 +24078,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                     mode = 'pinch'; const m = mid(); g = { d0: dist(), s0: zs.s, px: (m.x - zs.tx) / zs.s, py: (m.y - zs.ty) / zs.s };
                     try { track.setPointerCapture(e.pointerId); } catch (er) { }
                 } else if (pts.size === 1) {
-                    mode = ''; g = { x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, t0: Date.now(), moved: false, sl0: track.scrollLeft, vx: 0, lt: Date.now() };
+                    mode = ''; g = { x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, t0: Date.now(), moved: false, sl0: pos(), vx: 0, lt: Date.now() };
                 }
             });
             track.addEventListener('pointermove', e => {
@@ -24056,11 +24097,12 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 o.__nc = Date.now();
                 if (zs.s > 1.001) {   // yakınlaşmışken: sürükleyerek gez
                     zs.tx += e.clientX - g.lx; zs.ty += e.clientY - g.ly; zclamp(); zapply();
-                } else {              // yakınlaşmamışken: yatay kaydırarak önceki/sonraki görsel
-                    if (mode === '' && Math.abs(dx) > Math.abs(dy)) { mode = 'swipe'; track.style.scrollSnapType = 'none'; }
+                } else {              // yakınlaşmamışken: kaydırarak önceki/sonraki görsel (yan çevrilmişken eksen de çevrilir)
+                    const v = vert(), main = v ? dy : dx, cross = v ? dx : dy;
+                    if (mode === '' && Math.abs(main) > Math.abs(cross)) { mode = 'swipe'; track.style.scrollSnapType = 'none'; }
                     if (mode === 'swipe') {
-                        track.scrollLeft = g.sl0 - dx;
-                        const now = Date.now(); g.vx = (e.clientX - g.lx) / Math.max(1, now - g.lt); g.lt = now;
+                        setPos(g.sl0 - main);
+                        const now = Date.now(); g.vx = (v ? e.clientY - g.ly : e.clientX - g.lx) / Math.max(1, now - g.lt); g.lt = now;
                     }
                 }
                 g.lx = e.clientX; g.ly = e.clientY;
@@ -24068,13 +24110,13 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             const pend = e => {
                 if (!pts.has(e.pointerId)) return;
                 pts.delete(e.pointerId);
-                if (mode === 'pinch') { if (pts.size < 2) { mode = ''; g = null; if (pts.size === 1) { const q = [...pts.values()][0]; g = { x0: q.x, y0: q.y, lx: q.x, ly: q.y, t0: 0, moved: true, sl0: track.scrollLeft, vx: 0, lt: Date.now() }; } } return; }
+                if (mode === 'pinch') { if (pts.size < 2) { mode = ''; g = null; if (pts.size === 1) { const q = [...pts.values()][0]; g = { x0: q.x, y0: q.y, lx: q.x, ly: q.y, t0: 0, moved: true, sl0: pos(), vx: 0, lt: Date.now() }; } } return; }
                 if (pts.size || !g) return;
                 if (mode === 'swipe') {
-                    const w = track.clientWidth || 1, i0 = Math.round(g.sl0 / w), dx = e.clientX - g.x0;
+                    const w = span(), i0 = Math.round(g.sl0 / w), dx = vert() ? e.clientY - g.y0 : e.clientX - g.x0;
                     let t = i0; if (dx < -w * 0.18 || g.vx < -0.5) t = i0 + 1; else if (dx > w * 0.18 || g.vx > 0.5) t = i0 - 1;
                     t = Math.max(0, Math.min(items.length - 1, t));
-                    track.scrollTo({ left: t * w, behavior: 'smooth' }); setTimeout(() => { track.style.scrollSnapType = ''; }, 420);
+                    moveTo(t * w, 'smooth'); setTimeout(() => { track.style.scrollSnapType = ''; }, 420);
                 } else if (!g.moved && e.type === 'pointerup' && Date.now() - g.t0 < 350) {   // dokunma: çift dokunuş/çift tık kontrolü
                     const now = Date.now(), r = zrect();
                     if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 32) {
@@ -24091,6 +24133,16 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 const b = e.target.closest('[data-act]'), act = b && b.dataset.act;
                 if (act === 'close') o.remove();
                 else if (act === 'prev') go(-1);
+                else if (act === 'thumbs') {
+                    strip.hidden = !strip.hidden; const on = !strip.hidden;
+                    o.classList.toggle('thumbs', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+                    zreset(); place(); thumbs();
+                }
+                else if (act === 'th') {
+                    const y = all[+b.dataset.k];
+                    if (!items.includes(y)) setMode('all');
+                    zreset(); moveTo(items.indexOf(y) * span(), 'auto'); upd();
+                }
                 else if (act === 'next') go(1);
                 else if (act === 'dl') wkDownload(items[cur()], o, b);
                 else if (act === 'm-all') setMode('all');
@@ -24131,7 +24183,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 }
                 modeNow = m; items = next; renderSlides();
                 let k = items.findIndex(x => x.u === keep); if (k < 0) k = 0;
-                zreset(); size(); track.scrollLeft = k * track.clientWidth; upd(); syncRail();
+                stripDay = null; zreset(); size(); setPos(k * span()); upd(); syncRail();
             }
             function pkCount() {
                 const n = pick.querySelectorAll('.wk-pk-i.on').length, t = pick.querySelector('.wk-pk-t small');
@@ -24164,7 +24216,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             document.addEventListener('keydown', key, true);
             window.addEventListener('resize', size);
             document.body.appendChild(o);
-            size(); track.scrollLeft = idx * track.clientWidth; upd();
+            size(); setPos(idx * span()); upd();
         }
         /* Görseli indir: önizleme yatay çevrilmişse (telefonda dik tutarken) görsel de aynı şekilde yatay çevrilmiş iner */
         async function wkDownload(x, o, btn) {
