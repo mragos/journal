@@ -6156,11 +6156,21 @@ body.wide-layout:not(.usd-mode) #side-left .year-buttons-container .unit-input {
 @media (max-width: 768px) { body:not(.usd-mode) .year-buttons-container .unit-input { display: none; } }
 .day-cell .day-missed { font-size: var(--fs-2xs); font-weight: 700; text-align: center; white-space: nowrap; padding: 2px 4px; margin-top: 3px; border-radius: 6px; background: #facc15; color: #111; border: 1px solid var(--mx); }
 .day-missed.mx-pos, .day-missed.mx-neg, .day-missed.mx-zero { color: #111; }
+.r-m { display: none; }
+body.mobile-layout .r-d { display: none; }
+body.mobile-layout .r-m { display: inline; }
+/* mobil: gün sonucu kartın tam ortasında, hafta / ay kartlarıyla aynı yeşil / kırmızı */
+body.mobile-layout .day-cell:not(.empty) { position: relative; }
+body.mobile-layout .day-cell .day-result:not(#x) { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; pointer-events: none; }
+body.mobile-layout .day-cell .day-result.r-pos:not(#x):not(#y):not(#z):not(#w), body.mobile-layout .day-cell .day-result.r-pos:not(#x):not(#y):not(#z):not(#w) * { color: var(--green) !important; -webkit-text-fill-color: var(--green) !important; }
+body.mobile-layout .day-cell .day-result.r-neg:not(#x):not(#y):not(#z):not(#w), body.mobile-layout .day-cell .day-result.r-neg:not(#x):not(#y):not(#z):not(#w) * { color: var(--red) !important; -webkit-text-fill-color: var(--red) !important; }
 /* mobil: şeritte göz ikonu ve adet yok, yalnızca R sonucu tam ortada */
 @media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
     .day-cell .day-missed { display: flex; justify-content: center; align-items: center; padding-left: 0; padding-right: 0; }
     .day-cell .day-missed svg, .day-cell .day-missed .mx-n { display: none; }
     .day-cell.has-missed .hl-ic { top: 3px !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; }
+    .day-cell.has-missed .dw-ic { top: 2px !important; bottom: auto !important; left: 50% !important; transform: translateX(-50%); }
+    .day-cell .dw-ic ~ .hl-ic { display: none; }
 }
 .missed-sec { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--row-line); }
 .missed-sec .ap-lbl { color: var(--text-main); }
@@ -8259,7 +8269,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                             bgClass = "cell-ulo";   // yalnızca ULO olan gün: BE'nin açık tonu, ortada "-"
                         }
 
-                        const formattedR = realCount > 0 ? fmtRc(realNetR) : (bgClass === "cell-ulo" ? "-" : "");
+                        const formattedR = realCount > 0 ? fmtCell(realNetR) : (bgClass === "cell-ulo" ? "-" : "");
 
                         let indicatorsHtml = '';
                         if (realCount > 0) {
@@ -8280,12 +8290,12 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
                         const msd = showMissed ? missedOf(dateStr) : [];
                         const msNet = msd.reduce((a, t) => a + (+t.r), 0);
-                        const missedHtml = msd.length ? `<div class="day-missed ${msNet > 0 ? 'mx-pos' : (msNet < 0 ? 'mx-neg' : 'mx-zero')}" title="Kaçırılan işlemler (günün / haftanın / ayın toplamına dahil)">${MX_EYE_SM}${msd.length > 1 ? `<span class="mx-n">${msd.length}× </span>` : ''}${fmtRc(msNet)}</div>` : '';
+                        const missedHtml = msd.length ? `<div class="day-missed ${msNet > 0 ? 'mx-pos' : (msNet < 0 ? 'mx-neg' : 'mx-zero')}" title="Kaçırılan işlemler (günün / haftanın / ayın toplamına dahil)">${MX_EYE_SM}${msd.length > 1 ? `<span class="mx-n">${msd.length}× </span>` : ''}${fmtCell(msNet)}</div>` : '';
                         gridHtml += `
                             <div class="day-cell ${bgClass}${msd.length ? ' has-missed' : ''}${dateStr === formatDate(new Date()) ? ' is-today' : ''}" style="--int:${intOf(realNetR, 4)}" onclick="dayClick('${dateStr}')">
                                 ${indicatorsHtml}
                                 <div class="day-num">${dayDate.getDate()}</div>
-                                <div class="day-result">${formattedR}</div>
+                                <div class="day-result${realCount > 0 ? (realNetR > 0 ? ' r-pos' : (realNetR < 0 ? ' r-neg' : '')) : ''}">${formattedR}</div>
                                 <div class="day-trades" title="${econEventsOf(dateStr).map(e => e.title).join(' + ')}">${econEventsOf(dateStr).map(e => e.label).join(' + ')}</div>
                                 ${missedHtml}
                                 ${(typeof dwDayHas === 'function' && dwDayHas(dateStr)) ? '<span class="dw-ic" title="İşlem detayı eksik" aria-label="İşlem detayı eksik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 2.8 19.4a1.2 1.2 0 0 0 1 1.8h16.4a1.2 1.2 0 0 0 1-1.8Z"/><path d="M12 9.5v4.6M12 17.2v.1"/></svg></span>' : ''}
@@ -11646,6 +11656,13 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function fmtRc(v) {
             if (displayMode === 'USD') { const x = v * rUnit; return (x > 0 ? '+' : (x < 0 ? '-' : '')) + moneyStr(Math.abs(x)); }
             return (v > 0 ? '+' : '') + v.toFixed(2) + 'R';
+        }
+        // takvimde mobil için kısa yazım: +3R, +3,4R, +3,45R (masaüstü yazımı değişmez)
+        function fmtCell(v) {
+            if (displayMode === 'USD') return fmtRc(v);
+            const n = Math.round(v * 100) / 100;
+            const kisa = (n > 0 ? '+' : '') + String(n).replace('.', ',') + 'R';
+            return `<span class="r-d">${fmtRc(v)}</span><span class="r-m">${kisa}</span>`;
         }
         function axisD(v, noUnit) {
             if (displayMode === 'USD') return (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -23495,7 +23512,8 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 sy.last = Date.now(); sySaveState();
                 const nd = Object.keys(out.days).filter(k => out.days[k].v !== null).length, na = Object.keys(out.accounts).filter(k => out.accounts[k].v !== null).length;
                 const tm = new Date(sy.last).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-                syStatus(`✓ Eşitlendi ${tm} · ${nd} gün, ${na} hesap` + (toLocal ? ` · ${toLocal} kayıt bu cihaza geldi` : '') + (toRemote ? ` · ${toRemote} kayıt buluta gitti` : ''), 'ok');
+                const nm = Object.values(out.missed).reduce((n, w) => n + (Array.isArray(w.v) ? w.v.length : 0), 0);
+                syStatus(`✓ Eşitlendi ${tm} · ${nd} gün, ${na} hesap, ${nm} kaçırılan` + (toLocal ? ` · ${toLocal} kayıt bu cihaza geldi` : '') + (toRemote ? ` · ${toRemote} kayıt buluta gitti` : '') + (nm && !showMissed ? ' · kaçırılanları görmek için göz simgesini aç' : '') + ' · sürüm 22.12-B', 'ok');
                 { const mp = document.getElementById('settings-panel'); if (mp && mp.dataset.mini && mp.classList.contains('open')) setTimeout(closeSettingsPanel, 1200); }
             } catch (e) {
                 syStatus('' + (/Failed to fetch|NetworkError|Load failed/i.test(String(e.message)) ? 'Bağlantı kurulamadı (internet ya da adres hatalı).' : e.message) + ' — sonra tekrar denenecek.', 'err');
@@ -26985,15 +27003,15 @@ body.wide-layout.sb-collapsed #menu-nav .menu-group.sb-set { display: block; }
 @media (prefers-reduced-motion: reduce) { #sb-fly .menu-item { animation: none; } }
 </style>
 <style id="dw-css">
-.day-cell .dw-ic { position: absolute; left: 6px; bottom: 6px; width: 20px; height: 20px; color: #f59e0b; pointer-events: none; z-index: 2; }
-.day-cell .dw-ic svg { width: 100%; height: 100%; display: block; fill: color-mix(in srgb, #f59e0b 22%, transparent); stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.day-cell .dw-ic { position: absolute; left: 6px; bottom: 6px; width: 20px; height: 20px; color: #ef4444; pointer-events: none; z-index: 2; }
+.day-cell .dw-ic svg { width: 100%; height: 100%; display: block; fill: color-mix(in srgb, #ef4444 22%, transparent); stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 768px) { .day-cell .dw-ic { left: 3px; bottom: 3px; width: 15px; height: 15px; } }
 #wk-modal .td-f.td-miss > span:first-child { color: var(--red); }
 #wk-modal .td-f.td-miss > .wk-in, #wk-modal .td-f.td-miss > .td-mae { box-shadow: 0 0 0 2px var(--red) !important; }
 #wk-modal .td-f.td-miss .td-opts { outline: 2px solid var(--red); outline-offset: 5px; border-radius: 12px; }
 #dw-alert { position: fixed; inset: 0; z-index: 2200; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; background: rgba(0,0,0,.45); }
 #dw-alert .dw-card { width: min(380px, 100%); box-sizing: border-box; background: var(--card-bg); color: var(--text-main); border: 1px solid var(--card-border); border-radius: 24px; padding: 22px 20px 16px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
-#dw-alert .dw-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 12px; color: #f59e0b; background: color-mix(in srgb, #f59e0b 18%, transparent); }
+#dw-alert .dw-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 12px; color: #ef4444; background: color-mix(in srgb, #ef4444 18%, transparent); }
 #dw-alert .dw-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 #dw-alert h3 { margin: 0 0 6px; font-size: var(--fs-lg); font-weight: 800; letter-spacing: -.02em; }
 #dw-alert p { margin: 0 0 12px; font-size: var(--fs-md); color: var(--text-muted); line-height: 1.4; }
