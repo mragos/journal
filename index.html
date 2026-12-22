@@ -24301,7 +24301,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             box.innerHTML = `<div class="wk-sec"><h4>Ekran görüntüleri</h4><div class="links-row" data-date="${escAttr(tdD.date)}">${ln.map((l, k) => `<a class="link-btn" data-li="${k}" href="${escAttr(l.url)}" target="_blank" rel="noopener noreferrer">${escHtml(l.name)}</a>`).join('')}${wkPrevBtn()}</div>${wkShots(ln.map(l => [l.name, l.url]))}</div>`;
         }
         function tdFromDay(i, kind) { const d = wkCur.slice(2); selectedDateStr = d; tdOpen(i, false, kind); tdD.back = d; }
-        function dayClick(d) { if (d <= formatDate(new Date())) wkOpen('g:' + d); else openModal(d); }   // bugün ve geçmiş: Günlük Analiz (Outlook dahil); gelecek günler: işlem girişi
+        function dayClick(d) { wkOpen('g:' + d); }   // tüm günler (gelecek dahil): önce Günlük Analiz
         /* ---------- Günlük Analiz: sade işlem listesi (seans, sil, kaçırılana çevir satır içinde) ---------- */
         let dtOpen = null, dtArm = null, dtArmT = null;
         function dtMissedList(date) { return (Array.isArray(missedDB[date]) ? missedDB[date] : []).map((t, i) => [t, i]).filter(p => p[0] && isFinite(+p[0].r)); }
@@ -25893,7 +25893,7 @@ function psimReset() {
                         if (scrolled) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (er) { window.scrollTo(0, 0); } }
                         return;
                     }
-                    if (typeof openModal === 'function' && typeof formatDate === 'function') openModal(formatDate(new Date()));
+                    if (typeof dayClick === 'function' && typeof formatDate === 'function') dayClick(formatDate(new Date()));
                 } else if (openKey === curAct) closeSheet(); else openSheet(curAct);
                 return;
             }
