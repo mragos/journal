@@ -27565,19 +27565,26 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
 <style id="notif-css">
 body:not(.mobile-layout) [data-key="notif"]{display:none!important}
 [data-key="notif"][data-new]::after{content:attr(data-new);margin-left:6px;padding:0 6px;border-radius:99px;background:#f08a24;color:#fff;font-size:.7rem;font-weight:800}
-#ntf-box{position:fixed;inset:0;z-index:2147482000;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(0,0,0,.45)}
+#ntf-box{position:fixed;inset:0;z-index:2147482000;display:none;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 12px calc(env(safe-area-inset-bottom,0px) + 14px);background:rgba(20,24,36,.38);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Plus Jakarta Sans",sans-serif}
 #ntf-box.open{display:flex}
-#ntf-card{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px;max-height:100%;padding:18px;border-radius:24px;background:var(--card-bg);color:var(--text-main);box-shadow:0 18px 50px rgba(0,0,0,.3)}
-#ntf-card h3{margin:0;font-size:1.15rem}
-#ntf-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-#ntf-list details{border-radius:16px;background:color-mix(in srgb,var(--text-main) 7%,transparent);padding:0 14px}
-#ntf-list summary{padding:13px 0;font-weight:700;cursor:pointer}
-#ntf-list summary small,#ntf-list li small{display:block;font-weight:500;color:var(--text-muted)}
-#ntf-list ul{margin:0;padding:0 0 12px 18px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
-#ntf-list .ntf-go{display:block;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:4px 0;cursor:pointer}
-#ntf-list .ntf-one{flex:none;border-radius:16px;background:color-mix(in srgb,var(--text-main) 7%,transparent);padding:13px 14px}
-#ntf-list .ntf-one small{display:block;font-weight:500;color:var(--text-muted)}
-#ntf-ok{border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;background:var(--accent);color:var(--on-accent,#fff)}
+#ntf-card{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px;height:100%;min-height:0}
+#ntf-title{margin:0 6px;font-size:1.6rem;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
+#ntf-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#ntf-list details{display:flex;flex-direction:column;flex:none}
+#ntf-list summary{list-style:none}
+#ntf-list summary::-webkit-details-marker{display:none}
+#ntf-list details:not([open]) summary{box-shadow:0 7px 0 -3px color-mix(in srgb,var(--card-bg) 55%,transparent);margin-bottom:7px}
+#ntf-list .ntf-n{display:flex;flex:none;gap:10px;align-items:flex-start;box-sizing:border-box;width:100%;margin:0;padding:12px 14px;border:0;border-radius:22px;background:color-mix(in srgb,var(--card-bg) 86%,transparent);color:var(--text-main);font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+#ntf-list .ntf-n:active{transform:scale(.98)}
+#ntf-list .ntf-child{margin-top:6px}
+.ntf-ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--text-main) 9%,transparent)}
+.ntf-main{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.ntf-meta{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;color:var(--text-muted)}
+.ntf-main b{font-size:.93rem;font-weight:700}
+.ntf-sub{font-size:.86rem;color:var(--text-muted)}
+.ntf-li{display:list-item;margin-left:16px;font-size:.9rem;list-style:disc}
+.ntf-none{color:#fff;text-align:center}
+#ntf-ok{align-self:center;flex:none;border:0;border-radius:99px;padding:11px 38px;font:inherit;font-weight:600;background:color-mix(in srgb,var(--card-bg) 88%,transparent);color:var(--text-main)}
 </style>
 <div id="ntf-box" role="dialog" aria-modal="true" aria-labelledby="ntf-title"><div id="ntf-card"><h3 id="ntf-title"></h3><div id="ntf-list"></div><button type="button" id="ntf-ok">Tamam</button></div></div>
 <script id="notif-js">
@@ -27599,17 +27606,31 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
     var count = log.filter(function (n) { return !n.seen; }).length;
     document.querySelectorAll('[data-key="notif"]').forEach(function (b) { if (count) b.setAttribute('data-new', count); else b.removeAttribute('data-new'); });
   }
+  function ago(t) {
+    var m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return 'şimdi';
+    if (m < 60) return m + ' dk önce';
+    if (new Date(t).toDateString() === new Date().toDateString()) return Math.floor(m / 60) + ' sa önce';
+    return day(t);
+  }
+  /* "tarih · a, b" -> tarih satırı + alt alta maddeler */
+  function body(n) {
+    var s = String(n.name), i = s.lastIndexOf(' · ');
+    if (i < 0 || !/^(days|missed|shots|wshots)$/.test(n.c)) return '<span class="ntf-sub">' + esc(s) + '</span>';
+    return '<span class="ntf-sub">' + esc(s.slice(0, i)) + '</span>' + s.slice(i + 3).split(', ').map(function (x) { return '<span class="ntf-li">' + esc(x) + '</span>'; }).join('');
+  }
+  function top(c, t) { return '<span class="ntf-ic">' + c[0] + '</span><span class="ntf-main"><span class="ntf-meta"><span>AgosFX Journal</span><span>' + ago(t) + '</span></span>'; }
   function show(title, items) {
     var groups = {};
     items.slice().reverse().forEach(function (n) { var k = n.c + '|' + day(n.t); (groups[k] = groups[k] || []).push(n); });
     document.getElementById('ntf-title').textContent = title;
     list.innerHTML = Object.keys(groups).map(function (k) {
       var g = groups[k], c = CATS[g[0].c], total = g.reduce(function (a, n) { return a + (n.q || 1); }, 0);
-      var head = c[0] + ' ' + total + ' ' + c[1];
-      if (g.length === 1) return '<button type="button" class="ntf-go ntf-one" data-i="' + log.indexOf(g[0]) + '"><b>' + head + '</b><small>' + esc(g[0].name) + '</small><small>' + day(g[0].t) + '</small></button>';
-      return '<details><summary>' + head + '<small>' + day(g[0].t) + '</small></summary><ul>' +
-        g.map(function (n) { return '<li><button type="button" class="ntf-go" data-i="' + log.indexOf(n) + '">' + esc(n.name) + '</button></li>'; }).join('') + '</ul></details>';
-    }).join('') || '<p>Son 30 günde yeni bildirim yok.</p>';
+      var head = '<b>' + total + ' ' + c[1] + '</b>';
+      if (g.length === 1) return '<button type="button" class="ntf-go ntf-n" data-i="' + log.indexOf(g[0]) + '">' + top(c, g[0].t) + head + body(g[0]) + '</span></button>';
+      return '<details><summary class="ntf-n">' + top(c, g[0].t) + head + '<span class="ntf-sub">' + g.length + ' bildirim · açmak için dokun</span></span></summary>' +
+        g.map(function (n) { return '<button type="button" class="ntf-go ntf-n ntf-child" data-i="' + log.indexOf(n) + '"><span class="ntf-main">' + body(n) + '</span></button>'; }).join('') + '</details>';
+    }).join('') || '<p class="ntf-none">Son 30 günde yeni bildirim yok.</p>';
     box.classList.add('open');
   }
   /* bildirime dokununca ilgili içeriği aç */
@@ -27801,6 +27822,16 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
 #theme-panel .tp-view { grid-template-columns: minmax(0, 1fr); }
 #theme-panel .tp-view > *, #theme-panel .tp-top > *, #theme-panel .hue-wrap > * { min-width: 0; }
 #theme-panel #hue-row { flex-wrap: wrap; }
+</style>
+<style>
+/* Mobil gün penceresi: ekranın üst sınırı ile alt bar arasına oturur */
+@media (max-width: 768px) {
+  body #wk-modal .wk-content.day-win, body #entry-modal .modal-content {
+    position: fixed !important; left: 2vw !important; right: 2vw !important; margin: 0 !important;
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 100px) !important;
+    height: auto !important; min-height: 0 !important; max-height: none !important;
+  }
+}
 </style>
 </body>
 </html>
