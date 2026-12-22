@@ -8391,7 +8391,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 const wThu = new Date(weekStart); wThu.setDate(wThu.getDate() + 3);
                 const wMonth = wThu.getFullYear() < currentYear ? 0 : (wThu.getFullYear() > currentYear ? 11 : wThu.getMonth());
                 weekCardsHtml += `
-                    <div class="period-card ${wCls}${weekTrades === 0 ? ' is-empty' : ''}" onclick="openDayMonth(${wMonth})" style="cursor:pointer;--int:${intOf(weekR, 8)}" title="Bu haftanın ayına git">
+                    <div class="period-card ${wCls}${weekTrades === 0 ? ' is-empty' : ''}" onclick="openDayMonth(${wMonth})" data-wk="${formatDate(weekStart)}" style="cursor:pointer;--int:${intOf(weekR, 8)}" title="Bu haftanın ayına git">
                         <div class="period-card-header">
                             <span>Hafta #${weekNum}</span>
                             <span>${weekStart.getDate()} ${monthNames[weekStart.getMonth()]} - ${weekEnd.getDate()} ${monthNames[weekEnd.getMonth()]}</span>
@@ -17331,13 +17331,13 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             if (box.nextElementSibling && box.nextElementSibling.classList.contains('pod-bar')) box.nextElementSibling.remove();
             const IC_FS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
             const bar = document.createElement('div'); bar.className = 'pod-bar';
-            bar.innerHTML = '<button type="button" class="pod-trbtn" aria-label="Türkçe altyazıyı yeniden dene">TR altyazı</button><span class="pod-trstat" role="status">Altyazı bekleniyor…</span><a class="pod-trbtn pod-trlink" hidden target="_blank" rel="noopener noreferrer">YouTube’da aç</a>'
+            bar.innerHTML = '<button type="button" class="pod-trbtn" aria-label="Türkçe altyazıyı yeniden dene">TR altyazı</button><span class="pod-trstat" role="status">Altyazı bekleniyor…</span><a class="pod-trbtn pod-trlink" target="_blank" rel="noopener noreferrer">YouTube’da aç</a>'
                 + (podMob() ? '<button type="button" class="pod-fsbtn" aria-label="Tam ekran">' + IC_FS + '</button>' : '');
             box.insertAdjacentElement('afterend', bar);
             const stat = bar.querySelector('.pod-trstat');
             const link = bar.querySelector('.pod-trlink');
             link.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v) + '&hl=tr&cc_load_policy=1&cc_lang_pref=tr';
-            box.__say = (m, fail) => { stat.textContent = m; link.hidden = !fail; };
+            box.__say = (m, fail) => { stat.textContent = m; link.hidden = false; };
             bar.querySelector('.pod-trbtn').onclick = () => podTrManual(box);
             if (podMob()) {
                 bar.querySelector('.pod-fsbtn').onclick = () => podFsToggle(box);
@@ -21774,7 +21774,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                     || list.find(t => /^en/i.test(t.languageCode || '')) || list[0] || { languageCode: 'en', kind: 'asr' };
                 const want = Object.assign({}, src);
                 if (!isTr(src)) want.translationLanguage = { languageCode: 'tr', languageName: 'Turkish' };
-                try { pl.setOption('captions', 'track', want); pl.setOption('captions', 'reload', true); } catch (e) { }
+                try { pl.setOption('captions', 'track', want); } catch (e) { }
                 st.tries++; st.last = now; say('Türkçe altyazı deneniyor…');
             };
             st.timer = setInterval(tick, 700);
@@ -21812,13 +21812,13 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             if (box.nextElementSibling && box.nextElementSibling.classList.contains('pod-bar')) box.nextElementSibling.remove();
             const IC_FS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
             const bar = document.createElement('div'); bar.className = 'pod-bar';
-            bar.innerHTML = '<button type="button" class="pod-trbtn" aria-label="Türkçe altyazıyı yeniden dene">TR altyazı</button><span class="pod-trstat" role="status">Altyazı bekleniyor…</span><a class="pod-trbtn pod-trlink" hidden target="_blank" rel="noopener noreferrer">YouTube’da aç</a>'
+            bar.innerHTML = '<button type="button" class="pod-trbtn" aria-label="Türkçe altyazıyı yeniden dene">TR altyazı</button><span class="pod-trstat" role="status">Altyazı bekleniyor…</span><a class="pod-trbtn pod-trlink" target="_blank" rel="noopener noreferrer">YouTube’da aç</a>'
                 + (podMob() ? '<button type="button" class="pod-fsbtn" aria-label="Tam ekran">' + IC_FS + '</button>' : '');
             box.insertAdjacentElement('afterend', bar);
             const stat = bar.querySelector('.pod-trstat');
             const link = bar.querySelector('.pod-trlink');
             link.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v) + '&hl=tr&cc_load_policy=1&cc_lang_pref=tr';
-            box.__say = (m, fail) => { stat.textContent = m; link.hidden = !fail; };
+            box.__say = (m, fail) => { stat.textContent = m; link.hidden = false; };
             bar.querySelector('.pod-trbtn').onclick = () => podTrManual(box);
             if (podMob()) {
                 bar.querySelector('.pod-fsbtn').onclick = () => podFsToggle(box);
@@ -27229,7 +27229,7 @@ function guideGloss(id) {
         'wkPut wkPasteOpen wkPasteSave wkDelLink wkClearAll wkSaveHL wkHLPick wkHLToggle wkHLDel wkToggleEdit wkCfgName wkCfgDel wkCfgMove wkCfgAdd wkCfgPut ' +
         'jrSaveAcc jrDelAcc jrSaveEnt jrDelEntry jrArchive jrAdvance jrUnlink jrOverride jrFinAdd jrFinDel ' +
         'shgSaveForm shgDelTask shgRuleAdd shgRuleDel qFav qAddSave qDelCustom ' +
-        'podNew podEdit podSubmit podDel podSetCat podMove podSortAll podFix podFixLive podCatAdd podCatRename podCatMove podCatDel ' +
+        'podNew podEdit podSubmit podDel podSetCat podMove podSortAll podFixLive podCatAdd podCatRename podCatMove podCatDel ' +
         'vidNew vidEdit vidSubmit vidDel imgNew imgEdit imgSubmit imgDel ' +
         'eduCatAdd eduCatRename eduCatMove eduCatDel eduItemCat eduItemMove eduSortAll').split(/\s+/);
     LOCK.wrapped = []; LOCK.missing = [];
@@ -27583,7 +27583,7 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
   document.getElementById('ntf-ok').addEventListener('click', close);
   box.addEventListener('click', function (e) { if (e.target === box) close(); });
   function label(c, key, v) {
-    var t = v && (v.title || v.name || v.text || v.label || v.note);
+    var t = v && ((typeof v.t === "string" && v.t) || v.title || v.name || v.n || v.text || v.label || v.note);
     if (t) return String(t).slice(0, 140);
     if (/^\d{4}-\d\d-\d\d/.test(key)) { try { return dLabel(key.slice(0, 10)); } catch (e) {} }
     return (v && v.date) || key;
@@ -27616,6 +27616,51 @@ body:not(.mobile-layout) [data-key="notif"]{display:none!important}
   if (typeof small === 'function') window.syNoticeShow = function (m) { if (!box.classList.contains('open')) return small(m); };
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { openedAt = Date.now(); popup(); } });
   window.addEventListener('load', function () { save(); setTimeout(popup, 1200); });
+})();
+</script>
+<style id="hl-warn-css">
+.hl-host{position:relative}
+.hl-ic{position:absolute;left:6px;bottom:6px;width:18px;height:18px;color:#ef4444;pointer-events:none;z-index:2}
+.hl-ic svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.dw-ic ~ .hl-ic{left:30px}
+@media (max-width:768px){.hl-ic{left:3px;bottom:3px;width:13px;height:13px}.dw-ic ~ .hl-ic{left:19px}}
+</style>
+<script id="hl-warn-js">
+(function () {
+  var queued = false;
+  function full(key) { var w = weeksDB[key]; return !!(w && w.hi && w.hi.t && w.lo && w.lo.t); }
+  /* uyarılar, ilk HOTD/LOTD (hafta için HOTW/LOTW) kaydının tarihinden itibaren başlar */
+  function since(day) {
+    var list = Object.keys(weeksDB).filter(function (k) {
+      return (day ? /^g:\d{4}-/ : /^\d{4}-/).test(k) && weeksDB[k] && (weeksDB[k].hi || weeksDB[k].lo);
+    }).map(function (k) { return day ? k.slice(2) : k; }).sort();
+    return list[0] || formatDate(new Date());
+  }
+  function set(el, on, text) {
+    var ic = el.querySelector(':scope > .hl-ic');
+    if (!on) { if (ic) ic.remove(); return; }
+    if (ic) return;
+    el.classList.add('hl-host');
+    el.insertAdjacentHTML('beforeend', '<span class="hl-ic" title="' + text + '" aria-label="' + text + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5M12 16.5v.1"/></svg></span>');
+  }
+  function paint() {
+    queued = false;
+    var today = formatDate(new Date()), dayStart = since(true), weekStart = since(false);
+    document.querySelectorAll('.day-cell[onclick^="dayClick"]').forEach(function (el) {
+      var d = el.getAttribute('onclick').slice(10, 20), wd = new Date(d + 'T00:00:00').getDay();
+      set(el, wd > 0 && wd < 6 && d >= dayStart && d < today && !full('g:' + d), 'HOTD / LOTD saati eksik');
+    });
+    document.querySelectorAll('.weekly-cell[onclick^="wkOpen"], .period-card[data-wk]').forEach(function (el) {
+      var k = el.getAttribute('data-wk') || el.getAttribute('onclick').slice(8, 18), sat = new Date(k + 'T00:00:00');
+      sat.setDate(sat.getDate() + 5);
+      set(el, k >= weekStart && formatDate(sat) <= today && !full(k), 'HOTW / LOTW saati eksik');
+    });
+  }
+  function queue() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('visibilitychange', queue);
+  window.addEventListener('load', queue);
+  queue();
 })();
 </script>
 </body>
