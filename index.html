@@ -26805,6 +26805,7 @@ function psimReset() {
             on = false;
             stops.forEach(f => f()); stops = [];
             mods.forEach(m => m.classList.remove('win-float'));
+            document.querySelectorAll('.win-unlock').forEach(b => b.remove());
             const w = pip; pip = null;
             undo.reverse().forEach(f => f()); undo = [];
             if (w && !w.closed) w.close();
@@ -26820,6 +26821,16 @@ function psimReset() {
                 } catch (e) { if (pip) { off(); return; } /* açılamadı: yüzen pencere */ }
             }
             floatOn();
+        };
+        // kilit uyarısı ana pencerede kalır, küçük pencereden görünmez: kilidi buradan açtır
+        window.winLockAsk = function () {
+            if (!on) return;
+            const m = mods.find(shown); if (!m || m.querySelector('.win-unlock')) return;
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'win-unlock';
+            b.textContent = '🔒 Kilitli. Açmak için dokun';
+            b.style.cssText = 'position:sticky;bottom:8px;z-index:50;flex:none;width:100%;margin-top:8px;padding:14px;border:0;border-radius:14px;font:700 14px sans-serif;cursor:pointer;background:var(--accent);color:var(--on-accent,#fff)';
+            b.addEventListener('click', () => { if (window.__lock.on) window.__lock.toggle(); b.remove(); });
+            content(m).appendChild(b);
         };
         // ikisi de kapanınca küçük pencere modu biter (sekme geçişinde biri kapanıp diğeri açılır)
         const mo = new MutationObserver(() => setTimeout(() => { if (on && !mods.some(shown)) off(); }, 60));
@@ -27762,7 +27773,7 @@ function guideGloss(id) {
     function toast(m) { try { showToast(m); } catch (e) {} }
     var lastDeny = 0;
     function hint() { return document.body.classList.contains('mobile-layout') ? 'Açmak için ortadaki gün düğmesine 1,5 sn bas.' : 'Açmak için ana ekranda Space tuşuna iki kez bas.'; }
-    LOCK.deny = function () { var n = Date.now(); if (n - lastDeny < 1200) return; lastDeny = n; paint(true); toast('🔒 Kilitli — değişiklik yapılamaz. ' + hint()); };
+    LOCK.deny = function () { if (window.winLockAsk) window.winLockAsk(); var n = Date.now(); if (n - lastDeny < 1200) return; lastDeny = n; paint(true); toast('🔒 Kilitli — değişiklik yapılamaz. ' + hint()); };
     LOCK.toggle = function () {
         LOCK.on = !LOCK.on; paint(true);
         toast(LOCK.on ? '🔒 Kilitlendi' : '🔓 Kilit açıldı');
