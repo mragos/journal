@@ -28415,6 +28415,8 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 15, date: '24 Aralık 2026', items: ['Saat seçicide dakikalar 00, 15, 30, 45; bilgisayarda rakam tuşlarıyla da giriliyor.'] },
+        { id: 14, date: '24 Aralık 2026', items: ['Saat girişi yeni iOS tarzı tekerlekli seçiciyle yapılıyor.', 'Matte modda seans ve hesap butonları zeminden ayrışıyor.', 'Yenilikler penceresi boşluğa tıklayınca kapanıyor.'] },
         { id: 13, date: '24 Aralık 2026', items: ['Gün analizi ve işlem ekranı küçük pencerede açılabiliyor.', 'Lot küçük penceresi telefonda da var; köşesinden boyutlanıyor.', 'Mobilde çimdikle yalnız grafik yakınlaşıyor.', 'Kalabalık çizgi grafiklerde noktalar kaldırıldı; orta düğme açık pencereleri kapatıyor.'] },
         { id: 12, date: '23 Aralık 2026', items: ['Son açılanlarda grup adları aynı hizada.', 'Bildirim ekranını yukarı kaydırarak kapatma yalnız telefon ve tablette.'] },
         { id: 11, date: '23 Aralık 2026', items: ['Yenilikler penceresinde uzun listede Tamam düğmesi altta sabit kalıyor.'] },
@@ -28480,6 +28482,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         ok.type = 'button';
         ok.onclick = function () { try { localStorage.setItem(KEY, String(NEWS[0].id)); var g = gitOku().list[0]; if (g) localStorage.setItem(GSEEN, g.sha); } catch (e) {} bg.remove(); };
         card.appendChild(ok); bg.appendChild(card);
+        bg.addEventListener('click', function (e) { if (e.target === bg) ok.onclick(); });   // boşluğa tıklayınca kapanır
         // penceredeki dokunuşlar arkadaki ekrana "dışarı tıklandı" diye ulaşmasın
         ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function (t) { bg.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
         document.body.appendChild(bg);
@@ -28542,6 +28545,92 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         window[fn] = function () { const r = f.apply(this, arguments); window.ovFront(id); return r; };
     });
     sync();
+})();
+</script>
+<style id="ios-time-css">
+/* Matte: seans ve hesap butonları zeminden bir tık ayrışsın */
+html:not([data-skin="glassy"]):not([data-neu]) #entry-modal .session-picker { background: color-mix(in srgb, var(--text-main) 7%, var(--card-bg)) !important; }
+html:not([data-skin="glassy"]):not([data-neu]) #entry-modal .session-btn.active { background: color-mix(in srgb, var(--text-main) 17%, var(--card-bg)) !important; }
+html:not([data-skin="glassy"]):not([data-neu]) #entry-modal .jr-accpick:not(.on) { background: color-mix(in srgb, var(--text-main) 7%, var(--card-bg)) !important; border-color: color-mix(in srgb, var(--text-main) 12%, transparent) !important; }
+/* iOS tarzı saat seçici */
+input.it-in { cursor: pointer; text-align: center; font-variant-numeric: tabular-nums; caret-color: transparent; }
+#it-bg { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: flex-end; justify-content: center; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(0,0,0,.42); }
+#it-card { width: 100%; max-width: 360px; box-sizing: border-box; padding: 8px 14px 14px; border-radius: 28px; background: var(--card-bg, #fff); color: var(--text-main, #111); box-shadow: 0 24px 60px rgba(0,0,0,.35), 0 0 0 .5px rgba(128,128,128,.3); animation: it-up .28s cubic-bezier(.2,.9,.3,1); }
+@media (min-width: 700px) { #it-bg { align-items: center; } }
+@keyframes it-up { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #it-card { animation: none; } }
+#it-card header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; }
+#it-card header b { font-size: 16px; }
+#it-card button { border: 0; background: none; box-shadow: none; font: 500 16px system-ui, sans-serif; color: var(--text-muted, #777); cursor: pointer; padding: 8px 4px; }
+#it-card header button:first-child { justify-self: start; }
+#it-card header button:last-child { justify-self: end; color: var(--accent, #0a84ff); font-weight: 700; }
+#it-wheels { position: relative; display: flex; justify-content: center; gap: 18px; height: 200px; }
+#it-wheels::before { content: ''; position: absolute; left: 0; right: 0; top: 80px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--text-main, #111) 9%, transparent); }
+.it-col { position: relative; width: 84px; height: 200px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; padding: 80px 0; box-sizing: border-box; -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
+.it-col::-webkit-scrollbar { display: none; }
+.it-col div { height: 40px; line-height: 40px; text-align: center; font-size: 23px; font-variant-numeric: tabular-nums; scroll-snap-align: center; cursor: pointer; }
+#it-card footer { display: flex; gap: 8px; margin-top: 10px; }
+#it-card footer button { flex: 1; padding: 11px; border-radius: 14px; background: color-mix(in srgb, var(--text-main, #111) 8%, transparent); color: var(--text-main, #111); }
+</style>
+<script id="ios-time">
+(function () {
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    /* yerel saat kutuları salt okunur metne çevrilir; değer yine "SS:DD" */
+    function cevir() {
+        document.querySelectorAll('input[type="time"].wk-in').forEach(function (i) {
+            var v = i.value; i.type = 'text'; i.value = v; i.readOnly = true; i.inputMode = 'none'; i.placeholder = '--:--'; i.classList.add('it-in');
+        });
+    }
+    new MutationObserver(cevir).observe(document.body, { childList: true, subtree: true }); cevir();
+    function ac(inp) {
+        if (document.getElementById('it-bg')) return;
+        inp.blur();
+        var now = new Date(), m = /^(\d\d):(\d\d)/.exec(inp.value), h = m ? +m[1] : now.getHours(), d = Math.min(3, Math.round((m ? +m[2] : now.getMinutes()) / 15));   // dakika sırası: 00 15 30 45
+        var bg = document.createElement('div'); bg.id = 'it-bg';
+        bg.innerHTML = '<div id="it-card" role="dialog" aria-modal="true" aria-label="Saat seç"><header><button type="button" data-a="x">Vazgeç</button><b>Saat seç</b><button type="button" data-a="ok">Bitti</button></header><div id="it-wheels"></div><footer><button type="button" data-a="now">Şimdi</button><button type="button" data-a="del">Temizle</button></footer></div>';
+        document.body.appendChild(bg);
+        var cols = [24, 4].map(function (n, k) {
+            var c = document.createElement('div'); c.className = 'it-col'; c.tabIndex = 0; c.setAttribute('aria-label', k ? 'Dakika' : 'Saat');
+            for (var x = 0; x < n; x++) { var r = document.createElement('div'); r.textContent = pad(k ? x * 15 : x); c.appendChild(r); }
+            c.onclick = function (e) { if (e.target !== c) c.scrollTo({ top: Array.prototype.indexOf.call(c.children, e.target) * 40, behavior: 'smooth' }); };
+            bg.querySelector('#it-wheels').appendChild(c); return c;
+        });
+        cols[0].scrollTop = h * 40; cols[1].scrollTop = d * 40; cols[0].focus();
+        function yaz(v) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }
+        function kapat() { bg.remove(); document.removeEventListener('keydown', tus, true); }
+        function tamam() { yaz(pad(Math.round(cols[0].scrollTop / 40)) + ':' + pad(Math.round(cols[1].scrollTop / 40) * 15)); kapat(); }
+        var adim = 0, ilk = '';   // klavye: önce saat, sonra dakika (ör. 0930)
+        function dakika(n) { cols[1].scrollTop = Math.min(3, Math.round(n / 15)) * 40; }
+        function rakam(r) {
+            if (adim === 0) {
+                ilk = r; cols[0].scrollTop = +r * 40; adim = +r > 2 ? 2 : 1;
+            } else if (adim === 1) {
+                if (+(ilk + r) <= 23) { cols[0].scrollTop = +(ilk + r) * 40; adim = 2; }
+                else { adim = 2; rakam(r); }
+            } else if (adim === 2) {
+                ilk = r; dakika({ 1: 15, 2: 30, 3: 30, 4: 45, 5: 45 }[r] || 0); adim = 3;
+            } else { dakika(+(ilk + r)); adim = 0; }
+        }
+        function tus(e) {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+            e.stopPropagation();   // arkadaki kısayollar (3, 0, U…) çalışmasın
+            if (e.key === 'Escape') { e.preventDefault(); kapat(); }
+            else if (e.key === 'Enter') { e.preventDefault(); tamam(); }
+            else if (/^[0-9]$/.test(e.key)) { e.preventDefault(); rakam(e.key); }
+            else if (e.key === 'Backspace') { e.preventDefault(); adim = 0; }
+        }
+        document.addEventListener('keydown', tus, true);
+        ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function (t) { bg.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
+        bg.addEventListener('click', function (e) {
+            var a = e.target.getAttribute && e.target.getAttribute('data-a');
+            if (e.target === bg || a === 'x') kapat();
+            else if (a === 'ok') tamam();
+            else if (a === 'del') { yaz(''); kapat(); }
+            else if (a === 'now') { var t = new Date(); cols[0].scrollTo({ top: t.getHours() * 40, behavior: 'smooth' }); cols[1].scrollTo({ top: Math.min(3, Math.round(t.getMinutes() / 15)) * 40, behavior: 'smooth' }); }
+        });
+    }
+    document.addEventListener('click', function (e) { if (e.target.classList && e.target.classList.contains('it-in')) { e.preventDefault(); ac(e.target); } }, true);
+    document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('it-in')) { e.preventDefault(); e.stopPropagation(); ac(e.target); } }, true);
 })();
 </script>
 </body>
