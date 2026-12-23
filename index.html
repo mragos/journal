@@ -19509,6 +19509,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             if (pfs) { podFsOff(pfs); return; }
             const wz = document.querySelector('.wk-zoom');
             if (wz) { wz.remove(); return; }
+            if (document.querySelector('#ntf-box.open')) { window.notifClose(); return; }
             const top = window.ovTop && window.ovTop();   // en son açılan (en üstteki) pencere kapanır
             const closers = top && { 'wk-modal': wkClose, 'entry-modal': closeModal, 'an-panel': panelCloseBack, 'chart-modal': closeChartModal, 'period-charts-modal': closePeriodChartsModal,
                 'pnl-modal': pnlClose, 'hm-modal': hmClose, 'ab-modal': abCloseSnaps, 'quote-modal': closeQuote, 'sp-modal': spClose, 'pod-modal': podClose, 'pod-detail-modal': podCloseDetail,
@@ -23077,6 +23078,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 ['pod-detail-modal', 'pod-modal', 'quote-modal', 'sp-modal', 'jr-fin-modal', 'jr-ent-modal', 'jr-acc-modal', 'ab-modal', 'hm-modal', 'chart-modal', 'period-charts-modal', 'wk-modal', 'pnl-modal', 'shg-day-modal', 'shg-form-modal', 'shg-chain-modal'].forEach(id => { if (flex(id)) n++; });
                 n += document.querySelectorAll('.wk-zoom').length;
                 if (typeof cmpCalIsOpen === 'function' && cmpCalIsOpen()) n++;
+                if (document.querySelector('#ntf-box.open')) n++;
                 n += document.querySelectorAll('.pod-player.pod-fs').length;
                 { const mb = document.getElementById('msback'); if (mb && mb.classList.contains('open')) n++; }   // mobil alt menü
                 if (isEntryModalOpen()) n++;
@@ -27792,7 +27794,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
 #ntf-box.open{display:flex}
 #ntf-card{display:flex;flex-direction:column;gap:12px;width:100%;max-width:420px;height:100%;min-height:0}
 #ntf-title{margin:0 6px;font-size:1.6rem;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
-#ntf-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#ntf-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
 #ntf-list details{display:flex;flex-direction:column;flex:none}
 #ntf-list summary{list-style:none}
 #ntf-list summary::-webkit-details-marker{display:none}
@@ -27807,9 +27809,9 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
 .ntf-sub{font-size:.86rem;color:var(--text-muted)}
 .ntf-li{display:list-item;margin-left:16px;font-size:.9rem;list-style:disc}
 .ntf-none{color:#fff;text-align:center}
-#ntf-ok{align-self:center;flex:none;border:0;border-radius:99px;padding:11px 38px;font:inherit;font-weight:600;background:color-mix(in srgb,var(--card-bg) 88%,transparent);color:var(--text-main)}
+#ntf-ok{align-self:center;flex:none;border:0;border-radius:50%;width:48px;height:48px;padding:0;display:grid;place-items:center;cursor:pointer;font:inherit;font-weight:600;background:color-mix(in srgb,var(--card-bg) 88%,transparent);color:var(--text-main)}
 </style>
-<div id="ntf-box" role="dialog" aria-modal="true" aria-labelledby="ntf-title"><div id="ntf-card"><h3 id="ntf-title"></h3><div id="ntf-list"></div><button type="button" id="ntf-ok">Tamam</button></div></div>
+<div id="ntf-box" role="dialog" aria-modal="true" aria-labelledby="ntf-title"><div id="ntf-card"><h3 id="ntf-title"></h3><div id="ntf-list"></div><button type="button" id="ntf-ok" aria-label="Kapat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 <script id="notif-js">
 (function () {
   var KEY = 'trade_journal_notifs', MONTH = 30 * 864e5, openedAt = Date.now(), log = [];
@@ -27895,6 +27897,31 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
   window.notifOpen = function () { show('Bildirimler', log); };
   document.getElementById('ntf-ok').addEventListener('click', close);
   box.addEventListener('click', function (e) { if (e.target === box) close(); });
+  window.notifClose = close;
+  /* yukarı kaydırınca kapat; liste uzunsa önce liste kayar, sonuna gelince kapatır */
+  (function () {
+    var card = document.getElementById('ntf-card'), x0 = 0, y0 = 0, dy = 0, can = false;
+    function reset() { card.style.transform = card.style.opacity = ''; dy = 0; can = false; }
+    box.addEventListener('touchstart', function (e) {
+      reset(); card.style.transition = '';
+      if (e.touches.length !== 1) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+      can = !list.contains(e.target) || list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+    }, { passive: true });
+    box.addEventListener('touchmove', function (e) {
+      if (!can || e.touches.length !== 1) return;
+      var d = e.touches[0].clientY - y0;
+      if (d >= 0 || Math.abs(e.touches[0].clientX - x0) > Math.abs(d)) { if (!dy) { if (d > 8) can = false; return; } d = 0; }
+      if (e.cancelable) e.preventDefault();
+      dy = d; card.style.transform = 'translateY(' + d + 'px)'; card.style.opacity = String(Math.max(.3, 1 + d / 400));
+    }, { passive: false });
+    box.addEventListener('touchend', function () {
+      card.style.transition = 'transform .18s, opacity .18s';
+      if (dy < -90) close();
+      reset();
+    });
+    box.addEventListener('touchcancel', reset);
+  })();
   function label(c, key, v) {
     var t = v && ((typeof v.t === "string" && v.t) || v.title || v.name || v.n || v.text || v.label || v.note);
     if (t) return String(t).slice(0, 140);
