@@ -9632,6 +9632,9 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             return kind === 'bar' ? `H${i + 1}` : p.label;
         }
 
+        // Glassy gece: grafik yazıları her zaman açık gri
+        function chartText() { return isGlassy() && isGlassDark() ? '#d1d5db' : TC.text; }
+
         function renderPeriodLineChart(lastActiveIndex) {
             const canvas = document.getElementById('periodLineChart');
             if (!canvas) return;
@@ -9688,7 +9691,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 ctx.lineTo(width - padding.right, yPos);
                 ctx.stroke();
 
-                ctx.fillStyle = TC.text;
+                ctx.fillStyle = chartText();
                 ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                 ctx.textAlign = 'right';
                 ctx.fillText(axisD(Math.round(currentGridVal * 100) / 100), padding.left - 8, yPos + 5);
@@ -9727,14 +9730,14 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
                 const tickLbl = periodTickLabel(p, i, 'line');
                 if (tickLbl) {
-                    ctx.fillStyle = TC.text;
+                    ctx.fillStyle = chartText();
                     ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                     ctx.textAlign = 'center';
                     ctx.fillText(tickLbl, getX(i), height - 12);
                 }
             }
 
-            ctx.fillStyle = TC.text;
+            ctx.fillStyle = chartText();
             ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText('Kümülatif Getiri Eğrisi (Son İşleme Kadar)', padding.left, 22);
@@ -9772,7 +9775,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 ctx.stroke();
                 ctx.setLineDash([]);
 
-                ctx.fillStyle = TC.text;
+                ctx.fillStyle = chartText();
                 ctx.beginPath();
                 ctx.arc(ptX, ptY, 7, 0, Math.PI * 2);
                 ctx.fill();
@@ -9791,7 +9794,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 ctx.fill();
                 ctx.stroke();
 
-                ctx.fillStyle = TC.text;
+                ctx.fillStyle = chartText();
                 ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                 ctx.fillText(`${pt.label} (${pt.subLabel})`, ttX + 10, ttY + 20);
                 ctx.fillStyle = pt.r >= 0 ? TC.greenText : TC.redText;
@@ -9860,7 +9863,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 ctx.lineTo(width - padding.right, yPos);
                 ctx.stroke();
 
-            ctx.fillStyle = TC.text;
+            ctx.fillStyle = chartText();
                 ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                 ctx.textAlign = 'right';
                 ctx.fillText(axisD(Math.round(currentGridVal * 100) / 100), padding.left - 8, yPos + 5);
@@ -9902,14 +9905,14 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
                 const barTickLbl = periodTickLabel(p, i, 'bar');
                 if (barTickLbl) {
-                    ctx.fillStyle = TC.text;
+                    ctx.fillStyle = chartText();
                     ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                     ctx.textAlign = 'center';
                     ctx.fillText(barTickLbl, getX(i), height - 12);
                 }
             }
 
-            ctx.fillStyle = TC.text;
+            ctx.fillStyle = chartText();
             ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText(uT('Dönemsel R Dağılımı (Sütun Grafik)'), padding.left, 22);
@@ -9955,14 +9958,14 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 ctx.fill();
                 ctx.stroke();
 
-                ctx.fillStyle = TC.text;
+                ctx.fillStyle = chartText();
                 ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                 ctx.fillText(`${pt.label} (${pt.subLabel})`, ttX + 10, ttY + 20);
                 ctx.fillStyle = pt.r >= 0 ? TC.greenText : TC.redText;
                 ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                 ctx.fillText(`${lblMode('Net R', 'Net')}: ${fmtD(pt.r)}`, ttX + 10, ttY + 42);
                 if (hasWick) {
-                    ctx.fillStyle = TC.text;
+                    ctx.fillStyle = chartText();
                     ctx.fillText(`${lblMode('En yüksek R', 'En yüksek')}: ${fmtD(pt.wickHi)}`, ttX + 10, ttY + 60);
                     ctx.fillText(`${lblMode('En düşük R', 'En düşük')}: ${fmtD(pt.wickLo)}`, ttX + 10, ttY + 78);
                 }
@@ -10015,7 +10018,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
             if (tradesList.length === 0) {
                 ctx.clearRect(0, 0, cw, ch);
-                ctx.fillStyle = TC.text;
+                ctx.fillStyle = chartText();
                 ctx.font = '16px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText('Seçili yıllarda henüz kaydedilmiş işlem verisi bulunmuyor.', cw / 2, ch / 2);
@@ -10147,7 +10150,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 ctx.lineTo(width - padding.right, yPos);
                 ctx.stroke();
 
-                ctx.fillStyle = TC.text;
+                ctx.fillStyle = chartText();
                 ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                 ctx.textAlign = 'right';
                 ctx.fillText(axisD(Math.round(yVal * 100) / 100), padding.left - 8, yPos + 4);
@@ -10197,7 +10200,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             
             ctx.fillStyle = TC.line;
             ctx.fillRect(padding.left, 12, 16, 10);
-            ctx.fillStyle = TC.text;
+            ctx.fillStyle = chartText();
             ctx.fillText('Gerçekleşen Getiri (Kümülatif R)', padding.left + 22, 21);
 
             ctx.strokeStyle = TC.green;
@@ -10209,7 +10212,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             ctx.stroke();
             ctx.setLineDash([]);
             
-            ctx.fillStyle = TC.text;
+            ctx.fillStyle = chartText();
             ctx.fillText('Teorik Beklenti Eğrisi (Expectation)', padding.left + 266, 21);
 
             if (mouseChartPos && mouseChartPos.x >= padding.left && mouseChartPos.x <= width - padding.right) {
@@ -10271,7 +10274,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 ctx.fill();
                 ctx.stroke();
 
-                ctx.fillStyle = TC.text;
+                ctx.fillStyle = chartText();
                 ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
                 ctx.textAlign = 'left';
                 ctx.fillText(`İşlem #${pt.tradeIndex} (${pt.date})`, ttX + 10, ttY + 20);
@@ -10392,7 +10395,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             ctx.beginPath(); ctx.moveTo(pts[0][0], base); pts.forEach(p => ctx.lineTo(p[0], p[1])); ctx.lineTo(pts[pts.length - 1][0], base); ctx.closePath();
             const g = ctx.createLinearGradient(0, top, 0, base); g.addColorStop(0, tcA(col, .34)); g.addColorStop(1, tcA(col, 0));
             ctx.fillStyle = g; ctx.fill(); ctx.clip();
-            if (!document.documentElement.hasAttribute('data-neu')) { ctx.globalAlpha = .5; ctx.fillStyle = tcGridPattern(ctx, col); ctx.fillRect(0, top, ctx.canvas.width, base - top); }
+            if (isGlassy() && !document.documentElement.hasAttribute('data-neu')) { ctx.globalAlpha = .5; ctx.fillStyle = tcGridPattern(ctx, col); ctx.fillRect(0, top, ctx.canvas.width, base - top); }
             ctx.restore();
         }
 
