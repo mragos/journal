@@ -7408,6 +7408,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 <div class="modal-header-actions">
                     <button class="action-btn undo-btn" id="undo-btn" onclick="undoLast()" title="Geri al (Ctrl+Z)" disabled>Geri al</button>
                     <button type="button" class="modal-x mx-hbtn" onclick="toggleMissed()" aria-label="Kaçırılan işlemler" title="Kaçırılan işlemleri göster / gizle (soldaki göz ile aynı)"><svg class="ico-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg><svg class="ico-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                    <button type="button" class="modal-x win-btn" onclick="winToggle()" title="Küçük pencere" aria-label="Küçük pencere"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="12" y="12" width="7" height="6" rx="1"/></svg></button>
                     <button type="button" class="modal-x" onclick="closeModal()" title="Kapat" aria-label="Kapat">✕</button>
                 </div>
             </div>
@@ -18320,7 +18321,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             const mobile = calcIsMobile(), sel = calcEffSel();
             document.getElementById('calc-sel').style.display = (mobile && sel) ? 'none' : '';
             document.getElementById('calc-back').style.display = (mobile && sel) ? 'block' : 'none';
-            const _anp = document.getElementById('an-panel'); if (_anp) _anp.classList.toggle('lot-active', sel === 'lot' && !mobile); if (_anp) _anp.classList.toggle('lot-sel', sel === 'lot');
+            const _anp = document.getElementById('an-panel'); if (_anp) _anp.classList.toggle('lot-active', sel === 'lot'); if (_anp) _anp.classList.toggle('lot-sel', sel === 'lot');
             root.querySelectorAll('#calc-sel .simx-tab').forEach(b => b.classList.toggle('active', b.dataset.calc === sel));
             root.querySelectorAll('.calc-pane').forEach(el => { el.style.display = el.dataset.pane === sel ? '' : 'none'; });
             if (sel === 'cum') drawCalcChart();
@@ -19143,7 +19144,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             if (lotMiniWin && !lotMiniWin.closed) { try { lotMiniWin.focus(); } catch (e) {} return; }
             if (lotMiniFloat) return;
             const v = lotMiniVals();
-            if ('documentPictureInPicture' in window) {
+            if ('documentPictureInPicture' in window && matchMedia('(pointer: fine)').matches) {
                 try {
                     const w = await window.documentPictureInPicture.requestWindow({ width: 330, height: 470 });
                     const d = w.document, cs = getComputedStyle(document.documentElement);
@@ -19159,20 +19160,15 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                     return;
                 } catch (e) { /* pencere açılamadı: yüzen kutuya düş */ }
             }
-            // yedek: günlük sayfasının üstünde yüzen kutu
+            // telefon / desteklemeyen tarayıcı: sayfanın üstünde yüzen, sürüklenen, köşeden boyutlanan küçük pencere
             if (!document.getElementById('lot-mini-css')) { const st = document.createElement('style'); st.id = 'lot-mini-css'; st.textContent = LOT_MINI_CSS; document.head.appendChild(st); }
-            const box = document.createElement('div');
-            box.style.cssText = 'position:fixed;right:24px;bottom:96px;width:310px;z-index:10050;border:1px solid var(--card-border);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden;background:var(--card-bg)';
-            const bar = document.createElement('div');
-            bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 14px;cursor:move;background:var(--surface-2);border-bottom:1px solid var(--card-border);font-size:11px;font-weight:700;color:var(--text-muted);user-select:none';
-            bar.innerHTML = '<span>Tarayıcınız pencere dışı modu desteklemiyor: yalnızca bu sayfanın üstünde</span>';
-            const x = document.createElement('button'); x.type = 'button'; x.className = 'plm-close'; x.textContent = '✕'; x.style.cssText = 'padding:2px 8px;flex:0 0 auto'; x.onclick = lotMiniReturn;
+            const box = document.createElement('div'); box.className = 'fw-box';
+            const bar = document.createElement('div'); bar.className = 'fw-bar';
+            bar.innerHTML = '<span>⠿ EUR/USD Lot</span>';
+            const x = document.createElement('button'); x.type = 'button'; x.className = 'plm-close'; x.textContent = '✕'; x.style.cssText = 'padding:2px 10px;flex:0 0 auto'; x.onclick = lotMiniReturn;
             bar.appendChild(x); box.appendChild(bar); box.appendChild(lotMiniBuild(document, v));
-            let drag = null;
-            bar.addEventListener('pointerdown', e => { if (e.target === x) return; const r = box.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; bar.setPointerCapture(e.pointerId); });
-            bar.addEventListener('pointermove', e => { if (!drag) return; box.style.left = Math.max(0, Math.min(window.innerWidth - 80, e.clientX - drag.dx)) + 'px'; box.style.top = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - drag.dy)) + 'px'; box.style.right = 'auto'; box.style.bottom = 'auto'; });
-            bar.addEventListener('pointerup', () => { drag = null; });
             document.body.appendChild(box); lotMiniFloat = box;
+            floatWin(box, box, box, { key: 'lot', base: 310, h: 500 });
             closeAnalysisPanel();
         }
 
@@ -26701,13 +26697,157 @@ function psimReset() {
     })();
     </script>
 
+    <style id="win-float-css">
+        .fw-box { position: fixed; z-index: 10050; border: 1px solid var(--card-border); border-radius: 16px; box-shadow: 0 24px 70px rgba(0,0,0,.45); overflow: hidden auto; background: var(--card-bg); box-sizing: border-box; }
+        .fw-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 14px; cursor: move; touch-action: none; user-select: none; background: var(--surface-2); border-bottom: 1px solid var(--card-border); font-size: 12px; font-weight: 700; color: var(--text-muted); }
+        .fw-grip { position: fixed; z-index: 10060; width: 34px; height: 34px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent, #fff); font: 700 16px/34px sans-serif; text-align: center; cursor: nwse-resize; touch-action: none; user-select: none; pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+        html body .modal.win-float { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; z-index: 10040 !important; animation: none !important; }
+        html body .modal.win-float .modal-content { position: fixed !important; pointer-events: auto; margin: 0 !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; max-height: none !important; overflow-y: auto !important; animation: none !important; transition: none !important; box-shadow: 0 24px 70px rgba(0,0,0,.45) !important; }
+        html body .modal.win-float .modal-header, html body .modal.win-float .wk-head { cursor: move; touch-action: none; user-select: none; }
+        html body .modal.win-float .wk-daynav, html.win-pip .wk-daynav { display: none !important; }
+        /* bilgisayarda ayrı (her zaman üstte) pencere: içerik pencereyi doldurur */
+        html.win-pip, html.win-pip body { margin: 0 !important; padding: 0 !important; height: 100%; overflow: hidden !important; }
+        html.win-pip .modal { position: fixed !important; inset: 0 !important; padding: 0 !important; background: var(--card-bg) !important; animation: none !important; }
+        html.win-pip body #entry-modal.modal .modal-content, html.win-pip body #wk-modal.modal .modal-content { width: 100vw !important; max-width: 100vw !important; height: 100vh !important; max-height: 100vh !important; margin: 0 !important; border-radius: 0 !important; border: 0 !important; overflow-y: auto !important; animation: none !important; transform: none !important; }
+    </style>
+    <script>
+    /* Ortak yüzen pencere: kutu sürüklenir, sağ alt köşeden boyutlanır; içerik genişlikle birlikte ölçeklenir */
+    const FW_GEO = {};
+    function floatWin(el, host, dragRoot, o) {
+        const g = FW_GEO[o.key] || (FW_GEO[o.key] = (() => {
+            const w = Math.min(280, window.innerWidth - 24), h = Math.min(Math.round(o.h * w / o.base), window.innerHeight - 180);
+            return { w, h, x: window.innerWidth - w - 12, y: Math.max(8, window.innerHeight - h - 110) };
+        })());
+        const grip = document.createElement('div'); grip.className = 'fw-grip'; grip.textContent = '⤡'; grip.title = 'Boyutlandır';
+        (host === el ? document.body : host).appendChild(grip);
+        function apply() {
+            g.w = Math.max(180, Math.min(g.w, window.innerWidth - 8, 520));
+            g.h = Math.max(160, Math.min(g.h, window.innerHeight - 8));
+            g.x = Math.max(0, Math.min(g.x, window.innerWidth - g.w));
+            g.y = Math.max(0, Math.min(g.y, window.innerHeight - g.h));
+            const k = g.w / o.base;
+            const set = (p, v) => el.style.setProperty(p, v, 'important');
+            set('left', g.x + 'px'); set('top', g.y + 'px'); set('width', o.base + 'px'); set('height', (g.h / k) + 'px');
+            set('transform-origin', '0 0'); set('transform', 'scale(' + k + ')');
+            grip.style.left = Math.min(window.innerWidth - 34, g.x + g.w - 22) + 'px';
+            grip.style.top = Math.min(window.innerHeight - 34, g.y + g.h - 22) + 'px';
+        }
+        let d = null;
+        const down = e => {
+            const size = e.currentTarget === grip;
+            if (!size && (!e.target.closest('.fw-bar, .modal-header, .wk-head') || e.target.closest('button, input, select, a'))) return;
+            d = { size, x: e.clientX, y: e.clientY, g: Object.assign({}, g) };
+            e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
+        };
+        const move = e => {
+            if (!d) return;
+            const dx = e.clientX - d.x, dy = e.clientY - d.y;
+            if (d.size) { g.w = Math.min(d.g.w + dx, window.innerWidth - g.x); g.h = Math.min(d.g.h + dy, window.innerHeight - g.y); }
+            else { g.x = d.g.x + dx; g.y = d.g.y + dy; }
+            apply();
+        };
+        const up = () => { d = null; };
+        [dragRoot, grip].forEach(t => { t.addEventListener('pointerdown', down); t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up); });
+        window.addEventListener('resize', apply);
+        apply();
+        const stop = () => {
+            window.removeEventListener('resize', apply);
+            [dragRoot, grip].forEach(t => { t.removeEventListener('pointerdown', down); t.removeEventListener('pointermove', move); t.removeEventListener('pointerup', up); t.removeEventListener('pointercancel', up); });
+            grip.remove();
+            ['left', 'top', 'width', 'height', 'transform-origin', 'transform'].forEach(p => el.style.removeProperty(p));
+        };
+        if (host === el && window.MutationObserver) new MutationObserver((l, ob) => { if (!el.isConnected) { ob.disconnect(); stop(); } }).observe(document.body, { childList: true });
+        return stop;
+    }
+
+    /* Gün analizi + işlem ekranı küçük pencerede. Bilgisayarda (Chrome/Edge) her pencerenin üstünde; telefonda sayfanın üstünde yüzer. */
+    (function () {
+        const IDS = ['entry-modal', 'wk-modal'];
+        const mods = IDS.map(id => document.getElementById(id));
+        let on = false, pip = null, stops = [], undo = [];
+        const shown = m => m.style.display === 'flex';
+        const content = m => m.querySelector('.modal-content');
+
+        function floatOn() {
+            mods.forEach(m => { m.classList.add('win-float'); const c = content(m); stops.push(floatWin(c, m, c, { key: 'win', base: 360, h: 620 })); });
+        }
+        function pipOn(w) {
+            const d = w.document, root = document.documentElement;
+            [...root.attributes].forEach(a => d.documentElement.setAttribute(a.name, a.value));
+            d.documentElement.classList.remove('scroll-locked', 'sb-gutter');
+            d.documentElement.classList.add('win-pip');
+            d.title = 'Günlük';
+            document.querySelectorAll('style, link[rel="stylesheet"]').forEach(n => d.head.appendChild(d.importNode(n, true)));
+            d.body.className = document.body.className;
+            // satır içi onclick="..." çağrıları için uygulama fonksiyonlarını yeni pencereye tanıt
+            Object.getOwnPropertyNames(window).forEach(k => { try { if (!(k in w) && typeof window[k] === 'function') w[k] = window[k]; } catch (e) {} });
+            // uygulama kodu öğeleri ana sayfada arar: bulamazsa küçük pencerede de arasın
+            const byId = document.getElementById, qs = document.querySelector, qsa = document.querySelectorAll;
+            document.getElementById = id => byId.call(document, id) || d.getElementById(id);
+            document.querySelector = q => qs.call(document, q) || d.querySelector(q);
+            document.querySelectorAll = q => { const a = qsa.call(document, q), b = d.querySelectorAll(q); return b.length ? [...a, ...b] : a; };
+            undo.push(() => { document.getElementById = byId; document.querySelector = qs; document.querySelectorAll = qsa; });
+            mods.forEach(m => { const mark = document.createComment(m.id); m.before(mark); d.body.appendChild(m); undo.push(() => mark.replaceWith(m)); });
+            // klavye kısayolları ve görsel yapıştırma ana sayfaya iletilir
+            d.addEventListener('keydown', e => {
+                if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.key !== 'Escape') return;
+                const k = new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, bubbles: true, cancelable: true });
+                if (!document.dispatchEvent(k)) e.preventDefault();
+            });
+            d.addEventListener('paste', e => {
+                const k = new ClipboardEvent('paste', { clipboardData: e.clipboardData, bubbles: true, cancelable: true });
+                if (!document.dispatchEvent(k)) e.preventDefault();
+            });
+            w.addEventListener('pagehide', () => { if (pip === w) off(); });
+        }
+        function off() {
+            if (!on) return;
+            on = false;
+            stops.forEach(f => f()); stops = [];
+            mods.forEach(m => m.classList.remove('win-float'));
+            const w = pip; pip = null;
+            undo.reverse().forEach(f => f()); undo = [];
+            if (w && !w.closed) w.close();
+        }
+        window.winToggle = async function () {
+            if (on) { off(); return; }
+            on = true;
+            if ('documentPictureInPicture' in window && matchMedia('(pointer: fine)').matches) {
+                try {
+                    if (lotMiniWin && !lotMiniWin.closed) { lotMiniWin.removeEventListener('pagehide', lotMiniReturn); lotMiniWin.close(); lotMiniWin = null; }
+                    const w = await window.documentPictureInPicture.requestWindow({ width: 400, height: 640 });
+                    pip = w; pipOn(w); return;
+                } catch (e) { if (pip) { off(); return; } /* açılamadı: yüzen pencere */ }
+            }
+            floatOn();
+        };
+        // ikisi de kapanınca küçük pencere modu biter (sekme geçişinde biri kapanıp diğeri açılır)
+        const mo = new MutationObserver(() => setTimeout(() => { if (on && !mods.some(shown)) off(); }, 60));
+        mods.forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['style'] }));
+        // gün analizi başlığı her çizimde yenilenir: küçük pencere ikonunu ✕ yanına yeniden ekle
+        const body = mods[1].querySelector('#wk-body');
+        const addBtn = () => {
+            const head = body.querySelector('.wk-head');
+            if (!head || head.querySelector('.win-btn')) return;
+            const x = head.querySelector('[aria-label="Kapat"]');
+            if (!x) return;
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'wk-ib win-btn';
+            b.title = 'Küçük pencere'; b.setAttribute('aria-label', 'Küçük pencere'); b.setAttribute('onclick', 'winToggle()');
+            b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><rect x="12" y="12" width="7" height="6" rx="1"/></svg>';
+            x.before(b);
+        };
+        new MutationObserver(addBtn).observe(body, { childList: true, subtree: true });
+        addBtn();
+    })();
+    </script>
+
 <script id="perf-scroll-lock">
 (function () {
     var SEL = '.modal, .an-panel.open, .cc-ov.on, .ps-modal, .wk-zoom';
     var root = document.documentElement, queued = false;
     function visible(el) {
         var cs = getComputedStyle(el);
-        return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0;
+        return !el.classList.contains('win-float') && cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0;
     }
     function update() {
         queued = false;
@@ -28264,6 +28404,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 13, date: '24 Aralık 2026', items: ['Gün analizi ve işlem ekranı küçük pencerede açılabiliyor.', 'Lot küçük penceresi telefonda da var; köşesinden boyutlanıyor.', 'Mobilde çimdikle yalnız grafik yakınlaşıyor.', 'Kalabalık çizgi grafiklerde noktalar kaldırıldı; orta düğme açık pencereleri kapatıyor.'] },
         { id: 12, date: '23 Aralık 2026', items: ['Son açılanlarda grup adları aynı hizada.', 'Bildirim ekranını yukarı kaydırarak kapatma yalnız telefon ve tablette.'] },
         { id: 11, date: '23 Aralık 2026', items: ['Yenilikler penceresinde uzun listede Tamam düğmesi altta sabit kalıyor.'] },
         { id: 10, date: '23 Aralık 2026', items: ['Matte karanlık modda kazanç ve kayıplar daha yumuşak yeşil ve turuncu tonlarda.'] },
