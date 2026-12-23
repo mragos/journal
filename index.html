@@ -9721,7 +9721,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
             for (let i = 0; i < count; i++) {
                 const p = slicedData[i];
-                if (periodType !== 'day' || p.trades > 0) {
+                if (periodType === 'month' || count === 1) {   // haftalık/günlük eğride nokta yok, yalnız çizgi
                     ctx.fillStyle = p.r > 0 ? TC.green : (p.r < 0 ? TC.red : TC.gray);
                     ctx.beginPath();
                     ctx.arc(getX(i), getY(p.cumR), periodType === 'week' ? 4 : (periodType === 'day' ? 2.5 : 6), 0, Math.PI * 2);
@@ -10187,13 +10187,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             }
             ctx.stroke();
 
-            for (let i = 0; i < totalPoints; i++) {
-                const p = chartDataPoints[i];
-                ctx.fillStyle = p.r > 0 ? TC.green : (p.r < 0 ? TC.red : TC.gray);
-                ctx.beginPath();
-                ctx.arc(getX(i), getY(p.cumulativeReal), 4, 0, Math.PI * 2);
-                ctx.fill();
-            }
+            if (totalPoints === 1) { ctx.fillStyle = TC.line; ctx.beginPath(); ctx.arc(getX(0), getY(chartDataPoints[0].cumulativeReal), 4, 0, Math.PI * 2); ctx.fill(); }
 
             ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", \"Segoe UI\", sans-serif';
             ctx.textAlign = 'left';
@@ -11828,7 +11822,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
         // Yüksek DPI (telefon) ekranlarda canvas'ı net çiz: arka planı DPR ile büyüt, çizimi mantıksal px'te tut
         function fitCanvas(canvas, ctx, w, h) {
-            const dpr = window.devicePixelRatio || 1;
+            const base = window.devicePixelRatio || 1, dpr = Math.max(base, Math.min(base * (canvas.__zoom || 1), 6));
             const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
             // boyut değişmediyse tuvali sıfırlama (her fare hareketinde yeniden yerleşim titreme yapıyordu)
             if (canvas.width !== pw) canvas.width = pw;
@@ -13070,7 +13064,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 pts.forEach((p, i) => {
                     if (p.cum > pk) {
                         pk = p.cum;
-                        if (i > 0 && p.cum > 0 && pts.length < 260) {
+                        if (pts.length === 1) {
                             ctx.beginPath(); ctx.arc(gx(p.day), gy(p.cum), 2.6, 0, Math.PI * 2); ctx.fill();
                         }
                     }
@@ -23107,6 +23101,108 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             document.addEventListener('gesturestart', stop, { passive: false });
             document.addEventListener('gesturechange', stop, { passive: false });
             document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1 && inModal(e.target)) e.preventDefault(); }, { passive: false });
+        })();
+
+        /* ---------- Mobil: çimdik yalnız grafiği büyütür (sayfa büyümez). Büyütülmüşken tek parmak kaydırır, çift dokunuş sıfırlar ---------- */
+        (function () {
+            const SEL = '#periodLineChart, #periodBarChart, #expChart, #seqChart, #calcCanvas, svg.cc-svg';
+            const MODALS = '#period-charts-modal, #chart-modal';
+            const MAX = 5;
+            const css = document.createElement('style');
+            css.textContent = '#period-charts-modal, #period-charts-modal *, #chart-modal, #chart-modal *, ' + SEL + ' { touch-action: pan-x pan-y; }';
+            document.head.appendChild(css);
+            const hit = t => t && t.closest ? t.closest(SEL) : null;
+            const zoomed = new Set();
+            let g = null, lastTap = 0, multi = false;
+            const state = el => el.__zs || (el.__zs = { s: 1, x: 0, y: 0 });
+            const io = window.IntersectionObserver ? new IntersectionObserver(list => list.forEach(e => { if (!e.isIntersecting) reset(e.target); })) : null;
+
+            function apply(el) {
+                const z = state(el), r = el.getBoundingClientRect();
+                const w = r.width / (el.__ap || 1), h = r.height / (el.__ap || 1);
+                z.x = Math.min(0, Math.max(w * (1 - z.s), z.x));
+                z.y = Math.min(0, Math.max(h * (1 - z.s), z.y));
+                el.__ap = z.s;
+                el.style.transformOrigin = '0 0';
+                el.style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+                el.style.touchAction = 'none';
+                if (el.parentElement) el.parentElement.style.overflow = 'hidden';
+                zoomed.add(el); if (io) io.observe(el);
+            }
+            function sharpen(el) {   // tuval grafiklerini büyütülmüş ölçekte yeniden çiz
+                if (el.tagName !== 'CANVAS') return;
+                el.__zoom = state(el).s;
+                if (el.onmouseleave) el.onmouseleave();
+            }
+            function reset(el) {
+                if (!zoomed.has(el)) return;
+                zoomed.delete(el); if (io) io.unobserve(el);
+                el.__zs = null; el.__ap = 1;
+                el.style.transform = el.style.transformOrigin = el.style.touchAction = '';
+                if (el.parentElement) el.parentElement.style.overflow = '';
+                if (el.__zoom) { el.__zoom = 1; if (el.offsetParent && el.onmouseleave) el.onmouseleave(); }
+            }
+            const two = t => ({ d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1, x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+            function begin(el, t) {
+                const z = state(el), r = el.getBoundingClientRect(), left = r.left - z.x, top = r.top - z.y;
+                if (t.length > 1) {
+                    const m = two(t);
+                    g = { el, n: 2, left, top, d: m.d, s: z.s, lx: (m.x - r.left) / z.s, ly: (m.y - r.top) / z.s };
+                } else g = { el, n: 1, px: t[0].clientX, py: t[0].clientY, x: z.x, y: z.y, moved: false };
+            }
+            const opt = { capture: true, passive: false };
+            document.addEventListener('touchstart', e => {
+                const el = hit(e.target);
+                if (!el) { g = null; return; }
+                if (e.touches.length === 1) multi = false; else multi = true;
+                begin(el, e.touches);
+                if (multi || state(el).s > 1) e.stopPropagation();
+            }, opt);
+            document.addEventListener('touchmove', e => {
+                const inChart = g && hit(e.target) === g.el;
+                if (!inChart) { if (e.touches.length > 1 && e.target.closest && e.target.closest(MODALS)) e.preventDefault(); return; }
+                const z = state(g.el);
+                if (e.touches.length > 1) {
+                    e.preventDefault(); e.stopPropagation();
+                    if (g.n !== 2) begin(g.el, e.touches);
+                    const m = two(e.touches);
+                    z.s = Math.min(MAX, Math.max(1, g.s * m.d / g.d));
+                    z.x = m.x - g.left - g.lx * z.s; z.y = m.y - g.top - g.ly * z.s;
+                    apply(g.el);
+                } else if (z.s > 1) {
+                    e.preventDefault(); e.stopPropagation();
+                    if (g.n !== 1) begin(g.el, e.touches);
+                    const dx = e.touches[0].clientX - g.px, dy = e.touches[0].clientY - g.py;
+                    if (Math.hypot(dx, dy) > 6) g.moved = true;
+                    z.x = g.x + dx; z.y = g.y + dy;
+                    apply(g.el);
+                } else if (multi) e.stopPropagation();
+            }, opt);
+            const end = e => {
+                if (!g) return;
+                const el = g.el, z = state(el);
+                if (e.touches.length) { begin(el, e.touches); return; }
+                if (multi) { if (z.s <= 1.05) reset(el); else sharpen(el); lastTap = 0; }
+                else if (z.s > 1 && !g.moved) {
+                    const now = Date.now();
+                    if (now - lastTap < 320) { reset(el); e.preventDefault(); lastTap = 0; } else lastTap = now;
+                }
+                g = null;
+            };
+            document.addEventListener('touchend', end, opt);
+            document.addEventListener('touchcancel', end, opt);
+            // büyütülmüşken dokunma sonrası gelen fare konumunu ölçeğe göre düzelt (bilgi kutusu doğru noktayı göstersin)
+            document.addEventListener('mousemove', e => {
+                const el = hit(e.target);
+                if (!el || !zoomed.has(el)) return;
+                const r = el.getBoundingClientRect(), s = state(el).s;
+                const cx = r.left + (e.clientX - r.left) / s, cy = r.top + (e.clientY - r.top) / s;
+                Object.defineProperty(e, 'clientX', { value: cx }); Object.defineProperty(e, 'clientY', { value: cy });
+            }, true);
+            const stop = e => { if (e.target.closest && (hit(e.target) || e.target.closest(MODALS))) e.preventDefault(); };
+            document.addEventListener('gesturestart', stop, { passive: false });
+            document.addEventListener('gesturechange', stop, { passive: false });
+            window.addEventListener('orientationchange', () => [...zoomed].forEach(reset));
         })();
 
         /* ---------- Sıralama değişince: hemen kalıcı kaydet + doğrula + eşitleme damgası + otomatik yedek ---------- */
