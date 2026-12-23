@@ -3336,27 +3336,12 @@
             .menu-group-body, .mg-chev, .menu-group-head { transition: none; }
         }
 
-        /* ---------- Hafta / Ay görünümü: performans özeti altta sabit ---------- */
-        /* overflow:auto/hidden olan kap, sticky'nin ekrana yapışmasını engeller */
-        .calendar-container:has(> .period-summary-panel) { overflow: visible; }
-        .calendar-container > .period-summary-panel {
-            position: sticky; bottom: 0; z-index: 20; margin-top: 14px;
-            --psp-shadow: rgba(0, 0, 0, 0.45);
-            box-shadow: 0 -10px 28px -6px var(--psp-shadow), 0 -1px 0 var(--card-border);
-            will-change: transform;                 /* kendi katmanında: kaydırmada titreme olmasın */
-            transition: background-color .25s ease, border-color .25s ease;
-        }
-        /* giriş animasyonu yalnızca solma: transform animasyonu sticky ile çakışıp ilk kaydırmada oynatıyordu */
+        /* ---------- Hafta / Ay görünümü: performans özeti en üstte ---------- */
+        .calendar-container > .period-summary-panel { position: static; margin: 0 0 14px; --psp-shadow: transparent; }
         @keyframes pspFade { from { opacity: 0; } to { opacity: 1; } }
         #main-view-container.cal-enter > .period-summary-panel,
         #main-view-container.cal-enter-next > .period-summary-panel,
         #main-view-container.cal-enter-prev > .period-summary-panel { animation: pspFade .5s ease-out backwards; }
-        /* geniş düzen: içerik az olsa da özet, orta panelin en altında dursun */
-        body.wide-layout .calendar-container > .period-summary-panel { margin-top: auto; }
-        /* sabit durum ile dinlenme konumu aynı olsun: kabın alt boşluğu kalkar, kart alt kenara oturur (kaydırma sonunda zıplama yok) */
-        .calendar-container:has(> .period-summary-panel) { padding-bottom: 0; }
-        .calendar-container > .period-summary-panel { margin-bottom: -1px; }
-        body.wide-layout .calendar-container:has(> .period-summary-panel) > .list-view-grid { margin-bottom: 14px; }
         /* mobil: body kaydırma kabı olmasın (sticky viewport'a bağlansın); yatay taşma yine kırpılır */
         body.mobile-layout { overflow-x: clip; overflow-y: visible; }
         :root[data-theme="light"] .calendar-container > .period-summary-panel { --psp-shadow: rgba(20, 27, 52, 0.16); }
@@ -4344,7 +4329,7 @@
 
         /* Hafta takvimi (geniş düzen): sayfa değil yalnızca hafta kartları kayar; özet paneli altta sabit kalır */
         :root body.wide-layout .main-col .calendar-container:has(> #week-view-grid) { flex: 1 1 0; min-height: 320px; overflow: hidden !important; padding-bottom: 0; }
-        body.wide-layout .calendar-container > #week-view-grid { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; align-content: start; margin-bottom: 14px; overscroll-behavior: contain; scrollbar-width: none; }
+        body.wide-layout .calendar-container > #week-view-grid { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; align-content: start; margin-bottom: 0; overscroll-behavior: contain; scrollbar-width: none; }
         body.wide-layout .calendar-container > #week-view-grid::-webkit-scrollbar { display: none; width: 0; height: 0; }
         body.wide-layout .calendar-container:has(> #week-view-grid) > .period-summary-panel { position: static; flex: none; margin-top: 0; }
 
@@ -8501,7 +8486,6 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const worstWeekText = worstWeekR === Infinity ? fmtR(0) : fmtR(worstWeekR);
 
             container.innerHTML = `
-                <div class="list-view-grid" id="week-view-grid">${weekCardsHtml}</div>
                 <div class="period-summary-panel${pspMin ? ' psp-min' : ''}">
                     <div class="period-summary-title">
                         <span>${currentYear} Yılı Haftalık Performans Özeti</span>
@@ -8543,6 +8527,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                         </div>
                     </div>
                 </div>
+                <div class="list-view-grid" id="week-view-grid">${weekCardsHtml}</div>
             `;
         }
 
@@ -8628,7 +8613,6 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const worstMonthText = worstMonthR === Infinity ? fmtR(0) : fmtR(worstMonthR);
 
             container.innerHTML = `
-                <div class="list-view-grid" id="month-view-grid">${monthCardsHtml}</div>
                 <div class="period-summary-panel${pspMin ? ' psp-min' : ''}">
                     <div class="period-summary-title">
                         <span>${currentYear} Yılı Aylık Performans Özeti</span>
@@ -8671,6 +8655,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                         </div>
                     </div>
                 </div>
+                <div class="list-view-grid" id="month-view-grid">${monthCardsHtml}</div>
             `;
         }
 
@@ -9289,7 +9274,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             };
             const pf = S.pf === Infinity ? '∞' : (S.pf === null ? '—' : S.pf.toFixed(2));
             s += tile(0, 'Win rate', S.wr === null ? '—' : '%' + S.wr.toFixed(1), P.text);
-            s += tile(1, uT('Ort. R / işlem'), S.exp === null ? '—' : fv(S.exp), S.exp === null ? P.n : sgn(S.exp));
+            s += tile(1, 'Expectation', S.exp === null ? '—' : fv(S.exp), S.exp === null ? P.n : sgn(S.exp));
             s += tile(2, 'Profit factor', pf, S.pf === null ? P.n : (S.pf >= 1 ? P.g : P.r));
             s += tile(3, 'Ort. Win', S.w ? fv(S.avgW) : '—', S.w ? P.g : P.n);
             s += tile(4, 'Ort. Loss', S.l ? fv(-S.avgL) : '—', S.l ? P.r : P.n);
@@ -26000,6 +25985,83 @@ function psimReset() {
         function groupName(g) { var e = Q('.menu-group[data-group="' + g + '"] .mg-name'); return e ? e.textContent.trim() : ''; }
         function groupOfBtn(b) { var g = b && b.closest('.menu-group'); return g ? g.dataset.group : ''; }
 
+        /* ---- Diğer: uygulama genelinde son açılan sayfalar (cihazda saklanır) ---- */
+        var AKEY = 'trade_journal_recent_all_v1';
+        function allLoad() { try { var a = JSON.parse(localStorage.getItem(AKEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function allPush(id, arg) {
+            var ua = navigator.userActivation;
+            if (ua && !ua.isActive) return;   // yalnız kullanıcının açtıkları (otomatik geri yüklemeler sayılmaz)
+            var a = allLoad().filter(function (r) { return r.id !== id; });
+            a.unshift({ id: id, a: arg || '' });
+            try { localStorage.setItem(AKEY, JSON.stringify(a.slice(0, 8))); } catch (e) {}
+        }
+        function anyBtn(key, tool) {
+            var all = document.querySelectorAll('#menu-nav .menu-item[data-key]');
+            for (var i = 0; i < all.length; i++) if (all[i].dataset.key === key && (all[i].dataset.tool || '') === (tool || '')) return all[i];
+            return null;
+        }
+        function menuRec(key, tool) { if (anyBtn(key, tool)) allPush('m|' + key + '|' + (tool || '')); }
+        function hook(name, after) {
+            var f = window[name]; if (typeof f !== 'function') return;
+            window[name] = function () { var r = f.apply(this, arguments); try { after.apply(null, arguments); } catch (e) {} return r; };
+        }
+        hook('menuOpen', function (key) { menuRec(key); });
+        hook('openAnalysis', function (key) { menuRec(key); });
+        hook('menuOpenTool', function (key, tool) { menuRec(key, tool); });
+        hook('menuOpenCalc', function (tool) { menuRec('calc', tool); });
+        hook('psimOpen', function () { menuRec('psim'); });
+        hook('podOpen', function () { menuRec('podcast'); });
+        hook('openQuote', function () { menuRec('quote'); });
+        hook('notifOpen', function () { menuRec('notif'); });
+        /* gün / hafta / işlem pencereleri tek satır: en son bakılan tarih tutulur */
+        hook('wkOpen', function (k) { allPush(String(k).indexOf('g:') === 0 ? 'day' : 'week', String(k)); });
+        hook('openModal', function (d) { allPush('entry', String(d)); });
+        [['toggleSettingsPanel', 'settings-panel', 'set'], ['toggleThemePanel', 'theme-panel', 'theme']].forEach(function (x) {
+            hook(x[0], function () { var p = document.getElementById(x[1]); if (p && p.classList.contains('open')) allPush(x[2]); });
+        });
+        function shortDate(s) {
+            var m = /(\d{4})-(\d{2})-(\d{2})/.exec(s); if (!m) return '';
+            return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+        }
+        function allRow(r) {
+            var id = String(r.id || ''), c;
+            if (id.indexOf('m|') === 0) {
+                var q = id.split('|'), src = anyBtn(q[1], q[2]); if (!src) return null;
+                c = src.cloneNode(true); c.classList.remove('active');
+                var grp = groupName(groupOfBtn(src));
+                if (grp) { var mt = document.createElement('span'); mt.className = 'mss-meta'; mt.textContent = grp; c.appendChild(mt); }
+                return c;
+            }
+            var def = {
+                day:   ['Gün Kartı',       function () { wkOpen(r.a); }],
+                week:  ['Haftalık Analiz', function () { wkOpen(r.a); }],
+                entry: ['İşlem Penceresi', function () { openModal(r.a); }],
+                set:   ['Tüm ayarlar',     function (e) { openPanel('settings', e); }],
+                theme: ['Renk teması',     function (e) { openPanel('theme', e); }]
+            }[id];
+            if (!def) return null;
+            c = document.createElement('button'); c.type = 'button'; c.className = 'menu-item'; c.textContent = def[0];
+            var d = shortDate(r.a || '');
+            if (d) { var m2 = document.createElement('span'); m2.className = 'mss-meta'; m2.textContent = d; c.appendChild(m2); }
+            c.addEventListener('click', function (e) {
+                e.stopPropagation();   // panel dışı tıklama sayılıp hemen kapanmasın
+                closeSheet(); def[1](e);
+            });
+            return c;
+        }
+        function recBox(rows) {
+            var rh = document.createElement('div'); rh.className = 'mss-sec'; rh.textContent = 'Son açılanlar'; body.appendChild(rh);
+            var rl = document.createElement('div'); rl.className = 'mss-ios mss-recent';
+            rows.forEach(function (c) { rl.appendChild(c); });
+            body.appendChild(rl);
+            /* alanı tam 3 satıra göre ölç (yazı boyutu/tema değişse de 3 satır sığar) */
+            requestAnimationFrame(function () {
+                var it = rl.children; if (it.length <= 3) { rl.style.maxHeight = 'none'; return; }
+                var h = 0; for (var i = 0; i < 3; i++) h += it[i].getBoundingClientRect().height;
+                if (h > 0) rl.style.maxHeight = Math.ceil(h) + 'px';
+            });
+        }
+
         function build(k, grp) {
             body.innerHTML = '';
             var t = TABS.filter(function (x) { return x.k === k; })[0];
@@ -26018,6 +26080,11 @@ function psimReset() {
                 g.appendChild(tile(bSvg('settings-btn'), 'Tüm ayarlar', function (e) { openPanel('settings', e); }, true));
                 body.appendChild(g);
             } else if (k === 'other') {
+                var last = allLoad().map(allRow).filter(Boolean).slice(0, 6);
+                if (last.length) {
+                    recBox(last);
+                    var mh = document.createElement('div'); mh.className = 'mss-sec'; mh.textContent = 'Menü'; body.appendChild(mh);
+                }
                 appendClones(Array.prototype.slice.call(document.querySelectorAll('#menu-nav > .menu-item')));
             } else {
                 if (k === 'analiz') {
@@ -26068,7 +26135,7 @@ function psimReset() {
                 }
             }
             body.scrollTop = 0;
-            sheet.classList.toggle('mss-tall', k === 'analiz');
+            sheet.classList.toggle('mss-tall', k === 'analiz' || k === 'other');
             if (typeof isAnalysisOpen === 'function' && isAnalysisOpen() && typeof updateMenuActive === 'function') updateMenuActive();
         }
 
@@ -27856,7 +27923,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
       return '<details><summary class="ntf-n">' + top(c, g[0].t) + head + '<span class="ntf-sub">' + g.length + ' bildirim · açmak için dokun</span></span></summary>' +
         g.map(function (n) { return '<button type="button" class="ntf-go ntf-n ntf-child" data-i="' + log.indexOf(n) + '"><span class="ntf-main">' + body(n) + '</span></button>'; }).join('') + '</details>';
     }).join('') || '<p class="ntf-none">Son 30 günde yeni bildirim yok.</p>';
-    if (title === 'Bildirimler') list.insertAdjacentHTML('afterbegin', '<button type="button" class="ntf-n" onclick="newsOpen()"><span class="ntf-main"><b>Yenilikler</b><span class="ntf-sub">Son 3 güncelleme</span></span></button>');
+    if (title === 'Bildirimler') list.insertAdjacentHTML('afterbegin', '<button type="button" class="ntf-n" onclick="newsOpen()"><span class="ntf-main"><b>Yenilikler</b><span class="ntf-sub">Son 30 gün</span></span></button>');
     box.classList.add('open');
   }
   /* bildirime dokununca ilgili içeriği aç */
@@ -28085,17 +28152,52 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
 }
 </style>
 <script id="yenilikler">
-/* Yenilikler: en yeni güncelleme en üste eklenir; yalnızca son 3 güncelleme tutulur (4. gelince en eskisi silinir).
-   Bir güncellemede kaç değişiklik olursa olsun tek kayıttır. Yeni kayıtta id bir artırılır. */
+/* Yenilikler: DOSYAYI DEĞİŞTİREN HERKES, aynı değişiklikte NEWS listesinin en üstüne bir kayıt ekler (id bir artar, tarih "23 Aralık 2026" biçiminde).
+   Eski kayıtları silmeye gerek yok: pencere son 30 günü ve en fazla 10 değişikliği kendiliğinden gösterir.
+   GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 9, date: '23 Aralık 2026', items: ['GitHub’a yüklerken yazılan açıklamalar Yenilikler’e kendiliğinden ekleniyor.'] },
+        { id: 8, date: '23 Aralık 2026', items: ['Yenilikler artık son 30 günü ve en fazla 10 değişikliği gösteriyor.'] },
+        { id: 7, date: '23 Aralık 2026', items: ['Haftalık ve aylık görünümde Performans Özeti en üste alındı.', 'PnL kartında “Ort. R / işlem” yerine “Expectation” yazıyor.', 'Mobilde Diğer menüsüne “Son açılanlar” eklendi.', 'Sayfa yenilenince seçili tema ve renk paleti korunuyor.', 'Bildirim ekranı X ile veya yukarı kaydırarak kapanıyor; geri tuşu da kapatıyor.', 'En son açılan pencere artık her zaman üstte; geri tuşu önce onu kapatıyor.', 'Dik telefonda tam ekran görsel adının kesilmesi düzeltildi.'] },
         { id: 6, date: '23 Aralık 2026', items: ['Tam ekran görsellerde önceki / sonraki güne geçiş eklendi (‹ gün ›).', 'Görselin adı ve sırası üst çubuğun soluna alındı.'] },
         { id: 5, date: '23 Aralık 2026', items: ['Yenilikler penceresinde Tamam deyince arkadaki ekran artık kapanmıyor.'] },
         { id: 4, date: '23 Aralık 2026', items: ['Bildirimler artık bilgisayarda da sol menüde.', 'Sol panelin başlığı AgosFX oldu.'] },
         { id: 3, date: '23 Aralık 2026', items: ['Neumorphic temada kazançlar artık yeşil görünüyor.'] },
         { id: 2, date: '23 Aralık 2026', items: ['PnL kartı açıkken alt çubuğa basınca kart kapanıyor.'] },
         { id: 1, date: '23 Aralık 2026', items: ['PnL yıl kartında aylık sonuçların yanında kârlı ay yüzdesi yazıyor.', 'Şifre kaydetme sorusu için parola kutusu düzenlendi.', 'Senkronizasyon parolası cihazda saklanıyor.'] }
-    ].slice(0, 3);
+    ];
+    /* son 30 gün · en fazla 10 değişiklik (30 günde hiç yoksa son kayıt kalır) */
+    function sinirla(all) {
+        var AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+        var sinir = new Date(); sinir.setHours(0, 0, 0, 0); sinir.setDate(sinir.getDate() - 30);
+        var out = [], kalan = 10;
+        all.forEach(function (n, i) {
+            var d = n.date.split(' '), t = new Date(+d[2], AY.indexOf(d[1]), +d[0]);
+            if (kalan <= 0 || (i > 0 && t < sinir)) return;
+            var items = n.items.slice(0, kalan); kalan -= items.length;
+            out.push({ id: n.id, date: n.date, items: items });
+        });
+        return out;
+    }
+    var GIT = 'https://api.github.com/repos/mragos/journal/commits?per_page=60', GKEY = 'trade_journal_news_git', GSEEN = 'trade_journal_news_git_seen';
+    var HAZIR = /^(add files via upload|(create|update|delete|rename) \S+\.\w+( .*)?$|merge |co-authored-by:|signed-off-by:)/i;
+    function gitOku() { try { var c = JSON.parse(localStorage.getItem(GKEY) || 'null'); return c && Array.isArray(c.list) ? c : { t: 0, list: [] }; } catch (e) { return { t: 0, list: [] }; } }
+    function gitCek() {
+        var c = gitOku();
+        if (Date.now() - c.t < 600000 || !window.fetch) return Promise.resolve();   // 10 dakikada bir sorulur
+        return fetch(GIT).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+            var list = [];
+            d.forEach(function (x) {
+                var items = String(x.commit.message).split('\n').map(function (l) { return l.trim().replace(/^[-*•]\s*/, ''); })
+                    .filter(function (l) { return l && !HAZIR.test(l); });
+                if (items.length) list.push({ sha: x.sha, date: new Date(x.commit.author.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), items: items });
+            });
+            localStorage.setItem(GKEY, JSON.stringify({ t: Date.now(), list: list }));
+        }).catch(function () {});   // çevrimdışı / sınır aşımı: eldeki liste kalır
+    }
+    function zaman(n) { var AY = 'Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık'.split(' '), d = n.date.split(' '); return new Date(+d[2], AY.indexOf(d[1]), +d[0]).getTime(); }
+    function liste() { return sinirla(gitOku().list.concat(NEWS).sort(function (a, b) { return zaman(b) - zaman(a); })); }
     var KEY = 'trade_journal_news_seen';
     function el(tag, css, text) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; }
     function open() {
@@ -28104,7 +28206,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         bg.id = 'news-box'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-label', 'Yenilikler');
         var card = el('div', 'width:100%;max-width:400px;max-height:80vh;overflow-y:auto;box-sizing:border-box;padding:20px;border-radius:22px;background:var(--card-bg,#fff);color:var(--text-main,#111);box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:14px;line-height:1.45');
         card.appendChild(el('div', 'font-size:20px;font-weight:800;margin-bottom:6px', 'Yenilikler'));
-        NEWS.forEach(function (n) {
+        liste().forEach(function (n) {
             card.appendChild(el('div', 'margin-top:12px;font-size:12px;font-weight:700;color:var(--text-muted,#666)', n.date));
             var ul = el('ul', 'margin:4px 0 0;padding-left:18px');
             n.items.forEach(function (t) { ul.appendChild(el('li', 'margin-top:4px', t)); });
@@ -28112,7 +28214,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         });
         var ok = el('button', 'display:block;width:100%;margin-top:18px;padding:12px;border:0;border-radius:14px;background:var(--text-main,#111);color:var(--card-bg,#fff);font:700 15px system-ui,sans-serif;cursor:pointer', 'Tamam');
         ok.type = 'button';
-        ok.onclick = function () { try { localStorage.setItem(KEY, String(NEWS[0].id)); } catch (e) {} bg.remove(); };
+        ok.onclick = function () { try { localStorage.setItem(KEY, String(NEWS[0].id)); var g = gitOku().list[0]; if (g) localStorage.setItem(GSEEN, g.sha); } catch (e) {} bg.remove(); };
         card.appendChild(ok); bg.appendChild(card);
         // penceredeki dokunuşlar arkadaki ekrana "dışarı tıklandı" diye ulaşmasın
         ['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function (t) { bg.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
@@ -28120,8 +28222,11 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
     }
     window.newsOpen = open;
     window.addEventListener('load', function () {
-        var seen = 0; try { seen = +localStorage.getItem(KEY) || 0; } catch (e) {}
-        if (seen < NEWS[0].id) setTimeout(open, 900);
+        gitCek().then(function () {
+            var seen = 0, gs = '', g = gitOku().list[0];
+            try { seen = +localStorage.getItem(KEY) || 0; gs = localStorage.getItem(GSEEN) || ''; } catch (e) {}
+            if (seen < NEWS[0].id || (g && g.sha !== gs)) setTimeout(open, 900);
+        });
     });
 })();
 </script>
