@@ -19509,6 +19509,13 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             if (pfs) { podFsOff(pfs); return; }
             const wz = document.querySelector('.wk-zoom');
             if (wz) { wz.remove(); return; }
+            const top = window.ovTop && window.ovTop();   // en son açılan (en üstteki) pencere kapanır
+            const closers = top && { 'wk-modal': wkClose, 'entry-modal': closeModal, 'an-panel': panelCloseBack, 'chart-modal': closeChartModal, 'period-charts-modal': closePeriodChartsModal,
+                'pnl-modal': pnlClose, 'hm-modal': hmClose, 'ab-modal': abCloseSnaps, 'quote-modal': closeQuote, 'sp-modal': spClose, 'pod-modal': podClose, 'pod-detail-modal': podCloseDetail,
+                'jr-fin-modal': jrCloseFin, 'jr-ent-modal': jrCloseEnt, 'jr-acc-modal': jrCloseAcc, 'shg-day-modal': shgCloseDay, 'shg-form-modal': shgCloseForm, 'shg-chain-modal': shgCloseChain,
+                'psim-root': psimBack, 'psim-modal': psimBack, 'psim-dialog': psimBack, 'cmp-cal-ov': cmpCalClose,
+                'theme-panel': () => top.classList.remove('open'), 'settings-panel': () => top.classList.remove('open') };
+            if (closers && closers[top.id]) { closers[top.id](); return; }
             if (wkCur === 'det') { wkClose(); return; }
             const wkm = document.getElementById('wk-modal');
             if (wkm && wkm.style.display === 'flex') { wkClose(); return; }
@@ -19559,7 +19566,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 return;
             }
 
-            if (isAnalysisOpen() && !isEntryModalOpen() && !typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            if (isAnalysisOpen() && !isEntryModalOpen() && (!window.ovTop || (window.ovTop() || {}).id === 'an-panel') && !typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                 e.preventDefault();
                 panelNav(e.key === 'ArrowRight' ? 1 : -1);
                 return;
@@ -23069,6 +23076,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 let n = 0;
                 ['pod-detail-modal', 'pod-modal', 'quote-modal', 'sp-modal', 'jr-fin-modal', 'jr-ent-modal', 'jr-acc-modal', 'ab-modal', 'hm-modal', 'chart-modal', 'period-charts-modal', 'wk-modal', 'pnl-modal', 'shg-day-modal', 'shg-form-modal', 'shg-chain-modal'].forEach(id => { if (flex(id)) n++; });
                 n += document.querySelectorAll('.wk-zoom').length;
+                if (typeof cmpCalIsOpen === 'function' && cmpCalIsOpen()) n++;
                 n += document.querySelectorAll('.pod-player.pod-fs').length;
                 { const mb = document.getElementById('msback'); if (mb && mb.classList.contains('open')) n++; }   // mobil alt menü
                 if (isEntryModalOpen()) n++;
@@ -24821,7 +24829,7 @@ function syLocalDoc() {
         document.addEventListener('keydown', e => {
             if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
             const m = document.getElementById('wk-modal');
-            if (!m || m.style.display !== 'flex' || !wkCur || !wkIsDay() || document.querySelector('.wk-zoom')) return;
+            if (!m || m.style.display !== 'flex' || !wkCur || !wkIsDay() || document.querySelector('.wk-zoom') || (window.ovTop && window.ovTop() !== m)) return;
             const t = e.target; if ((t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) || e.ctrlKey || e.metaKey || e.altKey) return;
             e.preventDefault(); wkNavDay(e.key === 'ArrowLeft' ? -1 : 1);
         });
@@ -25964,7 +25972,7 @@ function psimReset() {
         function openPanel(which, e) {
             var p = document.getElementById(which === 'theme' ? 'theme-panel' : 'settings-panel');
             if (!p) return;
-            if (p.classList.contains('open')) { p.classList.remove('open'); return; }
+            if (p.classList.contains('open')) { if (window.ovTop && window.ovTop() !== p) window.ovFront(p.id); else p.classList.remove('open'); return; }
             if (which === 'theme') toggleThemePanel(e); else toggleSettingsPanel(e);
             
         }
@@ -28088,6 +28096,56 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         var seen = 0; try { seen = +localStorage.getItem(KEY) || 0; } catch (e) {}
         if (seen < NEWS[0].id) setTimeout(open, 900);
     });
+})();
+</script>
+<script id="ov-order">
+/* KATMAN SIRASI: en son açılan pencere her zaman üstte. Yeni açılanın sabit katmanı değişmez; altında kalması gereken eskiler aşağı alınır. */
+(function () {
+    const SEL = '.modal, #an-panel, .theme-panel, #psim-root, .ps-modal, .cc-ov, .wk-zoom, #mssheet';
+    const BACK = { 'an-panel': 'an-backdrop', 'theme-panel': 'theme-backdrop', 'settings-panel': 'settings-backdrop', 'mssheet': 'msback' };
+    const NEED_OPEN = '#an-panel, .theme-panel, #mssheet';
+    let stack = [], changed = new Map();   // açılış sırası (son eleman en üstte) · değiştirilen z-index'lerin eski değeri
+    const isOpen = el => {
+        if (!el.isConnected || (el.matches(NEED_OPEN) && !el.classList.contains('open'))) return false;
+        const cs = getComputedStyle(el); return cs.display !== 'none' && (el.id === 'mssheet' || cs.visibility !== 'hidden');
+    };
+    const backOf = el => { const b = BACK[el.id] && document.getElementById(BACK[el.id]); return b && getComputedStyle(b).display !== 'none' ? b : null; };
+    const zOf = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
+    const setZ = (el, z) => {
+        if (!changed.has(el)) changed.set(el, [el.style.getPropertyValue('z-index'), el.style.getPropertyPriority('z-index')]);
+        el.style.setProperty('z-index', String(z), 'important');
+    };
+    function apply() {
+        changed.forEach(([v, pr], el) => { if (v) el.style.setProperty('z-index', v, pr); else el.style.removeProperty('z-index'); });
+        changed.clear();
+        let ceil = Infinity;
+        for (let i = stack.length - 1; i >= 0; i--) {
+            const el = stack[i], b = backOf(el);
+            let z = zOf(el);
+            if (z >= ceil) { z = ceil - 1; setZ(el, z); }
+            ceil = z;
+            if (b) { let bz = zOf(b); if (bz > z) { bz = z - 1; setZ(b, bz); } ceil = Math.min(ceil, bz); }
+        }
+    }
+    let sig = [];
+    function sync(front) {
+        const open = Array.from(document.querySelectorAll(SEL)).filter(isOpen);
+        stack = stack.filter(el => open.includes(el));
+        open.forEach(el => { if (!stack.includes(el)) stack.push(el); });
+        if (front && stack.includes(front)) { stack.splice(stack.indexOf(front), 1); stack.push(front); }
+        if (stack.length !== sig.length || stack.some((el, i) => el !== sig[i])) { sig = stack.slice(); apply(); }
+        obs.takeRecords();   // kendi yaptığımız stil değişiklikleri yeniden tetiklemesin
+    }
+    const obs = new MutationObserver(() => sync());
+    obs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class'] });
+    window.ovFront = id => sync(document.getElementById(id));
+    window.ovTop = () => { sync(); return stack[stack.length - 1] || null; };
+    /* zaten açık olup altta kalan bir sayfa yeniden istenirse öne gelsin */
+    [['openAnalysis', 'an-panel'], ['wkOpen', 'wk-modal'], ['openModal', 'entry-modal'], ['psimOpen', 'psim-root']].forEach(([fn, id]) => {
+        const f = window[fn]; if (typeof f !== 'function') return;
+        window[fn] = function () { const r = f.apply(this, arguments); window.ovFront(id); return r; };
+    });
+    sync();
 })();
 </script>
 </body>
