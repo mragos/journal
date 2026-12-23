@@ -53,10 +53,10 @@
         (function () {
             var t = 'light';
             var mob = window.innerWidth <= 768, fresh = true;
-            try { fresh = !sessionStorage.getItem('tj_tod'); } catch (e) {}
+            try { fresh = !sessionStorage.getItem('tj_tod'); sessionStorage.setItem('tj_tod', '1'); } catch (e) {}
             window.__todFresh = fresh;   /* mobil ve PC: oturumdaki ilk açılış */
-            try {
-                /* Her açılış: Matte + gündüz */
+            if (fresh) try {
+                /* Yalnız yeni açılışta: Matte + gündüz. Sayfa yenilenince seçili tema korunur. */
                 localStorage.setItem('trade_journal_theme', 'light');
                 localStorage.setItem('trade_journal_skin', '');
                 localStorage.setItem('trade_journal_glass_mode', 'light');
@@ -64,10 +64,10 @@
             } catch (e) {}
             try { if (localStorage.getItem('trade_journal_neu') === '1') { document.documentElement.setAttribute('data-neu', ''); localStorage.setItem('trade_journal_skin', ''); } } catch (e) {}
             var sk = null, gm = null, th = null; try { sk = localStorage.getItem('trade_journal_skin'); gm = localStorage.getItem('trade_journal_glass_mode'); th = localStorage.getItem('trade_journal_theme'); } catch (e) {}
-            if (mob && th === 'dark') t = 'dark';
+            if ((mob || !fresh) && th === 'dark') t = 'dark';
             if (sk === 'glassy') {
                 document.documentElement.setAttribute('data-skin', 'glassy');
-                if (mob && gm === 'dark') { document.documentElement.setAttribute('data-glass', 'dark'); t = 'dark'; }
+                if ((mob || !fresh) && gm === 'dark') { document.documentElement.setAttribute('data-glass', 'dark'); t = 'dark'; }
             }
             document.documentElement.setAttribute('data-theme', t);
             try {
@@ -11133,7 +11133,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         ensurePalet5(colorState);
         /* Matte: gündüz = 5 numaralı palet, gece = 1 numaralı palet */
         const DAY_PAL = (colorState.customPals[0] || { id: 100 }).id, NIGHT_PAL = 4;   // 5. ve 1. palet kartı
-        colorState.pal = DAY_PAL; colorState.slot = -1; colorState.pnCustom = false; colorState.bgGrad = false;
+        if (window.__todFresh) { colorState.pal = DAY_PAL; colorState.slot = -1; colorState.pnCustom = false; colorState.bgGrad = false; try { localStorage.setItem(COLORSTATE_KEY, JSON.stringify(colorState)); } catch (e) {} }   // yenilemede seçili palet kalır
         function saveColorState() {
             try { localStorage.setItem(COLORSTATE_KEY, JSON.stringify(colorState)); } catch (e) {}
         }
