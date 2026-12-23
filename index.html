@@ -26172,7 +26172,12 @@ function psimReset() {
             exitVideoFs();
             closeSheet(); closePanels(); closeDayWins();
             try { if (isAnalysisOpen()) closeAnalysisPanel(); } catch (e) {}
+            closeAllLayers();   // grafik ve diğer açık pencereler de kapanır
             markBar();
+        }
+        function layersOpen() { try { return window.__bkState().L; } catch (e) { return 0; } }
+        function closeAllLayers() {
+            for (var i = 0; i < 12 && layersOpen() > 0; i++) { try { closeTopModal(); } catch (e) { break; } }
         }
         function closePanels() {
             ['theme-panel', 'settings-panel'].forEach(function (id) { var p = document.getElementById(id); if (p) p.classList.remove('open'); });
@@ -26208,8 +26213,8 @@ function psimReset() {
             if (!(e.target.closest('.msc') && !curAct)) closeEntry();   // ekle dışındaki bar eylemleri açık işlem penceresini kapatır
             if (e.target.closest('.msc')) {
                 if (!curAct) {   // ana ekran: bugüne işlem ekle; pencere açıkken tekrar basınca kapanıp ana ekrana döner
+                    if (dayWinOpen() || layersOpen() > 0) { goHome(); return; }   // açık pencere varsa yalnızca ana ekrana dön
                     closeSheet(); closePanels();
-                    if (dayWinOpen()) { closeDayWins(); return; }
                     /* 1. basış: Hafta/Ay takvimindeyse Gün takvimine dön ve/veya sayfa aşağıdaysa en üste çık; 2. basış: bugünün gün analizi / işlem ekranı */
                     var toDay = (typeof viewMode !== 'undefined' && viewMode !== 'day' && typeof setViewMode === 'function');
                     var scrolled = (window.pageYOffset || document.documentElement.scrollTop || 0) > 8;
