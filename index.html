@@ -9172,13 +9172,13 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function pnlStats(year, m) {
             const rz = v => Math.abs(v) < 1e-9 ? 0 : v;
             const db = viewDb();
-            const pre = year + '-' + String(m + 1).padStart(2, '0') + '-';
+            const yr = m === 12, pre = year + '-' + (yr ? '' : String(m + 1).padStart(2, '0') + '-');
             const rs = [], days = [];
             Object.keys(db).sort().forEach(d => {
                 if (d.indexOf(pre) !== 0 || !Array.isArray(db[d])) return;
                 let s = 0, c = 0;
                 db[d].forEach(t => { if (t && typeof t.r === 'number' && isFinite(t.r)) { s += t.r; c++; rs.push(t.r); } });
-                if (c) days.push({ day: parseInt(d.slice(8, 10), 10), r: rz(s), n: c });
+                if (c) days.push({ day: parseInt(d.slice(8, 10), 10), mo: parseInt(d.slice(5, 7), 10) - 1, r: rz(s), n: c });
             });
             const cs = calcStats(rs);
             let cum = 0, peak = 0, maxDD = 0, streak = 0, cur = 0;
@@ -9201,7 +9201,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 pf: cs.lossR > 0 ? cs.winR / cs.lossR : (cs.winR > 0 ? Infinity : null),
                 avgW: cs.w ? cs.winR / cs.w : 0, avgL: cs.l ? cs.lossR / cs.l : 0,
                 maxDD: rz(maxDD), peak: rz(peak), streak, best, worst, gd, rd, days, pts,
-                dim: new Date(year, m + 1, 0).getDate()
+                dim: yr ? 0 : new Date(year, m + 1, 0).getDate()
             };
         }
 
@@ -9210,14 +9210,15 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const W = 1080, H = 1350, X = 72, IW = W - 2 * X, E = escHtml;
             const sgn = v => v > 0 ? P.g : (v < 0 ? P.r : P.n);
             const fv = (v, op) => v === 0 ? fmtR(0, Object.assign({ plus: false }, op || {})) : fmtR(v, op);
-            const mName = monthNames[S.m], mShort = mName.slice(0, 3);
+            const yr = S.m === 12, title = yr ? S.year + ' Yılı' : monthNames[S.m] + ' ' + S.year;
+            const dShort = d => d.day + ' ' + monthNames[d.mo].slice(0, 3);
             const acc = (typeof acctFilter !== 'undefined' && acctFilter !== 'all' && typeof jrAcc === 'function' && jrAcc(acctFilter)) ? jrAcc(acctFilter).name : '';
             let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">`;
             s += `<rect width="${W}" height="${H}" rx="${o && o.sq ? 0 : 40}" fill="${P.bg}"/>`;
-            s += `<text x="${X}" y="128" font-size="68" font-weight="800" letter-spacing="-1.5" fill="${P.text}">${E(mName)} ${S.year}</text>`;
+            s += `<text x="${X}" y="128" font-size="68" font-weight="800" letter-spacing="-1.5" fill="${P.text}">${E(title)}</text>`;
             if (acc) s += `<text x="${X}" y="174" font-size="28" fill="${P.mut}">${E(acc)}</text>`;
             if (!S.n) {
-                s += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="40" font-weight="700" fill="${P.mut}">Bu ay işlem yok</text></svg>`;
+                s += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="40" font-weight="700" fill="${P.mut}">${yr ? 'Bu yıl' : 'Bu ay'} işlem yok</text></svg>`;
                 return s;
             }
             const col = sgn(S.net);
@@ -9277,11 +9278,30 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             s += tile(3, 'Ort. Win', S.w ? fv(S.avgW) : '—', S.w ? P.g : P.n);
             s += tile(4, 'Ort. Loss', S.l ? fv(-S.avgL) : '—', S.l ? P.r : P.n);
             s += tile(5, 'Max drawdown', fv(-S.maxDD), S.maxDD > 0 ? P.r : P.n);
-            s += tile(6, 'En iyi gün · ' + S.best.day + ' ' + mShort, fv(S.best.r), sgn(S.best.r));
-            s += tile(7, 'En kötü gün · ' + S.worst.day + ' ' + mShort, fv(S.worst.r), sgn(S.worst.r));
+            s += tile(6, 'En iyi gün · ' + dShort(S.best), fv(S.best.r), sgn(S.best.r));
+            s += tile(7, 'En kötü gün · ' + dShort(S.worst), fv(S.worst.r), sgn(S.worst.r));
             s += tile(8, 'En uzun win serisi', S.streak + ' işlem', S.streak ? P.g : P.n);
 
-            // --- günlük şerit ---
+            if (yr) {
+                // --- aylık sonuçlar (tüm yıl kartı) ---
+                const M = Array.from({ length: 12 }, () => null);
+                S.days.forEach(d => { M[d.mo] = (M[d.mo] || 0) + d.r; });
+                const gm = M.filter(v => v !== null && v > 1e-9).length, rm = M.filter(v => v !== null && v < -1e-9).length;
+                s += `<text x="${X}" y="1188" font-size="24" fill="${P.mut}">Aylık sonuçlar</text>`;
+                s += `<text x="${W - X}" y="1188" font-size="24" text-anchor="end" fill="${P.mut}"><tspan fill="${P.g}" font-weight="700">${gm}</tspan> yeşil · <tspan fill="${P.r}" font-weight="700">${rm}</tspan> kırmızı ay</text>`;
+                const gap = 6, sw = (IW - 11 * gap) / 12;
+                M.forEach((v, i) => {
+                    const x = X + i * (sw + gap), cx = (x + sw / 2).toFixed(1);
+                    if (v === null) s += `<rect x="${(x + 1).toFixed(2)}" y="1207" width="${(sw - 2).toFixed(2)}" height="52" rx="8" fill="none" stroke="${P.line}" stroke-width="2"/>`;
+                    else {
+                        const r = Math.abs(v) < 1e-9 ? 0 : v, t = (r > 0 ? '+' : '') + r.toFixed(Math.abs(r) >= 10 ? 1 : 2);
+                        s += `<rect x="${x.toFixed(2)}" y="1206" width="${sw.toFixed(2)}" height="54" rx="8" fill="${sgn(r)}" fill-opacity=".18"/>`;
+                        s += `<text x="${cx}" y="1240" font-size="${t.length > 5 ? 17 : 20}" font-weight="700" text-anchor="middle" fill="${sgn(r)}">${t}</text>`;
+                    }
+                    s += `<text x="${cx}" y="1288" font-size="19" text-anchor="middle" fill="${P.mut}">${monthNames[i].slice(0, 3)}</text>`;
+                });
+            } else {
+                // --- günlük şerit ---
             s += `<text x="${X}" y="1188" font-size="24" fill="${P.mut}">Günlük sonuçlar</text>`;
             s += `<text x="${W - X}" y="1188" font-size="24" text-anchor="end" fill="${P.mut}"><tspan fill="${P.g}" font-weight="700">${S.gd}</tspan> yeşil · <tspan fill="${P.r}" font-weight="700">${S.rd}</tspan> kırmızı gün</text>`;
             const D = S.dim, gap = 5, sw = (IW - (D - 1) * gap) / D;
@@ -9298,21 +9318,39 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             }
             [10, 20].forEach(d => { if (d < D) s += `<text x="${(X + (d - 1) * (sw + gap) + sw / 2).toFixed(1)}" y="1286" font-size="20" text-anchor="middle" fill="${P.mut}">${d}</text>`; });
             s += `<text x="${X}" y="1286" font-size="20" fill="${P.mut}">1</text><text x="${W - X}" y="1286" font-size="20" text-anchor="end" fill="${P.mut}">${D}</text>`;
+            }
 
             // --- alt bilgi ---
             if (pnlHandle) s += `<text x="${W - X}" y="128" font-size="${pnlHandle.length > 20 ? 22 : 28}" font-weight="700" text-anchor="end" fill="${P.text}">${E(pnlHandle)}</text>`;
             return s + '</svg>';
         }
 
+        // Çip sırası: ilk kayıtlı aydan bugünkü aya kadar; her Aralık'tan sonra o yılın kartı. Yeni ay, o aya girilince eklenir.
+        let pnlY = null;
+        function pnlList() {
+            const db = viewDb(), now = new Date(), end = now.getFullYear() * 12 + now.getMonth();
+            const keys = Object.keys(db).filter(d => Array.isArray(db[d]) && db[d].some(t => t && typeof t.r === 'number' && isFinite(t.r))).sort();
+            const idx = d => +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1;
+            const first = keys.length ? Math.min(idx(keys[0]), end) : end, last = keys.length ? Math.max(idx(keys[keys.length - 1]), end) : end;
+            const list = [];
+            for (let i = first; i <= last; i++) {
+                const y = Math.floor(i / 12), m = i % 12;
+                list.push({ y, m });
+                if (m === 11) list.push({ y, m: 12 });
+            }
+            return list;
+        }
         function pnlRender() {
             const P = pnlPal(pnlEffTheme());
-            const S = pnlStats(currentYear, pnlM);
+            const list = pnlList();
+            if (!list.some(x => x.y === pnlY && x.m === pnlM)) { const z = list.filter(x => x.m < 12).pop(); pnlY = z.y; pnlM = z.m; }
+            const S = pnlStats(pnlY, pnlM);
             document.getElementById('pnl-stage').innerHTML = '<div class="pnl-card">' + pnlSvg(S, P, { sq: pnlCleanOn }) + '</div>';
             let ch = '';
-            for (let m = 0; m < 12; m++) {
-                const q = m === pnlM ? S : pnlStats(currentYear, m);
+            for (const { y, m } of list) {
+                const sel = y === pnlY && m === pnlM, q = sel ? S : pnlStats(y, m);
                 const c = q.n ? (q.net > 0 ? 'g' : (q.net < 0 ? 'r' : '')) : '';
-                ch += `<button type="button" class="pnl-chip${m === pnlM ? ' on' : ''}${q.n ? '' : ' empty'}" onclick="pnlGo(${m})">${monthNames[m].slice(0, 3)}<i class="${c}"></i></button>`;
+                ch += `<button type="button" class="pnl-chip${sel ? ' on' : ''}${q.n ? '' : ' empty'}" onclick="pnlGo(${m}, ${y})">${m === 12 ? y + ' Yılı' : monthNames[m].slice(0, 3)}<i class="${c}"></i></button>`;
             }
             const cEl = document.getElementById('pnl-chips');
             cEl.innerHTML = ch;
@@ -9343,7 +9381,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             }
             pnlCleanOn = false;
             const md = document.getElementById('pnl-modal');
-            md.classList.remove('pnl-clean'); md.style.background = ''; md.style.display = 'flex';
+            pnlY = currentYear; md.classList.remove('pnl-clean'); md.style.background = ''; md.style.display = 'flex';
             document.getElementById('pnl-handle').value = pnlHandle;
             document.getElementById('pnl-copy-btn').style.display = (window.ClipboardItem && navigator.clipboard) ? '' : 'none';
             document.getElementById('pnl-msg').textContent = '';
@@ -9355,7 +9393,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const md = document.getElementById('pnl-modal');
             pnlCleanOn = false; md.classList.remove('pnl-clean'); md.style.background = ''; md.style.display = 'none';
         }
-        function pnlGo(m) { pnlM = m; pnlRender(); }
+        function pnlGo(m, y) { pnlM = m; if (y) pnlY = y; pnlRender(); }
         function pnlToggleTheme() { pnlThemeSet(pnlEffTheme() === 'dark' ? 'light' : 'dark'); }
         function pnlThemeSet(t) { pnlTheme = t; pnlPersist(); pnlRender(); }
         function pnlHandleSet(v) { pnlHandle = String(v || '').trim().slice(0, 32); pnlPersist(); pnlRender(); }
@@ -9377,7 +9415,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         }
         // SVG -> 2160x2700 PNG (kare köşeli)
         function pnlToPng(cb) {
-            const svg = pnlSvg(pnlStats(currentYear, pnlM), pnlPal(pnlEffTheme()), { sq: true });
+            const svg = pnlSvg(pnlStats(pnlY, pnlM), pnlPal(pnlEffTheme()), { sq: true });
             const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
             const img = new Image();
             img.onload = () => {
@@ -9392,7 +9430,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function pnlDownload() {
             pnlToPng(b => {
                 if (!b) { pnlMsg('PNG oluşturulamadı'); return; }
-                const fn = 'pnl-' + currentYear + '-' + String(pnlM + 1).padStart(2, '0') + '.png';
+                const fn = 'pnl-' + pnlY + (pnlM === 12 ? '' : '-' + String(pnlM + 1).padStart(2, '0')) + '.png';
                 const save = () => {
                     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fn;
                     document.body.appendChild(a); a.click(); a.remove();
