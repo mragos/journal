@@ -11426,8 +11426,10 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const mtc = document.getElementById('meta-theme-color');
             if (mtc) mtc.setAttribute('content', bgSel || (currentTheme() === 'light' ? '#f2f2f7' : '#000000'));
             const PN = (PL && !colorState.pnCustom) ? palPN(curPalId(), PL) : null;   // palet açıkken kazanç/kayıp rengi paletten gelir
-            const pos = isGlassy() ? ((gs && gs.pos) || glassPos()) : (PN ? PN.pos : (colorState.pos || DEFAULT_POS));
-            const neg = isGlassy() ? ((gs && gs.neg) || glassNeg()) : (PN ? PN.neg : (colorState.neg || DEFAULT_NEG));
+            /* matte karanlık: neumorphic'teki yumuşak yeşil / turuncu (elle seçilen renk varsa o kalır) */
+            const soft = !light && !isGlassy() && !document.documentElement.hasAttribute('data-neu') && !colorState.pnCustom;
+            const pos = isGlassy() ? ((gs && gs.pos) || glassPos()) : soft ? '#8fcfa6' : (PN ? PN.pos : (colorState.pos || DEFAULT_POS));
+            const neg = isGlassy() ? ((gs && gs.neg) || glassNeg()) : soft ? '#ff9f43' : (PN ? PN.neg : (colorState.neg || DEFAULT_NEG));
             const setCol = (name, fill, darkAmt) => {
                 st.setProperty('--' + name + '-fill', fill);                       // dolgu: seçilen renk aynen
                 st.setProperty('--' + name, light ? darkenHex(fill, darkAmt) : fill); // yazı: açık zeminde koyulaştır
@@ -28157,6 +28159,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 10, date: '23 Aralık 2026', items: ['Matte karanlık modda kazanç ve kayıplar daha yumuşak yeşil ve turuncu tonlarda.'] },
         { id: 9, date: '23 Aralık 2026', items: ['GitHub’a yüklerken yazılan açıklamalar Yenilikler’e kendiliğinden ekleniyor.'] },
         { id: 8, date: '23 Aralık 2026', items: ['Yenilikler artık son 30 günü ve en fazla 10 değişikliği gösteriyor.'] },
         { id: 7, date: '23 Aralık 2026', items: ['Haftalık ve aylık görünümde Performans Özeti en üste alındı.', 'PnL kartında “Ort. R / işlem” yerine “Expectation” yazıyor.', 'Mobilde Diğer menüsüne “Son açılanlar” eklendi.', 'Sayfa yenilenince seçili tema ve renk paleti korunuyor.', 'Bildirim ekranı X ile veya yukarı kaydırarak kapanıyor; geri tuşu da kapatıyor.', 'En son açılan pencere artık her zaman üstte; geri tuşu önce onu kapatıyor.', 'Dik telefonda tam ekran görsel adının kesilmesi düzeltildi.'] },
