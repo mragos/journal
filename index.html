@@ -9133,12 +9133,12 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
         /* ---------- Aylık PnL kartı (sosyal medya paylaşımı için) ---------- */
         const PNL_KEY = 'trade_journal_pnlcard_v1';
-        let pnlM = 0, pnlTheme = null, pnlHandle = '', pnlCleanOn = false, pnlMsgT = 0;
+        let pnlM = 0, pnlTheme = null, pnlHandle = 'AgosFX', pnlHandleEdited = false, pnlCleanOn = false, pnlMsgT = 0;
         try {
             const o = JSON.parse(localStorage.getItem(PNL_KEY) || 'null');
-            if (o) { if (o.theme === 'light' || o.theme === 'dark') pnlTheme = o.theme; if (typeof o.handle === 'string') pnlHandle = o.handle.slice(0, 32); }
+            if (o) { if (o.theme === 'light' || o.theme === 'dark') pnlTheme = o.theme; if (typeof o.handle === 'string' && (o.handle || o.edited)) { pnlHandle = o.handle.slice(0, 32); pnlHandleEdited = true; } }
         } catch (e) {}
-        function pnlPersist() { try { localStorage.setItem(PNL_KEY, JSON.stringify({ theme: pnlTheme, handle: pnlHandle })); } catch (e) {} }
+        function pnlPersist() { try { localStorage.setItem(PNL_KEY, JSON.stringify({ theme: pnlTheme, handle: pnlHandle, edited: pnlHandleEdited })); } catch (e) {} }
         function pnlAppTheme() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
         function pnlEffTheme() { return pnlTheme || pnlAppTheme(); }
         // Kart renkleri uygulamanın aktif temasından (Apple koyu / Palet 4 açık) canlı okunur
@@ -9396,7 +9396,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function pnlGo(m, y) { pnlM = m; if (y) pnlY = y; pnlRender(); }
         function pnlToggleTheme() { pnlThemeSet(pnlEffTheme() === 'dark' ? 'light' : 'dark'); }
         function pnlThemeSet(t) { pnlTheme = t; pnlPersist(); pnlRender(); }
-        function pnlHandleSet(v) { pnlHandle = String(v || '').trim().slice(0, 32); pnlPersist(); pnlRender(); }
+        function pnlHandleSet(v) { pnlHandle = String(v || '').trim().slice(0, 32); pnlHandleEdited = true; pnlPersist(); pnlRender(); }
         function pnlCleanSet(on) {
             pnlCleanOn = !!on;
             const md = document.getElementById('pnl-modal');
