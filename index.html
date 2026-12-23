@@ -28159,6 +28159,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 11, date: '23 Aralık 2026', items: ['Yenilikler penceresinde uzun listede Tamam düğmesi altta sabit kalıyor.'] },
         { id: 10, date: '23 Aralık 2026', items: ['Matte karanlık modda kazanç ve kayıplar daha yumuşak yeşil ve turuncu tonlarda.'] },
         { id: 9, date: '23 Aralık 2026', items: ['GitHub’a yüklerken yazılan açıklamalar Yenilikler’e kendiliğinden ekleniyor.'] },
         { id: 8, date: '23 Aralık 2026', items: ['Yenilikler artık son 30 günü ve en fazla 10 değişikliği gösteriyor.'] },
@@ -28207,15 +28208,17 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         if (document.getElementById('news-box')) return;
         var bg = el('div', 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px');
         bg.id = 'news-box'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-label', 'Yenilikler');
-        var card = el('div', 'width:100%;max-width:400px;max-height:80vh;overflow-y:auto;box-sizing:border-box;padding:20px;border-radius:22px;background:var(--card-bg,#fff);color:var(--text-main,#111);box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:14px;line-height:1.45');
-        card.appendChild(el('div', 'font-size:20px;font-weight:800;margin-bottom:6px', 'Yenilikler'));
+        var card = el('div', 'width:100%;max-width:400px;max-height:80vh;display:flex;flex-direction:column;box-sizing:border-box;padding:20px;border-radius:22px;background:var(--card-bg,#fff);color:var(--text-main,#111);box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:14px;line-height:1.45');
+        card.appendChild(el('div', 'flex:none;font-size:20px;font-weight:800;margin-bottom:6px', 'Yenilikler'));
+        var metin = el('div', 'flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch');
+        card.appendChild(metin);
         liste().forEach(function (n) {
-            card.appendChild(el('div', 'margin-top:12px;font-size:12px;font-weight:700;color:var(--text-muted,#666)', n.date));
+            metin.appendChild(el('div', 'margin-top:12px;font-size:12px;font-weight:700;color:var(--text-muted,#666)', n.date));
             var ul = el('ul', 'margin:4px 0 0;padding-left:18px');
             n.items.forEach(function (t) { ul.appendChild(el('li', 'margin-top:4px', t)); });
-            card.appendChild(ul);
+            metin.appendChild(ul);
         });
-        var ok = el('button', 'display:block;width:100%;margin-top:18px;padding:12px;border:0;border-radius:14px;background:var(--text-main,#111);color:var(--card-bg,#fff);font:700 15px system-ui,sans-serif;cursor:pointer', 'Tamam');
+        var ok = el('button', 'flex:none;display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:14px;background:var(--text-main,#111);color:var(--card-bg,#fff);font:700 15px system-ui,sans-serif;cursor:pointer', 'Tamam');
         ok.type = 'button';
         ok.onclick = function () { try { localStorage.setItem(KEY, String(NEWS[0].id)); var g = gitOku().list[0]; if (g) localStorage.setItem(GSEEN, g.sha); } catch (e) {} bg.remove(); };
         card.appendChild(ok); bg.appendChild(card);
