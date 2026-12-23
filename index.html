@@ -6769,6 +6769,7 @@ html body .mss-ios.mss-ios > .menu-item + .menu-item { border-top: .5px solid rg
         .mss-back { display: inline-flex; align-items: center; gap: 2px; margin: 2px 0 10px -4px; padding: 6px 10px 6px 4px; border: 0; background: transparent; color: var(--accent); font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; }
         .mss-back svg { width: 16px; height: 16px; }
         .mss-meta { margin-left: auto; font-size: .75rem; color: var(--text-muted); white-space: nowrap; }
+html body .mss-ios.mss-ios > .menu-item:not(.card-help):has(> .mss-meta)::after { margin-left: 0; }   /* grup adları sağda aynı hizada */
         .mss-seg { grid-column: 1 / -1; display: flex; gap: 6px; overflow-x: auto; padding: 4px 6px 12px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
         .mss-seg::-webkit-scrollbar { display: none; }
         .mss-seg > button { flex: 0 0 auto; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--btn-bg); color: var(--text-muted); font: inherit; font-size: .88rem; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; cursor: pointer; transition: background .18s, color .18s; }
@@ -27973,7 +27974,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
     function reset() { card.style.transform = card.style.opacity = ''; dy = 0; can = false; }
     box.addEventListener('touchstart', function (e) {
       reset(); card.style.transition = '';
-      if (e.touches.length !== 1) return;
+      if (e.touches.length !== 1 || !matchMedia('(pointer: coarse)').matches) return;   // yalnız telefon / tablet
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
       can = !list.contains(e.target) || list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
     }, { passive: true });
@@ -28159,6 +28160,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 12, date: '23 Aralık 2026', items: ['Son açılanlarda grup adları aynı hizada.', 'Bildirim ekranını yukarı kaydırarak kapatma yalnız telefon ve tablette.'] },
         { id: 11, date: '23 Aralık 2026', items: ['Yenilikler penceresinde uzun listede Tamam düğmesi altta sabit kalıyor.'] },
         { id: 10, date: '23 Aralık 2026', items: ['Matte karanlık modda kazanç ve kayıplar daha yumuşak yeşil ve turuncu tonlarda.'] },
         { id: 9, date: '23 Aralık 2026', items: ['GitHub’a yüklerken yazılan açıklamalar Yenilikler’e kendiliğinden ekleniyor.'] },
