@@ -10449,7 +10449,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             try { localStorage.removeItem(HUE_KEY); localStorage.removeItem(GLOW_KEY); localStorage.removeItem('trade_journal_glass_glow_size'); const r = document.getElementById('glow-size'); if (r) { r.value = 100; r.nextElementSibling.textContent = '%100'; } } catch (e) {}
             applyScale(); applyCustomColors(); readThemeColors(); syncThemePanel(); syncSkinUI(); renderAnalysis();
         }
-        const GLASS_HUES = [[8, 'Bakır'], [28, 'Turuncu'], [150, 'Yeşil'], [185, 'Turkuaz'], [215, 'Mavi'], [265, 'Mor'], [325, 'Pembe'], [-1, 'Açık gri'], [-2, 'Koyu gri']];
+        const GLASS_HUES = [[8, 'Bakır'], [28, 'Turuncu'], [150, 'Yeşil'], [185, 'Turkuaz'], [215, 'Mavi'], [265, 'Mor'], [325, 'Pembe'], [-1, 'Açık gri'], [-2, 'Koyu gri'], [-3, 'İnci beyazı']];
         /* gri camda renk doygunluğu yoktur; tonlar doğrudan parlaklıkla belirlenir */
         const GLASS_GRAYS = {
             '-1': { light: { a: 48, a2: 40, deep: 56, mid: 72, top: 84, lite: 96, pale: 96, solid: 90, beam: 78, card: 97, s2: 92 },
@@ -10469,10 +10469,10 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
             return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
         }
-        function glassHue() { let h = 8; try { const v = parseInt(localStorage.getItem(HUE_KEY), 10); if (v >= -2 && v <= 360) h = v; } catch (e) {} return h; }
+        function glassHue() { let h = 8; try { const v = parseInt(localStorage.getItem(HUE_KEY), 10); if (v >= -3 && v <= 360) h = v; } catch (e) {} return h; }
         function isGlassDark() { return document.documentElement.getAttribute('data-glass') === 'dark'; }
-        function glassPos() { const id = curPalId(); if (id) return palPN(id, palSurface(palResolve(id, palMode()))).pos; return isGlassDark() ? '#3d9bf0' : '#0e60a0'; }
-        function glassNeg() { const id = curPalId(); if (id) return palPN(id, palSurface(palResolve(id, palMode()))).neg; return isGlassDark() ? '#ff4d6a' : '#d1243f'; }
+        function glassPos() { if (document.documentElement.hasAttribute('data-pearl') && !isGlassDark() && !curPalId()) return '#0f7f6b'; const id = curPalId(); if (id) return palPN(id, palSurface(palResolve(id, palMode()))).pos; return isGlassDark() ? '#3d9bf0' : '#0e60a0'; }
+        function glassNeg() { if (document.documentElement.hasAttribute('data-pearl') && !isGlassDark() && !curPalId()) return '#c03d66'; const id = curPalId(); if (id) return palPN(id, palSurface(palResolve(id, palMode()))).neg; return isGlassDark() ? '#ff4d6a' : '#d1243f'; }
         function glassApplyHue() {
             const h = glassHue(), dk = isGlassDark(), st = document.documentElement.style;
             const P = dk
@@ -10483,6 +10483,9 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const gray = GLASS_GRAYS[h] && GLASS_GRAYS[h][dk ? 'dark' : 'light'];
             if (gray) ['a', 'a2', 'deep', 'mid', 'top', 'lite', 'pale', 'solid', 'beam'].forEach(k => { P[k] = hsl2rgb(0, 0, gray[k]); });
             if (gray) { P.tx = hsl2rgb(0, 0, dk ? 95 : 9); P.mu = hsl2rgb(0, 0, dk ? 83 : 18); }
+            const inci = h === -3 && !dk;
+            document.documentElement.toggleAttribute('data-pearl', inci);
+            if (inci) Object.assign(P, { a: [111, 104, 140], a2: [90, 83, 118], deep: [176, 170, 188], mid: [232, 228, 234], top: [246, 243, 242], lite: [255, 255, 255], pale: [255, 253, 251], tx: [42, 40, 51], mu: [80, 74, 92], solid: [247, 244, 245], beam: [222, 214, 236] });
             Object.keys(P).forEach(k => st.setProperty('--g-' + k, P[k].join(',')));
             const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), rg = (c, al) => 'rgba(' + c.join(',') + ',' + al + ')';
             const set = (n, v) => st.setProperty('--' + n, v);
@@ -10502,7 +10505,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 set('surface-2', hex(hsl2rgb(h, 70, 91))); set('card-bg', hex(hsl2rgb(h, 80, 96)));
             }
             if (gray) { set('surface-2', hex(hsl2rgb(0, 0, gray.s2))); set('card-bg', hex(hsl2rgb(0, 0, gray.card))); }
-            if (gs && gs.text) { set('text-main', gs.text); set('canvas-text', gs.text); set('hm-text', gs.text); }
+            if (inci) { set('surface-2', '#f1eef2'); set('card-bg', '#fdfbfa'); }
+            if (gs && gs.text && !inci) { set('text-main', gs.text); set('canvas-text', gs.text); set('hm-text', gs.text); }
             if (gs && gs.accent && !curPalId()) {   // palet sayfasından seçilen vurgu rengi
                 const a = gs.accent;
                 set('accent', a); set('chart-line', a); set('accent-hover', darkenHex(a, 0.15)); set('accent-glow', rgbaFrom(a, .38)); set('accent-soft', rgbaFrom(a, .16));
@@ -10574,9 +10578,10 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             glassGlowSave(g); glassApplyGlow(); syncGlowUI();
         }
         function setGlassHue(v) {
-            v = Math.max(-2, Math.min(360, parseInt(v, 10) || 0));
+            v = Math.max(-3, Math.min(360, parseInt(v, 10) || 0));
             try { localStorage.setItem(HUE_KEY, String(v)); } catch (e) {}
             if (gs && gs.pal) { gs.pal = null; gsSave(); applyCustomColors(); }   // cam rengi seçilince palet kapanır
+            if (v === -3 && isGlassDark()) setSkin('glassy', '');   // inci beyazı açık zemin
             glassApplyHue(); syncSkinUI(); renderPalettes();
             clearTimeout(window.__hueT); window.__hueT = setTimeout(() => { readThemeColors(); renderAnalysis(); }, 250);
         }
@@ -10601,8 +10606,9 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         /* Glassy düğmesi: 1. basış → Koyu gri (karanlık mod); sonraki basış → Bakır (gündüz modu); sonra tekrar Koyu gri.
            Glassy'den çıkış: güneş/ay düğmesi veya tema paneli */
         function toggleGlassy() {
-            const toDark = !isGlassy() || !isGlassDark();
-            try { localStorage.setItem(HUE_KEY, toDark ? '-2' : '8'); } catch (e) {}   // -2: Koyu gri, 8: Bakır
+            // döngü: koyu gri (-2) → açık bakır (8) → inci beyazı (-3) → koyu gri
+            const h = !isGlassy() ? -2 : isGlassDark() ? 8 : (glassHue() === -3 ? -2 : -3), toDark = h === -2;
+            try { localStorage.setItem(HUE_KEY, String(h)); } catch (e) {}
             if (gs && gs.pal) { gs.pal = null; gsSave(); }                              // seçili palet varsa cam rengi öncelik alsın
             setSkin('glassy', toDark ? 'dark' : '');
             renderPalettes();
@@ -10648,8 +10654,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const cur = isGlassy() ? 'glassy' : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
             document.querySelectorAll('#skin-seg button').forEach(b => b.classList.toggle('active', b.dataset.skin === cur));
             const gb = document.getElementById('glass-toggle-btn');
-            const gq = document.getElementById('glass-quick-btn'); if (gq) { gq.classList.toggle('active', isGlassy()); gq.classList.toggle('dark', isGlassy() && isGlassDark()); gq.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (isGlassDark() ? 'Bakır gündüz moduna geç' : 'Koyu gri karanlık moda geç'); }
-            if (gb) { gb.classList.toggle('active', isGlassy()); gb.classList.toggle('dark', isGlassy() && isGlassDark()); gb.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (isGlassDark() ? 'Bakır gündüz moduna geç' : 'Koyu gri karanlık moda geç'); }
+            const gq = document.getElementById('glass-quick-btn'); if (gq) { gq.classList.toggle('active', isGlassy()); gq.classList.toggle('dark', isGlassy() && isGlassDark()); gq.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (isGlassDark() ? 'Açık bakıra geç' : glassHue() === -3 ? 'Koyu griye geç' : 'İnci beyazına geç'); }
+            if (gb) { gb.classList.toggle('active', isGlassy()); gb.classList.toggle('dark', isGlassy() && isGlassDark()); gb.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (isGlassDark() ? 'Açık bakıra geç' : glassHue() === -3 ? 'Koyu griye geç' : 'İnci beyazına geç'); }
             const h = glassHue(), r = document.getElementById('hue-range'); if (r) r.value = h;
             document.querySelectorAll('#hue-row button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.h, 10) === h));
             syncGlowUI();
@@ -10681,7 +10687,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         }
         function flyQuick(el) {
             const f = flyEl(), box = f.firstChild; clearTimeout(flyT); yrRestore(); box.innerHTML = '';
-            const defs = [['backup-btn', 'Yedekle', 'exportData()'], ['restore-btn', 'Yükle', "document.getElementById('importFile').click()"], ['theme-toggle-btn', 'Matte', 'toggleMatte()'], ['neu-quick-btn', 'Neumorphic', 'toggleNeu()'], ['glass-quick-btn', 'Glassy', 'toggleGlassy()'], ['ipek-quick-btn', 'İpek Işık', 'toggleIpek()']];
+            const defs = [['backup-btn', 'Yedekle', 'exportData()'], ['restore-btn', 'Yükle', "document.getElementById('importFile').click()"], ['theme-toggle-btn', 'Matte', 'toggleMatte()'], ['neu-quick-btn', 'Neumorphic', 'toggleNeu()'], ['glass-quick-btn', 'Glassy', 'toggleGlassy()']];
             defs.forEach(d => {
                 const src = document.getElementById(d[0]); if (!src) return;
                 const b = document.createElement('button'); b.type = 'button'; b.className = 'fq-btn'; b.title = b.ariaLabel = d[1];
@@ -11004,7 +11010,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             if (row && !row.children.length) {
                 GLASS_HUES.forEach(p => {
                     const b = document.createElement('button'); b.type = 'button'; b.dataset.h = p[0]; b.title = p[1];
-                    b.style.background = p[0] === -1 ? '#c7c7cc' : p[0] === -2 ? '#48484a' : 'hsl(' + p[0] + ' 70% 58%)'; b.setAttribute('aria-label', p[1]); b.onclick = () => setGlassHue(p[0]); row.appendChild(b);
+                    b.style.background = p[0] === -3 ? 'radial-gradient(circle at 30% 30%, #ffffff, #f3eef2 45%, #d9d6e6)' : p[0] === -1 ? '#c7c7cc' : p[0] === -2 ? '#48484a' : 'hsl(' + p[0] + ' 70% 58%)'; b.setAttribute('aria-label', p[1]); b.onclick = () => setGlassHue(p[0]); row.appendChild(b);
                 });
             }
             if (!window.__glDockResize) { window.__glDockResize = 1; window.addEventListener('resize', () => setTimeout(() => { try { glassDock(); } catch (e) {} }, 80)); }
@@ -26173,7 +26179,6 @@ function psimReset() {
                 g.appendChild(tile(bSvg('theme-toggle-btn'), 'Matte', function () { toggleMatte(); }, false, true));
                 g.appendChild(tile(bSvg('neu-quick-btn'), 'Neumorphic', function () { toggleNeu(); }, false, true));
                 g.appendChild(tile(bSvg('glass-quick-btn'), 'Glassy', function () { toggleGlassy(); }, false, true));
-                g.appendChild(tile(bSvg('ipek-quick-btn'), 'İpek Işık', function () { toggleIpek(); }, false, true));
                 g.appendChild(tile(bSvg('theme-colors-btn'), 'Renk teması', function (e) { openPanel('theme', e); }));
                 g.appendChild(tile(bSvg('gs-btn'), 'Ara', function () { gsOpen(); }, true));
                 g.appendChild(tile(bSvg('settings-btn'), 'Tüm ayarlar', function (e) { openPanel('settings', e); }, true));
@@ -27225,7 +27230,25 @@ body.wide-layout.sb-collapsed #side-left :is(.menu-item, .menu-group-head)::befo
 #theme-panel .tp-sec-matte{order:-1;display:flex;flex-direction:column}
 </style>
 <script>
-function toggleMatte() { if (isGlassy()) pickSkin(baseTheme()); else pickSkin(baseTheme() === 'dark' ? 'light' : 'dark'); }
+/* Matte döngüsü: 1. palet gece → 1. palet gündüz → 2. palet gece → … → 6. palet gündüz → baştan */
+function toggleMatte() {
+    if (isGlassy()) { pickSkin(baseTheme()); return; }
+    const K = 'trade_journal_matte_step', ids = palAll().slice(0, 6).map(p => p.id);
+    const adim = [];
+    ids.forEach(id => adim.push([id, 'dark'], [id, 'light']));
+    const mod = currentTheme(), pal = colorState.pal;
+    const ayni = i => !!adim[i] && adim[i][0] === pal && adim[i][1] === mod;
+    let son = -1; try { son = parseInt(localStorage.getItem(K), 10); } catch (e) {}
+    let yeni;
+    if (ayni(son)) yeni = son + 1;
+    else if (pal === DAY_PAL && mod === 'light') yeni = 0;          // açılış görünümü (5. palet gündüz)
+    else yeni = adim.findIndex((x, i) => ayni(i)) + 1;              // palet elle seçildiyse oradan devam
+    yeni %= adim.length;
+    const [id, t] = adim[yeni];
+    try { localStorage.setItem(K, yeni); localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    setSkin('');
+    activatePalette(id);
+}
 </script>
 <style>
 #matte-exit-btn { display: none; width: 48px; min-height: 48px; border-radius: 14px; font-size: 1.05rem; font-weight: 700; }
@@ -27949,15 +27972,26 @@ body.wide-layout #side-left > .floating-controls #theme-colors-btn{display:none!
 (function(){
   var r=document.documentElement,K='trade_journal_neu',flip=window.toggleTheme,matte=window.toggleMatte;
   function on(){return r.hasAttribute('data-neu');}
-  function sync(){var b=document.getElementById('neu-quick-btn');if(b)b.setAttribute('aria-pressed',on());var p=document.getElementById('neu-panel-btn');if(p)p.textContent=on()?'Aydınlık / karanlık değiştir':'Neumorphic’i aç';}
+  function sync(){var b=document.getElementById('neu-quick-btn');if(b)b.setAttribute('aria-pressed',on());var p=document.getElementById('neu-panel-btn');if(p)p.textContent=on()?'Sonraki görünüm (1 · 2 · 3)':'Neumorphic’i aç';}
   function set(v){r.toggleAttribute('data-neu',v);try{localStorage.setItem(K,v?'1':'');}catch(e){}sync();}
   function redraw(){if(typeof renderAnalysis==='function')renderAnalysis();}
-  window.toggleNeu=function(){
-    if(on()){flip();return;}
-    set(true);
-    if(r.getAttribute('data-skin')==='glassy')pickSkin(baseTheme());else redraw();
-  };
-  window.toggleTheme=function(){if(on()){set(false);redraw();return;}return flip.apply(this,arguments);};
+  /* Neumorphic döngüsü: 1 gündüz → 2 yumuşak koyu → 3 net koyu → 1 */
+var K3='trade_journal_neu3';
+function net(v){r.toggleAttribute('data-neu3',v);try{localStorage.setItem(K3,v?'1':'');}catch(e){}}
+function koyu(){return r.getAttribute('data-theme')==='dark';}
+try{if(on()&&localStorage.getItem(K3)==='1')r.setAttribute('data-neu3','');}catch(e){}
+window.toggleNeu=function(){
+  if(!on()){
+    net(false);set(true);
+    if(r.getAttribute('data-skin')==='glassy')pickSkin(baseTheme());
+    if(koyu())flip();else redraw();
+    return;
+  }
+  if(!koyu()){net(false);flip();}
+  else if(!r.hasAttribute('data-neu3')){net(true);redraw();}
+  else{net(false);flip();}
+};
+window.toggleTheme=function(){if(on()){set(false);redraw();return;}return flip.apply(this,arguments);};
   window.toggleMatte=function(){if(on()){set(false);redraw();return;}return matte.apply(this,arguments);};
   new MutationObserver(function(){if(r.getAttribute('data-skin')==='glassy'&&on())set(false);}).observe(r,{attributes:true,attributeFilter:['data-skin']});
   sync();
@@ -28416,9 +28450,11 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 21, date: '24 Aralık 2026', items: ['Glassy renklerine İnci beyazı eklendi: sedef ışıklar, koyu yazı, yumuşak + / − renkleri.'] },
+        { id: 20, date: '24 Aralık 2026', items: ['Neumorphic’e 3. görünüm eklendi: daha net ayrımlı koyu. Neumorphic düğmesi 1 · 2 · 3 sırayla geçiyor.'] },
+        { id: 19, date: '24 Aralık 2026', items: ['Matte düğmesi artık 6 paletin gece ve gündüz görünümlerini sırayla geziyor.'] },
         { id: 18, date: '24 Aralık 2026', items: ['Haftalık / aylık grafik penceresi bilgisayarda yeniden ölçeklendi.', 'Mobilde grafikler yatay tam ekran açılabiliyor.'] },
         { id: 17, date: '24 Aralık 2026', items: ['Gün analizinde boş HOTD / LOTD kartları mobilde ekrana sığıyor.'] },
-        { id: 16, date: '24 Aralık 2026', items: ['Yeni 4. tema: İpek Işık, sıvı cam gece/gündüz düğmesiyle.'] },
         { id: 15, date: '24 Aralık 2026', items: ['Saat seçicide dakikalar 00, 15, 30, 45; bilgisayarda rakam tuşlarıyla da giriliyor.'] },
         { id: 14, date: '24 Aralık 2026', items: ['Saat girişi yeni iOS tarzı tekerlekli seçiciyle yapılıyor.', 'Matte modda seans ve hesap butonları zeminden ayrışıyor.', 'Yenilikler penceresi boşluğa tıklayınca kapanıyor.'] },
         { id: 13, date: '24 Aralık 2026', items: ['Gün analizi ve işlem ekranı küçük pencerede açılabiliyor.', 'Lot küçük penceresi telefonda da var; köşesinden boyutlanıyor.', 'Mobilde çimdikle yalnız grafik yakınlaşıyor.', 'Kalabalık çizgi grafiklerde noktalar kaldırıldı; orta düğme açık pencereleri kapatıyor.'] },
@@ -28637,59 +28673,6 @@ input.it-in { cursor: pointer; text-align: center; font-variant-numeric: tabular
     document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('it-in')) { e.preventDefault(); e.stopPropagation(); ac(e.target); } }, true);
 })();
 </script>
-<style id="ipek-css">
-/* 4. tema: İpek Işık (yalnızca html[data-ipek] iken) */
-html[data-ipek]:not([data-skin]), html[data-ipek]:not([data-skin]) body { --bg-color:#f3eee8!important;--card-bg:#fbf8f4!important;--btn-bg:#ede6de!important;--text-main:#2b241f!important;--text-muted:#7d7068!important;--accent:#8a6d58!important;--green:#4f7a5c!important;--red:#b0553f!important;--border-color:rgba(122,100,82,.18)!important; }
-html[data-ipek]:not([data-skin])[data-theme="dark"], html[data-ipek]:not([data-skin])[data-theme="dark"] body { --bg-color:#0b0a09!important;--card-bg:#171412!important;--btn-bg:#26211d!important;--text-main:#f4ede4!important;--text-muted:#a89a8d!important;--accent:#c9a98c!important;--green:#8fbf9b!important;--red:#e08a72!important;--border-color:rgba(230,205,180,.16)!important; }
-html[data-ipek]:not([data-skin]) { background:var(--bg-color)!important; }
-html[data-ipek]:not([data-skin]) body { background:transparent!important; }
-#ipek-bg, #ipek-sw { display:none; }
-html[data-ipek]:not([data-skin]) #ipek-bg { display:block; position:fixed; inset:-6%; z-index:-1; pointer-events:none; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%201000%201600%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27b%27%20x%3D%27-20%25%27%20y%3D%27-20%25%27%20width%3D%27140%25%27%20height%3D%27140%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2728%27/%3E%3C/filter%3E%3C/defs%3E%3Crect%20width%3D%271000%27%20height%3D%271600%27%20fill%3D%27%23f3eee8%27/%3E%3Cg%20fill%3D%27none%27%20filter%3D%27url%28%23b%29%27%3E%3Cpath%20d%3D%27M-100%20500C200%20900%20450%20960%20650%20760S900%20420%201100%20380%27%20stroke%3D%27%23d9c3ae%27%20stroke-width%3D%27150%27%20opacity%3D%27.5%27/%3E%3Cpath%20d%3D%27M-100%201500C250%201380%20350%201000%20640%20900S950%20760%201100%20640%27%20stroke%3D%27%23d9c3ae%27%20stroke-width%3D%27220%27%20opacity%3D%27.35%27/%3E%3Cpath%20d%3D%27M-100%20490C200%20890%20450%20950%20650%20750S900%20410%201100%20370M-100%201480C250%201360%20350%20980%20640%20880%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%2714%27%20opacity%3D%27.8%27/%3E%3C/g%3E%3C/svg%3E") center/cover; animation:ipek-akis 40s ease-in-out infinite alternate; }
-html[data-ipek]:not([data-skin])[data-theme="dark"] #ipek-bg { background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%201000%201600%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27b%27%20x%3D%27-20%25%27%20y%3D%27-20%25%27%20width%3D%27140%25%27%20height%3D%27140%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2728%27/%3E%3C/filter%3E%3C/defs%3E%3Crect%20width%3D%271000%27%20height%3D%271600%27%20fill%3D%27%230b0a09%27/%3E%3Cg%20fill%3D%27none%27%20filter%3D%27url%28%23b%29%27%3E%3Cpath%20d%3D%27M-100%20500C200%20900%20450%20960%20650%20760S900%20420%201100%20380%27%20stroke%3D%27%237a6150%27%20stroke-width%3D%27150%27%20opacity%3D%27.5%27/%3E%3Cpath%20d%3D%27M-100%201500C250%201380%20350%201000%20640%20900S950%20760%201100%20640%27%20stroke%3D%27%237a6150%27%20stroke-width%3D%27220%27%20opacity%3D%27.35%27/%3E%3Cpath%20d%3D%27M-100%20490C200%20890%20450%20950%20650%20750S900%20410%201100%20370M-100%201480C250%201360%20350%20980%20640%20880%27%20stroke%3D%27%23e8cdb2%27%20stroke-width%3D%2714%27%20opacity%3D%27.8%27/%3E%3C/g%3E%3C/svg%3E"); }
-@keyframes ipek-akis { to { transform:translate3d(2.5%,-2%,0) scale(1.04); } }
-@media (prefers-reduced-motion:reduce) { #ipek-bg { animation:none!important; } }
-html[data-ipek]:not([data-skin]) :is(.stat-card,.an-card,.side-card,.calendar-container,.day-cell) { border:1px solid var(--border-color)!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 24px rgba(30,20,10,.12)!important; }
-html[data-ipek]:not([data-skin]) :is(.stat-card,.side-card,.calendar-container) { background:color-mix(in srgb,var(--card-bg) 82%,transparent)!important; -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3); }
-html[data-ipek]:not([data-skin]) :is(.action-btn,.session-btn.active,.jr-accpick) { border:1px solid var(--border-color)!important; box-shadow:inset 0 1px 1px rgba(255,255,255,.28),inset 0 -3px 8px rgba(120,95,75,.14)!important; }
-html[data-ipek]:not([data-skin]) :is(.session-picker,.session-btn) { border-radius:999px!important; }
-/* sıvı cam gece/gündüz düğmesi */
-html[data-ipek]:not([data-skin]) #ipek-sw { display:grid; grid-template-columns:1fr 1fr; position:fixed; right:14px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); z-index:900; width:104px; height:46px; padding:4px; box-sizing:border-box; border-radius:999px; cursor:pointer; color:var(--text-main); border:1px solid var(--border-color); background:color-mix(in srgb,var(--card-bg) 55%,transparent); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 10px 26px rgba(0,0,0,.25); }
-@media (max-width:768px) { html[data-ipek]:not([data-skin]) #ipek-sw { bottom:calc(86px + env(safe-area-inset-bottom,0px)); } }
-#ipek-sw i { position:absolute; top:3px; left:3px; width:49px; height:38px; border-radius:999px; background:rgba(255,255,255,.2); box-shadow:inset 0 2px 3px rgba(255,255,255,.55),inset 0 -4px 9px rgba(120,95,75,.3),0 3px 9px rgba(0,0,0,.2); transition:transform .45s cubic-bezier(.34,1.45,.5,1),width .2s; }
-#ipek-sw:active i { width:58px; }
-html[data-theme="dark"] #ipek-sw i { transform:translateX(47px); }
-html[data-theme="dark"] #ipek-sw:active i { transform:translateX(38px); }
-#ipek-sw span { position:relative; display:grid; place-items:center; }
-</style>
-<div id="ipek-bg" aria-hidden="true"></div>
-<button type="button" id="ipek-sw" aria-label="Gece / gündüz"><i></i><span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></span><span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></span></button>
-<script id="ipek-js">
-(function () {
-    var r = document.documentElement, K = 'trade_journal_ipek';
-    var pick = window.pickSkin, matte = window.toggleMatte, neu = window.toggleNeu, glass = window.toggleGlassy, gunes = window.toggleTheme;
-    function on() { return r.hasAttribute('data-ipek'); }
-    function kaydet(v) { try { localStorage.setItem(K, v ? '1' : ''); } catch (e) {} }
-    function kapat() { if (!on()) return; r.removeAttribute('data-ipek'); kaydet(false); if (typeof renderAnalysis === 'function') renderAnalysis(); }
-    function mod() { return r.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
-    function cevir() { pick(mod() === 'dark' ? 'light' : 'dark'); }
-    window.toggleIpek = function () {
-        if (on()) { cevir(); return; }
-        var m = mod();
-        if (r.hasAttribute('data-neu')) matte();   // neumorfikten çık
-        r.setAttribute('data-ipek', ''); kaydet(true); pick(m);
-    };
-    window.pickSkin = function () { kapat(); return pick.apply(this, arguments); };
-    window.toggleMatte = function () { if (on()) { kapat(); return; } return matte.apply(this, arguments); };
-    window.toggleNeu = function () { kapat(); return neu.apply(this, arguments); };
-    window.toggleGlassy = function () { kapat(); return glass.apply(this, arguments); };
-    window.toggleTheme = function () { if (on()) { cevir(); return; } return gunes.apply(this, arguments); };
-    new MutationObserver(function () { if (r.hasAttribute('data-skin') || r.hasAttribute('data-neu')) kapat(); }).observe(r, { attributes: true, attributeFilter: ['data-skin', 'data-neu'] });
-    document.getElementById('ipek-sw').onclick = function (e) { e.stopPropagation(); cevir(); };
-    var g = document.getElementById('glass-quick-btn');
-    if (g) g.insertAdjacentHTML('afterend', '<button class="action-btn icon-btn" id="ipek-quick-btn" onclick="toggleIpek()" title="İpek Işık teması" aria-label="İpek Işık teması"><svg class="ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9c4-5 8 4 12 0s5-2 6-1M3 16c4-5 8 4 12 0s5-2 6-1"/></svg></button>');
-    try { if (localStorage.getItem(K) === '1' && !r.hasAttribute('data-skin') && !r.hasAttribute('data-neu')) r.setAttribute('data-ipek', ''); } catch (e) {}
-})();
-</script>
 <style id="hl-fit-css">
 /* Gün analizi HOTD/LOTD: boş kartlar dar ekrana sığsın */
 #wk-modal .wk-hl2:not(.ed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -28736,5 +28719,29 @@ html[data-theme="dark"] #ipek-sw:active i { transform:translateX(38px); }
     document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && kutu.classList.contains('pcm-full')) ayarla(false); });
 })();
 </script>
+<style id="neu3-css">
+/* Neumorphic 3: net koyu (2. görünümün daha az yumuşak hali) */
+:root[data-neu][data-neu3][data-theme="dark"]:not([data-skin="glassy"]):not(#x){--bg-color:#1f2228!important;--card-bg:#2b2f37!important;--surface-2:#2b2f37!important;--btn-bg:#353a44!important;--btn-hover:#3f4551!important;--float-bg:#2b2f37!important;--seg-track:#181a1f!important;--card-border:#444a57!important;--row-line:#414754!important;--text-main:#eceef2!important;--btn-text:#eceef2!important;--text-muted:#a9b2c3!important;--neu-d:#121419;--neu-l:#323741;--neu-out:3px 3px 8px var(--neu-d),-2px -2px 6px var(--neu-l);--neu-sm:2px 2px 4px var(--neu-d),-1px -1px 3px var(--neu-l);--neu-in:inset 2px 2px 4px var(--neu-d),inset -1px -1px 3px var(--neu-l)}
+:root[data-neu][data-neu3][data-theme="dark"]:not([data-skin="glassy"]):not(#x) :is(.side-card,.stat-card,.an-card,.sp-card,.calc-card,.rs-card,.q-card,.ps-tile,.ps-mcard,.ls-box,.lot-panel,.chart-container-box,.period-card,.calendar-container,.year-filter-bar,.modal-content,.theme-panel){border:1px solid var(--card-border)!important}
+:root[data-neu][data-neu3][data-theme="dark"]:not([data-skin="glassy"]):not(#x) :is(.day-cell,.action-btn,.icon-btn,.gl-cat,.edu-tab,.simx-tab,.session-btn,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){border:1px solid var(--card-border)!important}
+</style>
+<style id="pearl-css">
+/* Glassy · İnci beyazı: koyu yazı, sedef ışıklar, yumuşak parlayan + / − */
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x){--green:#0f7f6b!important;--red:#c03d66!important;--g-glow-bg:radial-gradient(1100px 800px at 0% 0%,rgba(255,214,226,.75),transparent 68%),radial-gradient(1000px 800px at 100% 0%,rgba(207,222,255,.75),transparent 68%),radial-gradient(1200px 900px at 100% 100%,rgba(214,244,232,.7),transparent 68%),radial-gradient(900px 700px at 0% 100%,rgba(255,236,204,.65),transparent 68%);--g-glow-card:radial-gradient(135% 170% at 0% 0%,rgba(255,214,226,.55),rgba(207,222,255,.25) 46%,transparent 72%)}
+/* sol panel: Toplam R kartıyla aynı ton ve geçiş; yazılar beyaz */
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y){--g-glow-card:radial-gradient(135% 170% at 0% 0%,rgba(255,214,226,.28),rgba(207,222,255,.14) 46%,transparent 72%)}
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) body:not(.sb-collapsed) #side-left,:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) #sb-shell .fill{background:var(--g-glow-card,linear-gradient(transparent,transparent)),linear-gradient(140deg,rgb(var(--g-a)) 0%,rgb(var(--g-a2)) 62%,rgb(var(--g-deep)) 135%)!important}
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) body #side-left{--text-main:#fff;--text-muted:rgba(255,255,255,.85);color:#fff}
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) body:not(.sb-collapsed) #side-left{border:1px solid rgba(255,255,255,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)!important}
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) body :is(#sb-yr,#sb-brand,#side-left .mg-name,#side-left .menu-item,#side-left .icon-btn){color:#fff!important}
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) body #side-left #sb-brand i:not(:empty):not(#z){color:#fff!important}
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) body:not(.sb-collapsed) #side-left #sb-brand i{background:rgba(255,255,255,.22)!important}
+/* gün balonu: beyaz zemin, koyu yazı */
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) body :is(#sb-bub,.msc){--bubble-c:var(--bubble,#fdfbfa);--bubble-on:var(--bubble-text,#2a2833);color:var(--bubble-on)!important}
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y) body:not(.sb-collapsed) #side-left #sb-brand i:not(#z):not(#w){background:#fdfbfa!important;color:#2a2833!important}
+/* seçili öğeler beyaz zeminli: yazı ve ikon koyu */
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y):not(#z) body :is(#side-left,#sb-fly,#theme-panel) :is(.menu-item,.action-btn,.icon-btn,.fq-btn).active,:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y):not(#z) body :is(#side-left,#sb-fly,#theme-panel) :is(.menu-item,.action-btn,.icon-btn,.fq-btn).active *{color:#2a2833!important;-webkit-text-fill-color:#2a2833!important}
+:root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x):not(#y):not(#z) body :is(#side-left,#sb-fly) :is(.menu-item,.action-btn,.icon-btn,.fq-btn).active{background:#fdfbfa!important}
+</style>
 </body>
 </html>
