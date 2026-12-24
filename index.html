@@ -28450,6 +28450,8 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 23, date: '24 Aralık 2026', items: ['Grafik penceresinde haftalık / aylık ve çizgi / sütun geçişi switch oldu; tam ekran minimal ikonla açılıyor.'] },
+        { id: 22, date: '24 Aralık 2026', items: ['Performans grafiklerinde haftalık / aylık, çizgi / sütun ve tam ekran düğmeleri; ok tuşları ve kaydırmayla geçiş.'] },
         { id: 21, date: '24 Aralık 2026', items: ['Glassy renklerine İnci beyazı eklendi: sedef ışıklar, koyu yazı, yumuşak + / − renkleri.'] },
         { id: 20, date: '24 Aralık 2026', items: ['Neumorphic’e 3. görünüm eklendi: daha net ayrımlı koyu. Neumorphic düğmesi 1 · 2 · 3 sırayla geçiyor.'] },
         { id: 19, date: '24 Aralık 2026', items: ['Matte düğmesi artık 6 paletin gece ve gündüz görünümlerini sırayla geziyor.'] },
@@ -28680,11 +28682,29 @@ input.it-in { cursor: pointer; text-align: center; font-variant-numeric: tabular
 #wk-modal .wk-hl2:not(.ed) > .wk-row :is(input.wk-in, .wk-btn) { flex: none; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 40px; margin: 0; text-align: center; }
 </style>
 <style id="pcm-fit-css">
+body.pcm-acik :is(#msbar, #sb-bub, .msc, #sb-shell, .ms-shell):not(#x):not(#y) { display: none !important; }
 @media (min-width: 769px) {
   #period-charts-modal .modal-content { width: min(92vw, 1500px) !important; max-width: 92vw !important; height: 96vh !important; max-height: 96vh !important; box-sizing: border-box; }
 }
-#pcm-rot { display: none; margin-left: auto; margin-right: 8px; border: 0; border-radius: 10px; padding: 8px 12px; background: var(--btn-bg); color: var(--text-main); font: 600 .85rem system-ui, sans-serif; }
-@media (max-width: 768px), (pointer: coarse) and (max-height: 500px) { #pcm-rot { display: inline-block; } }
+#pcm-bar { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; margin-right: 8px; }
+#pcm-bar .pcm-sw { display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; border: 1px solid var(--card-border, rgba(128,128,128,.3)); background: var(--seg-track, var(--btn-bg)); }
+#pcm-bar button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 30px; margin: 0; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font: 600 .8rem system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#pcm-bar .pcm-sw button[aria-pressed="true"] { background: var(--card-bg); color: var(--text-main); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+#pcm-bar button:focus-visible { outline: 2px solid var(--accent); }
+#pcm-bar svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#pcm-bar .kisa { display: none; }
+@media (max-width: 768px), (max-height: 500px) {
+  #period-charts-modal .modal-header { flex-wrap: wrap; row-gap: 6px; }
+  #period-charts-modal .modal-header h3 { flex: 1 1 calc(100% - 48px); order: 0; font-size: .9rem; }
+  #period-charts-modal .modal-header .modal-x { order: 1; }
+  #pcm-bar { order: 2; width: 100%; margin: 0; justify-content: space-between; }
+  #pcm-bar .uzun { display: none; }
+  #pcm-bar .kisa { display: inline; }
+}
+#period-charts-modal .pcm-full .modal-header { flex-wrap: nowrap; }
+#period-charts-modal .pcm-full .modal-header h3 { flex: 1 1 auto; }
+#period-charts-modal .pcm-full #pcm-bar { order: 0; width: auto; gap: 8px; margin: 0 8px 0 auto; }
+#period-charts-modal .pcm-full .modal-x { order: 1; }
 #period-charts-modal .modal-content.pcm-full { position: fixed !important; top: 0 !important; left: 0 !important; margin: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; transform: none !important; animation: none !important; padding: 8px 14px !important; box-sizing: border-box; display: flex; flex-direction: column; background: var(--card-bg); }
 @media (orientation: portrait) {
   #period-charts-modal .modal-content.pcm-full { width: 100dvh !important; height: 100vw !important; left: 100vw !important; transform-origin: 0 0 !important; transform: rotate(90deg) !important; }
@@ -28698,11 +28718,57 @@ input.it-in { cursor: pointer; text-align: center; font-variant-numeric: tabular
     var modal = document.getElementById('period-charts-modal');
     var kutu = modal && modal.querySelector('.modal-content'), x = kutu && kutu.querySelector('.modal-x');
     if (!x) return;
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'pcm-rot'; b.textContent = '⤢ Tam ekran';
-    x.parentNode.insertBefore(b, x);
+    var bar = document.createElement('div'); bar.id = 'pcm-bar';
+    function ikon(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+    function dugme(k, ad, ic) { return '<button type="button" data-k="' + k + '" title="' + ad + '" aria-label="' + ad + '">' + ic + '</button>'; }
+    var AC = 'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5', KAPA = 'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3';
+    bar.innerHTML = '<span class="pcm-sw" role="group" aria-label="Dönem">' +
+        dugme('week', 'Haftalık', '<span class="uzun">Haftalık</span><span class="kisa">W</span>') +
+        dugme('month', 'Aylık', '<span class="uzun">Aylık</span><span class="kisa">M</span>') +
+        '</span><span class="pcm-sw" role="group" aria-label="Grafik türü">' +
+        dugme('line', 'Çizgi grafiği', ikon('M3 17l6-6 4 4 8-8')) +
+        dugme('bar', 'Sütun grafiği', ikon('M6 20v-7M12 20V5M18 20v-10')) +
+        '</span>' + dugme('full', 'Tam ekran', ikon(AC));
+    x.parentNode.insertBefore(bar, x);
+    var b = bar.querySelector('[data-k="full"]');
+    var eskiAc = window.openPeriodChartsModal;
+    function yazi() {
+        bar.querySelectorAll('.pcm-sw button').forEach(function (d) { d.setAttribute('aria-pressed', d.dataset.k === periodType || d.dataset.k === activeChartTab); });
+    }
+    window.openPeriodChartsModal = function () { eskiAc.apply(this, arguments); yazi(); };
+    function git(t, g) { window.openPeriodChartsModal(t, g); }
+    bar.querySelectorAll('.pcm-sw button').forEach(function (d) {
+        d.onclick = function () {
+            var k = d.dataset.k;
+            if (k === 'week' || k === 'month') git(k, activeChartTab); else git(periodType, k);
+        };
+    });
+    /* sıra: haftalık çizgi → haftalık sütun → aylık çizgi → aylık sütun */
+    var SIRA = [['week', 'line'], ['week', 'bar'], ['month', 'line'], ['month', 'bar']];
+    function adim(yon) {
+        var i = SIRA.findIndex(function (v) { return v[0] === periodType && v[1] === activeChartTab; });
+        if (i < 0) { git(periodType, activeChartTab === 'line' ? 'bar' : 'line'); return; }
+        var v = SIRA[(i + yon + 4) % 4]; git(v[0], v[1]);
+    }
+    document.addEventListener('keydown', function (e) {
+        if (modal.style.display !== 'flex' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+        e.preventDefault(); e.stopImmediatePropagation(); adim(e.key === 'ArrowRight' ? 1 : -1);
+    }, true);
+    var bx = 0, by = 0, bt = 0;
+    /* çimdikle büyütülmüş grafikte parmak grafiği gezdirir, geçiş yapmaz */
+    function buyutulmus() { return [].some.call(modal.querySelectorAll('canvas'), function (c) { return c.__zs && c.__zs.s > 1; }); }
+    modal.addEventListener('touchstart', function (e) { e.stopPropagation(); bx = e.touches[0].clientX; by = e.touches[0].clientY; bt = e.touches.length === 1 && !buyutulmus() ? Date.now() : 0; }, { passive: true });
+    modal.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });
+    modal.addEventListener('touchend', function (e) {
+        e.stopPropagation();
+        var dx = e.changedTouches[0].clientX - bx, dy = e.changedTouches[0].clientY - by;
+        /* CSS ile döndürülmüş tam ekranda "sağa-sola" ekranın dikey eksenidir */
+        if (kutu.classList.contains('pcm-full') && matchMedia('(orientation: portrait)').matches) { var t = dx; dx = dy; dy = -t; }
+        if (bt && Date.now() - bt < 700 && Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) adim(dx < 0 ? 1 : -1);
+    }, { passive: true });
     function ciz() { setTimeout(function () { prepareAndDrawPeriodCharts(); }, 250); }
     function ayarla(ac) {
-        kutu.classList.toggle('pcm-full', ac); b.textContent = ac ? '⤡ Küçült' : '⤢ Tam ekran';
+        kutu.classList.toggle('pcm-full', ac); document.body.classList.toggle('pcm-acik', ac); b.innerHTML = ikon(ac ? KAPA : AC); b.title = ac ? 'Küçült' : 'Tam ekran'; b.setAttribute('aria-label', b.title);
         var o = screen.orientation;
         if (ac) {
             /* Android: gerçek tam ekran + yatay kilit; desteklenmezse CSS ile döndürülür */
@@ -28725,6 +28791,7 @@ input.it-in { cursor: pointer; text-align: center; font-variant-numeric: tabular
 :root[data-neu][data-neu3][data-theme="dark"]:not([data-skin="glassy"]):not(#x) :is(.side-card,.stat-card,.an-card,.sp-card,.calc-card,.rs-card,.q-card,.ps-tile,.ps-mcard,.ls-box,.lot-panel,.chart-container-box,.period-card,.calendar-container,.year-filter-bar,.modal-content,.theme-panel){border:1px solid var(--card-border)!important}
 :root[data-neu][data-neu3][data-theme="dark"]:not([data-skin="glassy"]):not(#x) :is(.day-cell,.action-btn,.icon-btn,.gl-cat,.edu-tab,.simx-tab,.session-btn,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){border:1px solid var(--card-border)!important}
 </style>
+<style id="gloss-q-css">.an-gloss-icon:empty::before { content: "?"; font-weight: 700; }</style>
 <style id="pearl-css">
 /* Glassy · İnci beyazı: koyu yazı, sedef ışıklar, yumuşak parlayan + / − */
 :root[data-pearl][data-skin="glassy"]:not([data-glass="dark"]):not([data-gpal]):not(#x){--green:#0f7f6b!important;--red:#c03d66!important;--g-glow-bg:radial-gradient(1100px 800px at 0% 0%,rgba(255,214,226,.75),transparent 68%),radial-gradient(1000px 800px at 100% 0%,rgba(207,222,255,.75),transparent 68%),radial-gradient(1200px 900px at 100% 100%,rgba(214,244,232,.7),transparent 68%),radial-gradient(900px 700px at 0% 100%,rgba(255,236,204,.65),transparent 68%);--g-glow-card:radial-gradient(135% 170% at 0% 0%,rgba(255,214,226,.55),rgba(207,222,255,.25) 46%,transparent 72%)}
