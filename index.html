@@ -55,16 +55,20 @@
             var mob = window.innerWidth <= 768, fresh = true;
             try { fresh = !sessionStorage.getItem('tj_tod'); sessionStorage.setItem('tj_tod', '1'); } catch (e) {}
             window.__todFresh = fresh;   /* mobil ve PC: oturumdaki ilk açılış */
+            var saat = new Date().getHours(), gece = fresh && (saat >= 18 || saat < 6);
+            window.__todNight = gece;
             if (fresh) try {
-                /* Yalnız yeni açılışta: Matte + gündüz. Sayfa yenilenince seçili tema korunur. */
-                localStorage.setItem('trade_journal_theme', 'light');
+                /* Yalnız yeni açılışta: 06:00-18:00 Matte gündüz, 18:00-06:00 Neumorphic 3. mod (net koyu). Sayfa yenilenince seçili tema korunur. */
+                localStorage.setItem('trade_journal_theme', gece ? 'dark' : 'light');
                 localStorage.setItem('trade_journal_skin', '');
                 localStorage.setItem('trade_journal_glass_mode', 'light');
-                localStorage.removeItem('trade_journal_neu');
+                if (gece) { localStorage.setItem('trade_journal_neu', '1'); localStorage.setItem('trade_journal_neu3', '1'); }
+                else { localStorage.removeItem('trade_journal_neu'); localStorage.removeItem('trade_journal_neu3'); }
             } catch (e) {}
             try { if (localStorage.getItem('trade_journal_neu') === '1') { document.documentElement.setAttribute('data-neu', ''); localStorage.setItem('trade_journal_skin', ''); } } catch (e) {}
             var sk = null, gm = null, th = null; try { sk = localStorage.getItem('trade_journal_skin'); gm = localStorage.getItem('trade_journal_glass_mode'); th = localStorage.getItem('trade_journal_theme'); } catch (e) {}
-            if ((mob || !fresh) && th === 'dark') t = 'dark';
+            if (gece || ((mob || !fresh) && th === 'dark')) t = 'dark';
+            if (gece) { document.documentElement.setAttribute('data-neu', ''); document.documentElement.setAttribute('data-neu3', ''); }   /* depolama kapalıysa da */
             if (sk === 'glassy') {
                 document.documentElement.setAttribute('data-skin', 'glassy');
                 if ((mob || !fresh) && gm === 'dark') { document.documentElement.setAttribute('data-glass', 'dark'); t = 'dark'; }
@@ -10483,7 +10487,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             try { localStorage.removeItem(HUE_KEY); localStorage.removeItem(GLOW_KEY); localStorage.removeItem('trade_journal_glass_glow_size'); const r = document.getElementById('glow-size'); if (r) { r.value = 100; r.nextElementSibling.textContent = '%100'; } } catch (e) {}
             applyScale(); applyCustomColors(); readThemeColors(); syncThemePanel(); syncSkinUI(); renderAnalysis();
         }
-        const GLASS_HUES = [[8, 'Bakır'], [28, 'Turuncu'], [150, 'Yeşil'], [185, 'Turkuaz'], [215, 'Mavi'], [265, 'Mor'], [325, 'Pembe'], [-1, 'Açık gri'], [-2, 'Koyu gri'], [-3, 'İnci beyazı']];
+        const GLASS_HUES = [[8, 'Bakır'], [28, 'Turuncu'], [150, 'Yeşil'], [185, 'Turkuaz'], [215, 'Mavi'], [265, 'Mor'], [325, 'Pembe'], [-1, 'Açık gri'], [-2, 'Koyu gri'], [-3, 'İnci beyazı'], [-4, 'Buz']];
         /* gri camda renk doygunluğu yoktur; tonlar doğrudan parlaklıkla belirlenir */
         const GLASS_GRAYS = {
             '-1': { light: { a: 48, a2: 40, deep: 56, mid: 72, top: 84, lite: 96, pale: 96, solid: 90, beam: 78, card: 97, s2: 92 },
@@ -10503,10 +10507,10 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
             return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
         }
-        function glassHue() { let h = 8; try { const v = parseInt(localStorage.getItem(HUE_KEY), 10); if (v >= -3 && v <= 360) h = v; } catch (e) {} return h; }
+        function glassHue() { let h = 8; try { const v = parseInt(localStorage.getItem(HUE_KEY), 10); if (v >= -4 && v <= 360) h = v; } catch (e) {} return h; }
         function isGlassDark() { return document.documentElement.getAttribute('data-glass') === 'dark'; }
-        function glassPos() { if (document.documentElement.hasAttribute('data-pearl') && !isGlassDark() && !curPalId()) return '#0f7f6b'; const id = curPalId(); if (id) return palPN(id, palSurface(palResolve(id, palMode()))).pos; return isGlassDark() ? '#3d9bf0' : '#0e60a0'; }
-        function glassNeg() { if (document.documentElement.hasAttribute('data-pearl') && !isGlassDark() && !curPalId()) return '#c03d66'; const id = curPalId(); if (id) return palPN(id, palSurface(palResolve(id, palMode()))).neg; return isGlassDark() ? '#ff4d6a' : '#d1243f'; }
+        function glassPos() { if (glassHue() === -4 && !curPalId()) return '#3ddc97'; if (document.documentElement.hasAttribute('data-pearl') && !isGlassDark() && !curPalId()) return '#0f7f6b'; const id = curPalId(); if (id) return palPN(id, palSurface(palResolve(id, palMode()))).pos; return isGlassDark() ? '#3d9bf0' : '#0e60a0'; }
+        function glassNeg() { if (glassHue() === -4 && !curPalId()) return '#ff6b7a'; if (document.documentElement.hasAttribute('data-pearl') && !isGlassDark() && !curPalId()) return '#c03d66'; const id = curPalId(); if (id) return palPN(id, palSurface(palResolve(id, palMode()))).neg; return isGlassDark() ? '#ff4d6a' : '#d1243f'; }
         function glassApplyHue() {
             const h = glassHue(), dk = isGlassDark(), st = document.documentElement.style;
             const P = dk
@@ -10519,6 +10523,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             if (gray) { P.tx = hsl2rgb(0, 0, dk ? 95 : 9); P.mu = hsl2rgb(0, 0, dk ? 83 : 18); }
             const inci = h === -3 && !dk;
             document.documentElement.toggleAttribute('data-pearl', inci);
+            document.documentElement.toggleAttribute('data-ice', h === -4);
+            if (h === -4) Object.assign(P, { a: [158, 220, 255], a2: [112, 194, 242], deep: [14, 22, 32], mid: [20, 31, 43], top: [28, 42, 56], lite: [56, 84, 108], pale: [34, 50, 66], tx: [242, 247, 251], mu: [183, 198, 212], solid: [28, 42, 56], beam: [34, 52, 70] });
             if (inci) Object.assign(P, { a: [111, 104, 140], a2: [90, 83, 118], deep: [176, 170, 188], mid: [232, 228, 234], top: [246, 243, 242], lite: [255, 255, 255], pale: [255, 253, 251], tx: [42, 40, 51], mu: [80, 74, 92], solid: [247, 244, 245], beam: [222, 214, 236] });
             Object.keys(P).forEach(k => st.setProperty('--g-' + k, P[k].join(',')));
             const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), rg = (c, al) => 'rgba(' + c.join(',') + ',' + al + ')';
@@ -10612,16 +10618,18 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             glassGlowSave(g); glassApplyGlow(); syncGlowUI();
         }
         function setGlassHue(v) {
-            v = Math.max(-3, Math.min(360, parseInt(v, 10) || 0));
+            v = Math.max(-4, Math.min(360, parseInt(v, 10) || 0));
             try { localStorage.setItem(HUE_KEY, String(v)); } catch (e) {}
             if (gs && gs.pal) { gs.pal = null; gsSave(); applyCustomColors(); }   // cam rengi seçilince palet kapanır
-            if (v === -3 && isGlassDark()) setSkin('glassy', '');   // inci beyazı açık zemin
+            if (v === -3 && isGlassDark()) setSkin('glassy', '');
+            if (v === -4) setSkin('glassy', 'dark');        // buz yalnız koyu zeminde   // inci beyazı açık zemin
             glassApplyHue(); syncSkinUI(); renderPalettes();
             clearTimeout(window.__hueT); window.__hueT = setTimeout(() => { readThemeColors(); renderAnalysis(); }, 250);
         }
         const GMODE_KEY = 'trade_journal_glass_mode';
         function sbKey() { return SB_KEY + (isGlassy() ? '_glassy' : '_normal'); }
-        function sbWanted() {   // kayıtlı tercih yoksa: Glassy'de daraltılmış, normalde açık
+        function sbWanted() {
+            if (window.innerWidth > 768 && window.innerWidth < 1280) return true;   // ara genişlikte hep ikon şeridi   // kayıtlı tercih yoksa: Glassy'de daraltılmış, normalde açık
             let v = null; try { v = localStorage.getItem(sbKey()); } catch (e) {}
             if (v === '1') return true; if (v === '0') return false;
             return isGlassy();
@@ -10631,6 +10639,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const rt = document.documentElement;
             rt.classList.add('theme-switching'); clearTimeout(window.__thT); window.__thT = setTimeout(() => rt.classList.remove('theme-switching'), 700);
             let gm = mode; if (gm === undefined) { try { gm = localStorage.getItem(GMODE_KEY); } catch (e) {} }
+            if (s === 'glassy' && glassHue() === -4) gm = 'dark';
             if (s === 'glassy') { rt.setAttribute('data-skin', 'glassy'); if (gm === 'dark') rt.setAttribute('data-glass', 'dark'); else rt.removeAttribute('data-glass'); }
             else { rt.removeAttribute('data-skin'); rt.removeAttribute('data-glass'); }
             try { localStorage.setItem(SKIN_KEY, s === 'glassy' ? 'glassy' : ''); if (s === 'glassy') localStorage.setItem(GMODE_KEY, gm === 'dark' ? 'dark' : ''); } catch (e) {}
@@ -10640,8 +10649,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         /* Glassy düğmesi: 1. basış → Koyu gri (karanlık mod); sonraki basış → Bakır (gündüz modu); sonra tekrar Koyu gri.
            Glassy'den çıkış: güneş/ay düğmesi veya tema paneli */
         function toggleGlassy() {
-            // döngü: koyu gri (-2) → açık bakır (8) → inci beyazı (-3) → koyu gri
-            const h = !isGlassy() ? -2 : isGlassDark() ? 8 : (glassHue() === -3 ? -2 : -3), toDark = h === -2;
+            // döngü: koyu gri (-2) → açık bakır (8) → inci beyazı (-3) → buz (-4) → koyu gri
+            const h = !isGlassy() || glassHue() === -4 ? -2 : isGlassDark() ? 8 : (glassHue() === -3 ? -4 : -3), toDark = h === -2 || h === -4;
             try { localStorage.setItem(HUE_KEY, String(h)); } catch (e) {}
             if (gs && gs.pal) { gs.pal = null; gsSave(); }                              // seçili palet varsa cam rengi öncelik alsın
             setSkin('glassy', toDark ? 'dark' : '');
@@ -10688,14 +10697,15 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const cur = isGlassy() ? 'glassy' : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
             document.querySelectorAll('#skin-seg button').forEach(b => b.classList.toggle('active', b.dataset.skin === cur));
             const gb = document.getElementById('glass-toggle-btn');
-            const gq = document.getElementById('glass-quick-btn'); if (gq) { gq.classList.toggle('active', isGlassy()); gq.classList.toggle('dark', isGlassy() && isGlassDark()); gq.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (isGlassDark() ? 'Açık bakıra geç' : glassHue() === -3 ? 'Koyu griye geç' : 'İnci beyazına geç'); }
-            if (gb) { gb.classList.toggle('active', isGlassy()); gb.classList.toggle('dark', isGlassy() && isGlassDark()); gb.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (isGlassDark() ? 'Açık bakıra geç' : glassHue() === -3 ? 'Koyu griye geç' : 'İnci beyazına geç'); }
+            const gq = document.getElementById('glass-quick-btn'); if (gq) { gq.classList.toggle('active', isGlassy()); gq.classList.toggle('dark', isGlassy() && isGlassDark()); gq.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (glassHue() === -4 ? 'Koyu griye geç' : isGlassDark() ? 'Açık bakıra geç' : glassHue() === -3 ? 'Buz moduna geç' : 'İnci beyazına geç'); }
+            if (gb) { gb.classList.toggle('active', isGlassy()); gb.classList.toggle('dark', isGlassy() && isGlassDark()); gb.title = !isGlassy() ? 'Glassy koyu gri modunu aç' : (glassHue() === -4 ? 'Koyu griye geç' : isGlassDark() ? 'Açık bakıra geç' : glassHue() === -3 ? 'Buz moduna geç' : 'İnci beyazına geç'); }
             const h = glassHue(), r = document.getElementById('hue-range'); if (r) r.value = h;
             document.querySelectorAll('#hue-row button').forEach(b => b.classList.toggle('on', parseInt(b.dataset.h, 10) === h));
             syncGlowUI();
             const mb = document.getElementById('matte-toggle-btn'); if (mb) { mb.classList.toggle('active', !isGlassy()); mb.classList.toggle('dark', !isGlassy() && document.documentElement.getAttribute('data-theme') === 'dark'); mb.title = isGlassy() ? 'Matte temasına geç' : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'Aydınlık moda geç' : 'Koyu moda geç'); }
         }
         function sbToggle() {
+            if (document.body.classList.contains('mid-layout')) return;
             const c = !document.body.classList.contains('sb-collapsed');
             const run = () => { document.body.classList.toggle('sb-collapsed', c); };
             flyHide();
@@ -11157,7 +11167,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         ensurePalet5(colorState);
         /* Matte: gündüz = 5 numaralı palet, gece = 1 numaralı palet */
         const DAY_PAL = (colorState.customPals[0] || { id: 100 }).id, NIGHT_PAL = 4;   // 5. ve 1. palet kartı
-        if (window.__todFresh) { colorState.pal = DAY_PAL; colorState.slot = -1; colorState.pnCustom = false; colorState.bgGrad = false; try { localStorage.setItem(COLORSTATE_KEY, JSON.stringify(colorState)); } catch (e) {} }   // yenilemede seçili palet kalır
+        if (window.__todFresh) { colorState.pal = window.__todNight ? NIGHT_PAL : DAY_PAL; colorState.slot = -1; colorState.pnCustom = false; colorState.bgGrad = false; try { localStorage.setItem(COLORSTATE_KEY, JSON.stringify(colorState)); } catch (e) {} }   // yenilemede seçili palet kalır
         function saveColorState() {
             try { localStorage.setItem(COLORSTATE_KEY, JSON.stringify(colorState)); } catch (e) {}
         }
@@ -11467,8 +11477,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const PN = (PL && !colorState.pnCustom) ? palPN(curPalId(), PL) : null;   // palet açıkken kazanç/kayıp rengi paletten gelir
             /* matte karanlık: neumorphic'teki yumuşak yeşil / turuncu (elle seçilen renk varsa o kalır) */
             const soft = !light && !isGlassy() && !document.documentElement.hasAttribute('data-neu') && !colorState.pnCustom;
-            const pos = isGlassy() ? ((gs && gs.pos) || glassPos()) : soft ? '#8fcfa6' : (PN ? PN.pos : (colorState.pos || DEFAULT_POS));
-            const neg = isGlassy() ? ((gs && gs.neg) || glassNeg()) : soft ? '#ff9f43' : (PN ? PN.neg : (colorState.neg || DEFAULT_NEG));
+            const pos = isGlassy() ? ((glassHue() !== -4 && gs && gs.pos) || glassPos()) : soft ? '#8fcfa6' : (PN ? PN.pos : (colorState.pos || DEFAULT_POS));
+            const neg = isGlassy() ? ((glassHue() !== -4 && gs && gs.neg) || glassNeg()) : soft ? '#ff9f43' : (PN ? PN.neg : (colorState.neg || DEFAULT_NEG));
             const setCol = (name, fill, darkAmt) => {
                 st.setProperty('--' + name + '-fill', fill);                       // dolgu: seçilen renk aynen
                 st.setProperty('--' + name, light ? darkenHex(fill, darkAmt) : fill); // yazı: açık zeminde koyulaştır
@@ -11516,8 +11526,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function syncThemePanel() {
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
             const PNp = (!isGlassy() && curPalId() && !colorState.pnCustom) ? palPN(curPalId(), palSurface(palResolve(curPalId(), currentTheme()))) : null;
-            set('tp-pos', isGlassy() ? ((gs && gs.pos) || glassPos()) : (PNp ? PNp.pos : (colorState.pos || DEFAULT_POS)));
-            set('tp-neg', isGlassy() ? ((gs && gs.neg) || glassNeg()) : (PNp ? PNp.neg : (colorState.neg || DEFAULT_NEG)));
+            set('tp-pos', isGlassy() ? ((glassHue() !== -4 && gs && gs.pos) || glassPos()) : (PNp ? PNp.pos : (colorState.pos || DEFAULT_POS)));
+            set('tp-neg', isGlassy() ? ((glassHue() !== -4 && gs && gs.neg) || glassNeg()) : (PNp ? PNp.neg : (colorState.neg || DEFAULT_NEG)));
             set('tp-accent', isGlassy() ? (curPalId() ? palResolve(curPalId(), palMode()).acc : (gs.accent || cssHexVar('--accent') || defAccent())) : (curPalId() ? palResolve(curPalId(), currentTheme()).acc : (colorState.accent || defAccent())));
             const cs = getComputedStyle(document.documentElement);
             set('tp-bubble', (isGlassy() ? gs.bubble : colorState.bubble) || (isGlassy() && isGlassDark() ? '#FFD208' : (cssHexVar('--accent') || defAccent())));
@@ -19641,6 +19651,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             const w = window.innerWidth;
             let base = 16;
             if (w >= SIDE_MIN_WIDTH && w < DESIGN_WIDTH) base = 16 * (w / DESIGN_WIDTH);
+            else if (w > 768 && w < SIDE_MIN_WIDTH) base = 12;
             const k = curFontScale();   // renk panelindeki yazı boyutu
             document.documentElement.style.fontSize = (base * k).toFixed(2) + 'px';
         }
@@ -19673,7 +19684,11 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             const wasMobile = document.body.classList.contains('mobile-layout');
             document.body.classList.toggle('mobile-layout', mobile);
             if (mobile && !wasMobile) renderSidePanels();   // telefonda sağ panel kartları akışın içinde gösterilir
-            const wide = window.innerWidth >= SIDE_MIN_WIDTH;
+            const wide = !mobile;   // 769-1279 px: aynı düzen, sol menü ikon şeridi
+            const mid = wide && window.innerWidth < SIDE_MIN_WIDTH, wasMid = document.body.classList.contains('mid-layout');
+            document.body.classList.toggle('mid-layout', mid);
+            if (mid) document.body.classList.add('sb-collapsed');
+            else if (wasMid) document.body.classList.toggle('sb-collapsed', sbWanted());
             statCardsArrange(wide);
             const isWide = document.body.classList.contains('wide-layout');
             if (wide === isWide) { jrPlaceBar(wide); if (typeof applyLayout === 'function') applyLayout(); return; }
@@ -20235,7 +20250,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             const wide = document.body.classList.contains('wide-layout');
             ['left', 'main', 'right'].forEach(k => {
                 const el = LAYOUT_WIN[k].el(); if (!el) return;
-                const o = wide ? layoutState[k] : null;
+                const o = (wide && !document.body.classList.contains('mid-layout')) ? layoutState[k] : null;
                 el.style.translate = (o && (o.x || o.y)) ? `${o.x || 0}px ${o.y || 0}px` : '';
                 el.style.width = (o && o.w) ? o.w + 'px' : '';
                 el.style.maxWidth = (o && o.w) ? 'none' : '';
@@ -20341,7 +20356,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
         function layoutEditStart() {
             stRemember();
             closeSettingsPanel();
-            if (!document.body.classList.contains('wide-layout')) { showToast('Pencere düzeni yalnızca geniş ekranda (1280 px ve üzeri) düzenlenebilir'); stReopen(); return; }
+            if (!document.body.classList.contains('wide-layout') || document.body.classList.contains('mid-layout')) { showToast('Pencere düzeni yalnızca geniş ekranda (1280 px ve üzeri) düzenlenebilir'); stReopen(); return; }
             document.body.classList.add('layout-edit');
             layoutOpenedPanel = !isAnalysisOpen();   // panel kapalıysa düzenleme bitince tekrar kapatılır
             layoutFrames();
@@ -28487,6 +28502,8 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 28, date: '25 Aralık 2026', items: ['Açılış teması saate göre: 06:00-18:00 arası Matte gündüz, 18:00-06:00 arası Neumorphic 3. mod.'] },
+        { id: 27, date: '25 Aralık 2026', items: ['Daraltılmış bilgisayar penceresinde menü ikon şeridi oluyor; haftalık / aylık grafik penceresi orta panelin ölçüsünde açılıyor.'] },
         { id: 26, date: '25 Aralık 2026', items: ['Performans grafiklerine Grup seçeneği: istediğin işlem sayısı, hafta ya da ay aralığıyla gruplama.'] },
         { id: 25, date: '25 Aralık 2026', items: ['İşlem ekranında butonlar yenilendi: sarı buton yalnız kaçırılan işlemler açıkken görünüyor; BE / ULO renkleri ve seans butonları daha belirgin.'] },
         { id: 24, date: '25 Aralık 2026', items: ['Gün analizi ve işlem penceresi bilgisayarda 3 görsel genişliğinde.', 'HOTD / LOTD kaydederken diğer saat silinmiyor; Enter doğrudan kaydediyor, saat rakamları büyüdü.'] },
@@ -28914,5 +28931,83 @@ html:not([data-skin="glassy"]):not([data-neu]):not([data-theme="dark"]) #entry-m
 html:not([data-skin="glassy"]):not([data-neu]):not([data-theme="dark"]) #entry-modal .quick-buttons .btn-ulo:not(#x) { background: color-mix(in srgb, #8b5cd6 30%, #fff) !important; color: #46237d !important; box-shadow: inset 0 0 0 1.5px #8b5cd6, 0 2px 5px rgba(0,0,0,.14) !important; }
 html:not([data-skin="glassy"]):not([data-neu]):not([data-theme="dark"]) #entry-modal :is(#entry-session-picker .session-btn:not(.active), .btn-add):not(#x) { background: #fff !important; box-shadow: 0 2px 5px rgba(0,0,0,.14); border: 1px solid rgba(0,0,0,.22) !important; color: #14161c !important; }
 </style>
+<style id="ice-css">
+/* Glassy · Buz: düz lacivert zemin, buz mavisi vurgu, turkuaz-yeşil kâr / mercan zarar */
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z){--bg-color:#0e1620!important;--card-bg:#16222f!important;--surface-2:#1c2a38!important;--float-bg:rgba(22,34,47,.94)!important;--canvas-tip-bg:rgba(14,22,32,.97)!important;
+--card-border:rgba(190,225,255,.13)!important;--btn-bg:rgba(190,225,255,.09)!important;--btn-hover:rgba(190,225,255,.17)!important;
+--text-main:#f2f7fb!important;--btn-text:#f2f7fb!important;--hm-text:#f2f7fb!important;--canvas-text:#f2f7fb!important;--text-muted:#b7c6d4!important;--canvas-muted:#b7c6d4!important;
+--accent:#9edcff!important;--accent-hover:#70c2f2!important;--on-accent:#08202f!important;--chart-line:#9edcff!important;--line-blue:#9edcff!important;--line-red:#ff6b7a!important;--badge-text:#bfe7ff!important;
+--accent-soft:rgba(158,220,255,.16)!important;--accent-soft-2:rgba(158,220,255,.08)!important;--accent-line:rgba(158,220,255,.5)!important;--accent-glow:rgba(158,220,255,.28)!important;
+--green:#3ddc97!important;--green-fill:#3ddc97!important;--green-bg:rgba(61,220,151,.16)!important;--green-line:rgba(61,220,151,.42)!important;
+--red:#ff6b7a!important;--red-fill:#ff6b7a!important;--red-bg:rgba(255,107,122,.16)!important;--red-line:rgba(255,107,122,.42)!important;
+--bubble-c:var(--bubble,#9edcff);--bubble-on:var(--bubble-text,#08202f)}
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z),:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body{background:#0e1620!important}
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body :is(.stat-card,.header-controls,.calendar-container,.year-filter-bar,.side-card,.day-analysis-panel),:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body.wide-layout #glass-quote{background:rgba(28,42,56,.72)!important;border-color:rgba(190,225,255,.13)!important}
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body.wide-layout .main-col{background:rgba(22,34,47,.5)!important}
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body.wide-layout:not(.sb-collapsed) #side-left{background:#16222f!important}
+/* Toplam R: buz kartı, koyu yazı; kâr-zarar işareti rakamın kendisinden okunur */
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body .stats-container>.stats-row-5:first-child .stat-card:first-child{--text-main:#08202f;--text-muted:#173a52;--green:#08202f;--red:#08202f;background:linear-gradient(140deg,#c5ebff,#86cdf7)!important;color:#08202f!important}
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body .stats-container>.stats-row-5:first-child .stat-card:first-child *{color:#08202f!important}
+/* seçili düğmeler: buz zemin üstünde koyu yazı */
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body :is(.year-btn.active,.unit-btn.active,.mode-btn.active,.nav-btn.today-btn,.an-tab.active,.menu-item.active,.day-filter-btn.active,.session-btn.active,.simx-tab.active,.edu-tab.active,.gl-item.active,.gl-cat.active,.ask-m.u){background:#9edcff!important;color:#08202f!important}
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body .gl-item.active :is(.gl-badge,.edu-no){color:#08202f!important}
+/* bugünün numarası */
+:root[data-ice][data-skin="glassy"]:not([data-gpal]):not(#x):not(#y):not(#z) body .day-cell.is-today .day-num{color:#08202f!important}
+</style>
+<style id="mid-css">
+/* 769-1279 px: ikon şeridi + orta panel; sağ sütun kartları takvimin altında */
+:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) #sb-toggle{display:none!important}
+:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .app-layout{grid-template-columns:96px minmax(0,1fr)!important;grid-template-rows:100% auto!important;gap:14px!important;height:100%;min-height:0;overflow-y:auto;scrollbar-width:none}
+:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) #side-left{grid-column:1!important;grid-row:1!important;position:sticky;top:0;height:100%;max-height:100%!important;align-self:start}
+:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .main-col{grid-column:2!important;grid-row:1!important;height:100%;min-height:0;min-width:0;overflow-y:auto}
+:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .calendar-grid{min-width:0!important}
+:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) #side-right{grid-column:2!important;grid-row:2!important;max-height:none!important;overflow:visible!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start;gap:14px}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) #side-right{display:none!important}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .app-layout{grid-template-rows:100%!important}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .main-col{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:max-content;padding:14px!important;border-radius:28px}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .main-col>*,html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .stats-container>*{grid-column:1/-1!important;grid-row:auto!important}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .stats-more-btn{position:static!important;transform:none!important;justify-self:center!important}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .calendar-container{height:620px;order:2}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .header-controls{order:1}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) #glass-rcol{order:3;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start;overflow:visible!important}
+:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .stats-row-5{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))!important;min-width:0}
+:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .stat-value{white-space:nowrap}
+/* dar orta panelde stat kartları taşmasın: rakam kart genişliğine göre küçülür */
+:root body.wide-layout:not(#x):not(#y):not(#z) .stats-container>.stats-row-5>.stat-card{min-width:0}
+:root body.wide-layout:not(#x):not(#y):not(#z) #card-winloss{container-type:inline-size}
+:root body.wide-layout:not(#x):not(#y):not(#z) #stat-winloss-r{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:baseline;max-width:100%;font-size:min(var(--fs-xl),11.5cqi)!important}
+:root body.wide-layout:not(#x):not(#y):not(#z) #stat-winloss-r>span{white-space:nowrap}
+:root body.wide-layout:not(#x):not(#y):not(#z) #lbl-winloss{display:block;white-space:normal;max-width:100%;text-align:center}
+@media (min-width:769px) and (max-width:1500px){:root body.wide-layout:not(#x):not(#y):not(#z) .stats-container>.stats-row-5>.stat-card{padding-left:8px;padding-right:8px}:root body.wide-layout:not(#x):not(#y):not(#z) .stats-container>.stats-row-5>.stat-card .stat-value{white-space:nowrap}}
+/* haftalık / aylık grafik penceresi orta panelin ölçüsünde */
+@media (min-width:769px){
+#period-charts-modal .modal-content.pcm-dock:not(.pcm-full){position:fixed!important;margin:0!important;box-sizing:border-box;left:var(--pcm-l)!important;top:var(--pcm-t)!important;width:var(--pcm-w)!important;height:var(--pcm-h)!important;max-width:none!important;max-height:none!important;min-width:0}
+}
+@media (max-width:920px){:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .stats-container>.stats-row-5{grid-template-columns:repeat(6,minmax(0,1fr))!important}:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .stats-container>.stats-row-5>.stat-card{grid-column:span 2!important}:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) .stats-container>.stats-row-5>.stat-card:nth-last-child(-n+2){grid-column:span 3!important}}
+html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z) #glass-rcol>*{grid-column:auto!important;grid-row:auto!important}
+</style>
+<script id="pcm-dock">
+(function () {
+    var modal = document.getElementById('period-charts-modal'), main = document.querySelector('.main-col');
+    if (!modal || !main) return;
+    var box = modal.querySelector('.modal-content'), last = '', timer = 0;
+    function fit() {
+        var on = window.innerWidth > 768 && modal.style.display === 'flex';
+        box.classList.toggle('pcm-dock', on);
+        if (!on) { last = ''; return; }
+        var r = main.getBoundingClientRect();
+        var t = Math.max(0, r.top), h = Math.min(window.innerHeight, r.bottom) - t;
+        var v = [r.left, t, r.width, h].map(Math.round), key = v.join(',');
+        if (key === last) return;
+        var redraw = last !== ''; last = key;
+        ['l', 't', 'w', 'h'].forEach(function (n, i) { box.style.setProperty('--pcm-' + n, v[i] + 'px'); });
+        if (redraw) { clearTimeout(timer); timer = setTimeout(prepareAndDrawPeriodCharts, 120); }
+    }
+    new MutationObserver(fit).observe(modal, { attributes: true, attributeFilter: ['style'] });
+    new MutationObserver(function () { requestAnimationFrame(fit); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(main);
+    window.addEventListener('resize', fit);
+})();
+</script>
 </body>
 </html>
