@@ -10681,7 +10681,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         }
         function flyQuick(el) {
             const f = flyEl(), box = f.firstChild; clearTimeout(flyT); yrRestore(); box.innerHTML = '';
-            const defs = [['backup-btn', 'Yedekle', 'exportData()'], ['restore-btn', 'Yükle', "document.getElementById('importFile').click()"], ['theme-toggle-btn', 'Matte', 'toggleMatte()'], ['neu-quick-btn', 'Neumorphic', 'toggleNeu()'], ['glass-quick-btn', 'Glassy', 'toggleGlassy()']];
+            const defs = [['backup-btn', 'Yedekle', 'exportData()'], ['restore-btn', 'Yükle', "document.getElementById('importFile').click()"], ['theme-toggle-btn', 'Matte', 'toggleMatte()'], ['neu-quick-btn', 'Neumorphic', 'toggleNeu()'], ['glass-quick-btn', 'Glassy', 'toggleGlassy()'], ['ipek-quick-btn', 'İpek Işık', 'toggleIpek()']];
             defs.forEach(d => {
                 const src = document.getElementById(d[0]); if (!src) return;
                 const b = document.createElement('button'); b.type = 'button'; b.className = 'fq-btn'; b.title = b.ariaLabel = d[1];
@@ -26173,6 +26173,7 @@ function psimReset() {
                 g.appendChild(tile(bSvg('theme-toggle-btn'), 'Matte', function () { toggleMatte(); }, false, true));
                 g.appendChild(tile(bSvg('neu-quick-btn'), 'Neumorphic', function () { toggleNeu(); }, false, true));
                 g.appendChild(tile(bSvg('glass-quick-btn'), 'Glassy', function () { toggleGlassy(); }, false, true));
+                g.appendChild(tile(bSvg('ipek-quick-btn'), 'İpek Işık', function () { toggleIpek(); }, false, true));
                 g.appendChild(tile(bSvg('theme-colors-btn'), 'Renk teması', function (e) { openPanel('theme', e); }));
                 g.appendChild(tile(bSvg('gs-btn'), 'Ara', function () { gsOpen(); }, true));
                 g.appendChild(tile(bSvg('settings-btn'), 'Tüm ayarlar', function (e) { openPanel('settings', e); }, true));
@@ -28415,6 +28416,8 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 17, date: '24 Aralık 2026', items: ['Gün analizinde boş HOTD / LOTD kartları mobilde ekrana sığıyor.'] },
+        { id: 16, date: '24 Aralık 2026', items: ['Yeni 4. tema: İpek Işık, sıvı cam gece/gündüz düğmesiyle.'] },
         { id: 15, date: '24 Aralık 2026', items: ['Saat seçicide dakikalar 00, 15, 30, 45; bilgisayarda rakam tuşlarıyla da giriliyor.'] },
         { id: 14, date: '24 Aralık 2026', items: ['Saat girişi yeni iOS tarzı tekerlekli seçiciyle yapılıyor.', 'Matte modda seans ve hesap butonları zeminden ayrışıyor.', 'Yenilikler penceresi boşluğa tıklayınca kapanıyor.'] },
         { id: 13, date: '24 Aralık 2026', items: ['Gün analizi ve işlem ekranı küçük pencerede açılabiliyor.', 'Lot küçük penceresi telefonda da var; köşesinden boyutlanıyor.', 'Mobilde çimdikle yalnız grafik yakınlaşıyor.', 'Kalabalık çizgi grafiklerde noktalar kaldırıldı; orta düğme açık pencereleri kapatıyor.'] },
@@ -28633,5 +28636,64 @@ input.it-in { cursor: pointer; text-align: center; font-variant-numeric: tabular
     document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('it-in')) { e.preventDefault(); e.stopPropagation(); ac(e.target); } }, true);
 })();
 </script>
+<style id="ipek-css">
+/* 4. tema: İpek Işık (yalnızca html[data-ipek] iken) */
+html[data-ipek]:not([data-skin]), html[data-ipek]:not([data-skin]) body { --bg-color:#f3eee8!important;--card-bg:#fbf8f4!important;--btn-bg:#ede6de!important;--text-main:#2b241f!important;--text-muted:#7d7068!important;--accent:#8a6d58!important;--green:#4f7a5c!important;--red:#b0553f!important;--border-color:rgba(122,100,82,.18)!important; }
+html[data-ipek]:not([data-skin])[data-theme="dark"], html[data-ipek]:not([data-skin])[data-theme="dark"] body { --bg-color:#0b0a09!important;--card-bg:#171412!important;--btn-bg:#26211d!important;--text-main:#f4ede4!important;--text-muted:#a89a8d!important;--accent:#c9a98c!important;--green:#8fbf9b!important;--red:#e08a72!important;--border-color:rgba(230,205,180,.16)!important; }
+html[data-ipek]:not([data-skin]) { background:var(--bg-color)!important; }
+html[data-ipek]:not([data-skin]) body { background:transparent!important; }
+#ipek-bg, #ipek-sw { display:none; }
+html[data-ipek]:not([data-skin]) #ipek-bg { display:block; position:fixed; inset:-6%; z-index:-1; pointer-events:none; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%201000%201600%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27b%27%20x%3D%27-20%25%27%20y%3D%27-20%25%27%20width%3D%27140%25%27%20height%3D%27140%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2728%27/%3E%3C/filter%3E%3C/defs%3E%3Crect%20width%3D%271000%27%20height%3D%271600%27%20fill%3D%27%23f3eee8%27/%3E%3Cg%20fill%3D%27none%27%20filter%3D%27url%28%23b%29%27%3E%3Cpath%20d%3D%27M-100%20500C200%20900%20450%20960%20650%20760S900%20420%201100%20380%27%20stroke%3D%27%23d9c3ae%27%20stroke-width%3D%27150%27%20opacity%3D%27.5%27/%3E%3Cpath%20d%3D%27M-100%201500C250%201380%20350%201000%20640%20900S950%20760%201100%20640%27%20stroke%3D%27%23d9c3ae%27%20stroke-width%3D%27220%27%20opacity%3D%27.35%27/%3E%3Cpath%20d%3D%27M-100%20490C200%20890%20450%20950%20650%20750S900%20410%201100%20370M-100%201480C250%201360%20350%20980%20640%20880%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%2714%27%20opacity%3D%27.8%27/%3E%3C/g%3E%3C/svg%3E") center/cover; animation:ipek-akis 40s ease-in-out infinite alternate; }
+html[data-ipek]:not([data-skin])[data-theme="dark"] #ipek-bg { background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%201000%201600%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27b%27%20x%3D%27-20%25%27%20y%3D%27-20%25%27%20width%3D%27140%25%27%20height%3D%27140%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%2728%27/%3E%3C/filter%3E%3C/defs%3E%3Crect%20width%3D%271000%27%20height%3D%271600%27%20fill%3D%27%230b0a09%27/%3E%3Cg%20fill%3D%27none%27%20filter%3D%27url%28%23b%29%27%3E%3Cpath%20d%3D%27M-100%20500C200%20900%20450%20960%20650%20760S900%20420%201100%20380%27%20stroke%3D%27%237a6150%27%20stroke-width%3D%27150%27%20opacity%3D%27.5%27/%3E%3Cpath%20d%3D%27M-100%201500C250%201380%20350%201000%20640%20900S950%20760%201100%20640%27%20stroke%3D%27%237a6150%27%20stroke-width%3D%27220%27%20opacity%3D%27.35%27/%3E%3Cpath%20d%3D%27M-100%20490C200%20890%20450%20950%20650%20750S900%20410%201100%20370M-100%201480C250%201360%20350%20980%20640%20880%27%20stroke%3D%27%23e8cdb2%27%20stroke-width%3D%2714%27%20opacity%3D%27.8%27/%3E%3C/g%3E%3C/svg%3E"); }
+@keyframes ipek-akis { to { transform:translate3d(2.5%,-2%,0) scale(1.04); } }
+@media (prefers-reduced-motion:reduce) { #ipek-bg { animation:none!important; } }
+html[data-ipek]:not([data-skin]) :is(.stat-card,.an-card,.side-card,.calendar-container,.day-cell) { border:1px solid var(--border-color)!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 24px rgba(30,20,10,.12)!important; }
+html[data-ipek]:not([data-skin]) :is(.stat-card,.side-card,.calendar-container) { background:color-mix(in srgb,var(--card-bg) 82%,transparent)!important; -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3); }
+html[data-ipek]:not([data-skin]) :is(.action-btn,.session-btn.active,.jr-accpick) { border:1px solid var(--border-color)!important; box-shadow:inset 0 1px 1px rgba(255,255,255,.28),inset 0 -3px 8px rgba(120,95,75,.14)!important; }
+html[data-ipek]:not([data-skin]) :is(.session-picker,.session-btn) { border-radius:999px!important; }
+/* sıvı cam gece/gündüz düğmesi */
+html[data-ipek]:not([data-skin]) #ipek-sw { display:grid; grid-template-columns:1fr 1fr; position:fixed; right:14px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); z-index:900; width:104px; height:46px; padding:4px; box-sizing:border-box; border-radius:999px; cursor:pointer; color:var(--text-main); border:1px solid var(--border-color); background:color-mix(in srgb,var(--card-bg) 55%,transparent); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 10px 26px rgba(0,0,0,.25); }
+@media (max-width:768px) { html[data-ipek]:not([data-skin]) #ipek-sw { bottom:calc(86px + env(safe-area-inset-bottom,0px)); } }
+#ipek-sw i { position:absolute; top:3px; left:3px; width:49px; height:38px; border-radius:999px; background:rgba(255,255,255,.2); box-shadow:inset 0 2px 3px rgba(255,255,255,.55),inset 0 -4px 9px rgba(120,95,75,.3),0 3px 9px rgba(0,0,0,.2); transition:transform .45s cubic-bezier(.34,1.45,.5,1),width .2s; }
+#ipek-sw:active i { width:58px; }
+html[data-theme="dark"] #ipek-sw i { transform:translateX(47px); }
+html[data-theme="dark"] #ipek-sw:active i { transform:translateX(38px); }
+#ipek-sw span { position:relative; display:grid; place-items:center; }
+</style>
+<div id="ipek-bg" aria-hidden="true"></div>
+<button type="button" id="ipek-sw" aria-label="Gece / gündüz"><i></i><span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></span><span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></span></button>
+<script id="ipek-js">
+(function () {
+    var r = document.documentElement, K = 'trade_journal_ipek';
+    var pick = window.pickSkin, matte = window.toggleMatte, neu = window.toggleNeu, glass = window.toggleGlassy, gunes = window.toggleTheme;
+    function on() { return r.hasAttribute('data-ipek'); }
+    function kaydet(v) { try { localStorage.setItem(K, v ? '1' : ''); } catch (e) {} }
+    function kapat() { if (!on()) return; r.removeAttribute('data-ipek'); kaydet(false); if (typeof renderAnalysis === 'function') renderAnalysis(); }
+    function mod() { return r.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+    function cevir() { pick(mod() === 'dark' ? 'light' : 'dark'); }
+    window.toggleIpek = function () {
+        if (on()) { cevir(); return; }
+        var m = mod();
+        if (r.hasAttribute('data-neu')) matte();   // neumorfikten çık
+        r.setAttribute('data-ipek', ''); kaydet(true); pick(m);
+    };
+    window.pickSkin = function () { kapat(); return pick.apply(this, arguments); };
+    window.toggleMatte = function () { if (on()) { kapat(); return; } return matte.apply(this, arguments); };
+    window.toggleNeu = function () { kapat(); return neu.apply(this, arguments); };
+    window.toggleGlassy = function () { kapat(); return glass.apply(this, arguments); };
+    window.toggleTheme = function () { if (on()) { cevir(); return; } return gunes.apply(this, arguments); };
+    new MutationObserver(function () { if (r.hasAttribute('data-skin') || r.hasAttribute('data-neu')) kapat(); }).observe(r, { attributes: true, attributeFilter: ['data-skin', 'data-neu'] });
+    document.getElementById('ipek-sw').onclick = function (e) { e.stopPropagation(); cevir(); };
+    var g = document.getElementById('glass-quick-btn');
+    if (g) g.insertAdjacentHTML('afterend', '<button class="action-btn icon-btn" id="ipek-quick-btn" onclick="toggleIpek()" title="İpek Işık teması" aria-label="İpek Işık teması"><svg class="ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9c4-5 8 4 12 0s5-2 6-1M3 16c4-5 8 4 12 0s5-2 6-1"/></svg></button>');
+    try { if (localStorage.getItem(K) === '1' && !r.hasAttribute('data-skin') && !r.hasAttribute('data-neu')) r.setAttribute('data-ipek', ''); } catch (e) {}
+})();
+</script>
+<style id="hl-fit-css">
+/* Gün analizi HOTD/LOTD: boş kartlar dar ekrana sığsın */
+#wk-modal .wk-hl2:not(.ed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#wk-modal .wk-hl2:not(.ed) > .wk-row { min-width: 0; box-sizing: border-box; align-items: stretch; gap: 8px; padding: 12px 10px; }
+#wk-modal .wk-hl2:not(.ed) > .wk-row :is(input.wk-in, .wk-btn) { flex: none; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; min-height: 40px; margin: 0; text-align: center; }
+</style>
 </body>
 </html>
