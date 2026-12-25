@@ -7004,6 +7004,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                         <button class="menu-item" data-key="xan" data-tool="radj" onclick="menuOpenTool('xan','radj')">Risk-Ayarlı Metrikler</button>
                         <button class="menu-item" data-key="cmp" onclick="menuOpen('cmp')">Profil Karşılaştırma</button>
                         <button class="menu-item" data-key="shugyo" onclick="menuOpen('shugyo')">Shugyo</button>
+                        <button class="menu-item" data-key="y26" onclick="menuOpen('y26')">2026 Analizi</button>
                     </div></div></div>
                 </div>
                 <div class="menu-group" data-group="dd">
@@ -11961,6 +11962,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
         /* ---------- Analiz paneli (menüden açılır) ---------- */
         const ANALYSES = {
+            y26:     { title: '2026 Analizi' },
             day:     { title: 'Gün Analizi' },
             session: { title: 'Seans Analizi' },
             heat:    { title: 'Isı Haritası' },
@@ -12594,6 +12596,96 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             try { openAnalysis(ANALYSIS_KEYS[(i + d + ANALYSIS_KEYS.length) % ANALYSIS_KEYS.length]); } finally { panelNoPush = false; }
         }
 
+        /* ---------- 2026 Analizi ---------- */
+        function y26Go(k, tool) {
+            if (tool) { if (k === 'sims') simxState.simTab = tool; else simxState.xaTab = tool; simxSave(); }
+            openAnalysis(k);
+        }
+        function buildY26HTML() {
+            const db = viewDb(), T = [];
+            Object.keys(db).sort().forEach(d => { if (d.slice(0, 4) === '2026') (db[d] || []).forEach(t => T.push({ d: d, r: +t.r || 0, s: t.s })); });
+            if (!T.length) return '<p>2026 yılında kayıtlı işlem yok.</p>';
+            const sum = a => a.reduce((x, t) => x + t.r, 0);
+            const st = a => {
+                const W = a.filter(t => t.r > 0), L = a.filter(t => t.r < 0), den = includeBEInStats ? a.length : W.length + L.length;
+                const gw = sum(W), gl = -sum(L);
+                return { n: a.length, net: sum(a), w: W.length, l: L.length, wr: W.length + L.length ? W.length / (W.length + L.length) * 100 : 0,
+                    exp: den ? sum(a) / den : 0, aw: W.length ? gw / W.length : 0, al: L.length ? gl / L.length : 0, pf: gl ? gw / gl : null };
+            };
+            const f = (v, k) => (v > 0 ? '+' : '') + v.toFixed(k === undefined ? 2 : k) + ' R';
+            const col = v => v >= 0 ? '#3fb27f' : '#e8743b';
+            const A = st(T);
+            const group = (keys, fn, names) => keys.map((k, i) => Object.assign({ name: names[i] }, st(T.filter(t => fn(t) === k)))).filter(g => g.n);
+            const dt = t => new Date(t.d + 'T12:00:00');
+            const MN = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+            const months = group(MN.map((m, i) => i), t => dt(t).getMonth(), MN);
+            const days = group([1, 2, 3, 4, 5], t => dt(t).getDay(), ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma']);
+            const sess = group(['01', '05', '09'], t => t.s, ['01:00', '05:00', '09:00']);
+            let eq = 0, peak = 0, dd = 0, ws = 0, ls = 0, mw = 0, ml = 0;
+            const curve = [0];
+            T.forEach(t => {
+                eq += t.r; curve.push(eq); peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq);
+                if (t.r > 0) { ws++; ls = 0; } else if (t.r < 0) { ls++; ws = 0; }
+                mw = Math.max(mw, ws); ml = Math.max(ml, ls);
+            });
+            const mean = A.net / T.length, sd = Math.sqrt(T.reduce((x, t) => x + (t.r - mean) ** 2, 0) / Math.max(1, T.length - 1));
+            const tv = sd ? mean / sd * Math.sqrt(T.length) : 0;
+            const be = A.aw + A.al ? A.al / (A.aw + A.al) * 100 : 0;
+            const half = Math.floor(T.length / 2), h1 = st(T.slice(0, half)), h2 = st(T.slice(half));
+            const no5 = A.net - T.map(t => t.r).sort((a, b) => b - a).slice(0, 5).reduce((x, r) => x + Math.max(0, r), 0);
+            const posM = months.filter(m => m.net > 0).length;
+            const best = a => a.slice().sort((x, y) => y.exp - x.exp);
+
+            const card = 'background:var(--card-bg);border:1px solid var(--card-border);border-radius:14px;padding:14px;margin-bottom:12px';
+            const link = (txt, k, tool) => `<a class="gl-link" style="cursor:pointer;white-space:nowrap" onclick="y26Go('${k}'${tool ? `,'${tool}'` : ''})">${txt} →</a>`;
+            const sec = (title, links, body) => `<div style="${card}"><div style="display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;margin-bottom:10px"><b>${title}</b><span style="display:flex;flex-wrap:wrap;gap:12px;font-size:var(--fs-sm)">${links}</span></div>${body}</div>`;
+            const kpi = (n, v, c) => `<div style="${card};margin:0;text-align:center"><div style="font-size:var(--fs-xs);color:var(--text-muted)">${n}</div><div style="font-size:22px;font-weight:700;color:${c || 'var(--text-main)'}">${v}</div></div>`;
+            const bars = list => {
+                const max = Math.max(...list.map(g => Math.abs(g.net)), 1);
+                return list.map(g => `<div style="display:grid;grid-template-columns:78px 1fr 76px;gap:8px;align-items:center;margin:6px 0;font-size:var(--fs-sm)"><span>${g.name}</span><div style="height:10px;background:var(--surface-2);border-radius:5px"><div style="height:100%;width:${Math.abs(g.net) / max * 100}%;background:${col(g.net)};border-radius:5px"></div></div><b style="text-align:right;color:${col(g.net)}">${f(g.net, 1)}</b><span></span><span style="grid-column:2/4;color:var(--text-muted);font-size:var(--fs-xs)">${g.n} işlem · WR %${g.wr.toFixed(0)} · beklenti ${f(g.exp)}</span></div>`).join('');
+            };
+            const lo = Math.min(...curve), hi = Math.max(...curve), rg = hi - lo || 1;
+            const pts = curve.map((v, i) => `${(i / (curve.length - 1) * 600).toFixed(1)},${(170 - (v - lo) / rg * 160).toFixed(1)}`).join(' ');
+            const svg = `<svg viewBox="0 0 600 180" style="width:100%;height:auto" role="img" aria-label="2026 equity eğrisi"><polygon points="0,180 ${pts} 600,180" fill="#3fb27f" opacity=".12"/><polyline points="${pts}" fill="none" stroke="#3fb27f" stroke-width="2.5"/></svg>`;
+
+            const S = [], Z = [];
+            (A.exp > 0 ? S : Z).push(`İşlem başı beklenti <b>${f(A.exp)}</b>.`);
+            if (A.aw && A.al) (A.aw / A.al >= 2 ? S : Z).push(`Ortalama kazanç, ortalama kaybın <b>${(A.aw / A.al).toFixed(2)} katı</b>.`);
+            if (A.al && A.al <= 1.05) S.push(`Kayıplar kontrollü: ortalama <b>-${A.al.toFixed(2)} R</b>.`);
+            (A.wr > be ? S : Z).push(`Win rate %${A.wr.toFixed(1)}, başabaş sınırı %${be.toFixed(1)}: pay <b>${(A.wr - be).toFixed(1)} puan</b>.`);
+            (posM / months.length >= .7 ? S : Z).push(`${months.length} ayın <b>${posM}</b> tanesi artıda.`);
+            (no5 > 0 ? S : Z).push(`En iyi 5 işlem çıkarılınca sonuç <b>${f(no5)}</b>.`);
+            [['seans', sess], ['gün', days]].forEach(p => {
+                const b = best(p[1]); if (b.length < 2) return;
+                const x = b[0], y = b[b.length - 1];
+                S.push(`En güçlü ${p[0]}: <b>${x.name}</b> (beklenti ${f(x.exp)}, ${x.n} işlem).`);
+                Z.push(`En zayıf ${p[0]}: <b>${y.name}</b> (beklenti ${f(y.exp)}, ${y.n} işlem).`);
+            });
+            Z.push(`En uzun kayıp serisi <b>${ml} işlem</b>, en büyük drawdown <b>-${dd.toFixed(2)} R</b>.`);
+            (h2.exp >= h1.exp ? S : Z).push(`Beklenti ilk yarıda ${f(h1.exp)}, ikinci yarıda <b>${f(h2.exp)}</b>.`);
+            const list = (title, a, c) => `<div style="${card};margin:0;border-top:3px solid ${c}"><b style="color:${c}">${title}</b><ul style="margin:8px 0 0;padding-left:18px;line-height:1.6">${a.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+
+            const verdict = A.exp <= 0 ? 'Bu yılın verisinde pozitif edge görünmüyor.' : tv >= 2 ? 'Edge güçlü görünüyor: sonucun yalnızca şansla oluşması düşük olasılık.' : 'Sonuç pozitif, ancak şanstan ayırmak için daha fazla işlem gerekiyor.';
+            let miss = [];
+            Object.keys(missedDB || {}).forEach(d => { if (d.slice(0, 4) === '2026') miss = miss.concat(missedDB[d]); });
+            const grid = (min, html) => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(${min}px,1fr));gap:10px;margin-bottom:12px">${html}</div>`;
+
+            return `<div style="max-width:900px;margin:0 auto">
+                <div style="${card};border-left:4px solid ${col(A.exp)}"><div style="font-size:var(--fs-xs);color:var(--text-muted)">2026 KARNESİ · ${T.length} işlem · ${T[0].d} – ${T[T.length - 1].d}</div>
+                    <div style="font-size:34px;font-weight:800;color:${col(A.net)}">${f(A.net)}</div><div>${verdict}</div></div>
+                ${grid(130, kpi('Beklenti', f(A.exp), col(A.exp)) + kpi('Win Rate', '%' + A.wr.toFixed(1)) + kpi('Profit Factor', A.pf === null ? '—' : A.pf.toFixed(2)) + kpi('Max Drawdown', '-' + dd.toFixed(1) + ' R', '#e8743b') + kpi('Net / Drawdown', dd ? (A.net / dd).toFixed(1) : '—') + kpi('t-değeri', tv.toFixed(2)))}
+                ${grid(260, list('Güçlü yönler', S, '#3fb27f') + list('Zayıf / dikkat edilecek yönler', Z, '#e8743b'))}
+                ${sec('Equity eğrisi', link('Seans Equity', 'sesseq') + link('Gün Equity', 'dayeq') + link('Underwater', 'xan', 'uw'), svg)}
+                ${sec('Aylık performans', link('Isı Haritası', 'heat') + link('Kayıp / Kâr Dönemleri', 'period'), bars(months))}
+                ${sec('Seanslar', link('Seans Analizi', 'session'), bars(sess))}
+                ${sec('Günler', link('Gün Analizi', 'day'), bars(days))}
+                ${sec('Edge sağlamlığı', link('Güven Analizi', 'xan', 'conf') + link('Kayan Beklenti', 'xan', 'roll') + link('R Dağılımı', 'dist'),
+                    `<div style="line-height:1.7">Kazanan / kaybeden / BE: <b>${A.w} / ${A.l} / ${T.length - A.w - A.l}</b><br>En uzun kazanç serisi: <b>${mw}</b> · kayıp serisi: <b>${ml}</b><br>Son 30 işlem: <b>${f(st(T.slice(-30)).net)}</b><br><span style="color:var(--text-muted);font-size:var(--fs-sm)">t-değeri 2 ve üzeri genelde anlamlı sayılır. İşlemlerin bağımsız olduğu varsayılır; gelecek için garanti değildir.</span></div>`)}
+                ${sec('Sistem ve risk', link('Monte Carlo', 'sims', 'mc') + link('İşlem Sırası', 'order') + link('Toparlanma Süreleri', 'recovery'),
+                    `<div style="line-height:1.7">Kaçırılan işlemler: <b>${miss.length}</b> adet, toplam <b>${f(sum(miss.map(t => ({ r: +t.r || 0 }))))}</b>${miss.length ? ' (yukarıdaki sonuçlara ayrıca eklenmedi; “kaçırılanları göster” açıksa dahildir)' : ''}.</div>`)}
+            </div>`;
+        }
+
         function renderAnalysisPanel(resetScroll) {
             if (!isAnalysisOpen()) return;
             const body = document.getElementById('an-panel-body');
@@ -12615,6 +12707,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
 
             let html = '';
             switch (analysisKey) {
+                case 'y26': html = buildY26HTML(); break;
                 case 'day': html = buildBarsHTML('day'); break;
                 case 'session': html = buildBarsHTML('session'); break;
                 case 'dayeq': eqKind = 'day'; html = buildEqHTML(); break;
