@@ -7544,6 +7544,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             <div class="chart-stats-banner" id="period-chart-banner">
                 <div class="range-card"><div class="range-title" id="pcm-lbl-total">Toplam R</div><div class="range-val" id="pcm-val-total">-</div></div>
                 <div class="range-card"><div class="range-title">Aktif Dönem</div><div class="range-val" id="pcm-val-count">-</div></div>
+                <div class="range-card" id="pcm-card-wr" style="display:none"><div class="range-title">Win Rate</div><div class="range-val" id="pcm-val-wr">-</div></div>
                 <div class="range-card"><div class="range-title">En İyi Dönem</div><div class="range-val text-green" id="pcm-val-best">-</div></div>
                 <div class="range-card"><div class="range-title">En Kötü Dönem</div><div class="range-val text-red" id="pcm-val-worst">-</div></div>
             </div>
@@ -9642,6 +9643,16 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             document.getElementById('pcm-val-count').innerText = periodType === 'grup' ? `${activeCount} / ${periodChartData.length} Grup` : `${activeCount} / ${periodType === 'week' ? '52' : (periodType === 'day' ? periodChartData.length : '12')} ${periodType === 'day' ? 'Gün' : 'Dönem'}`;
             document.getElementById('pcm-val-best').innerText = bestR === -Infinity ? fmtR(0) : fmtR(bestR);
             document.getElementById('pcm-val-worst').innerText = worstR === Infinity ? fmtR(0) : fmtR(worstR);
+
+            /* Win Rate (yalnız Grup): artıdaki grup / (artı + eksi grup); başa baş ve boş gruplar sayılmaz */
+            const wrKart = document.getElementById('pcm-card-wr');
+            wrKart.style.display = periodType === 'grup' ? '' : 'none';
+            wrKart.parentElement.classList.toggle('pcm-wr', periodType === 'grup');
+            if (periodType === 'grup') {
+                const arti = periodChartData.filter(p => p.r > 1e-9).length, eksi = periodChartData.filter(p => p.r < -1e-9).length;
+                const wr = arti + eksi ? arti * 100 / (arti + eksi) : 0;
+                document.getElementById('pcm-val-wr').innerText = '%' + (Number.isInteger(wr) ? wr : wr.toFixed(1));
+            }
 
             const lineBox = document.getElementById('periodLineChart').parentElement;
             const barBox = document.getElementById('periodBarChart').parentElement;
@@ -27860,7 +27871,7 @@ function guideGloss(id) {
     var GUARD = ('saveEdit startEdit editToMissed editDeleteClick addTrade addULO addCustomTrade removeTrade moveTrade convertToMissed convertToNormal dtConvert dtDelete ' +
         'addMissed delMissed saveLink moveLink editLink deleteLink undoLast importData resetAllData importRemove abRestore abDelete ' +
         'tdSave tdEdit tdNoteInput tdNoteFlush tdNoteSave tdMaeInput ' +
-        'wkPut wkPasteOpen wkPasteSave wkDelLink wkClearAll wkSaveHL wkHLPick wkHLToggle wkHLDel wkToggleEdit wkCfgName wkCfgDel wkCfgMove wkCfgAdd wkCfgPut ' +
+        'wkHoliday wkPut wkPasteOpen wkPasteSave wkDelLink wkClearAll wkSaveHL wkHLPick wkHLToggle wkHLDel wkToggleEdit wkCfgName wkCfgDel wkCfgMove wkCfgAdd wkCfgPut ' +
         'jrSaveAcc jrDelAcc jrSaveEnt jrDelEntry jrArchive jrAdvance jrUnlink jrOverride jrFinAdd jrFinDel ' +
         'shgSaveForm shgDelTask shgRuleAdd shgRuleDel qFav qAddSave qDelCustom ' +
         'podNew podEdit podSubmit podDel podSetCat podMove podSortAll podFixLive podCatAdd podCatRename podCatMove podCatDel ' +
@@ -28362,7 +28373,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
           var had = shots(old), now2 = shots(v), fresh = Object.keys(now2).filter(function (u) { return !(u in had); });
           if (fresh.length) { log.push({ c: daily ? 'shots' : 'wshots', k: key, t: now, q: fresh.length, name: name + ' · ' + fresh.map(function (u) { return now2[u]; }).join(', ') }); added++; }
           /* otomatik dolan HOTD / LOTD saatleri tek başına bildirim üretmez */
-          else if (!old && Object.keys(v).some(function (k) { return k !== 'hi' && k !== 'lo' && k !== 'l_order'; })) { log.push({ c: daily ? 'dayan' : 'weeks', k: key, t: now, name: name }); added++; }
+          else if (!old && Object.keys(v).some(function (k) { return k !== 'hi' && k !== 'lo' && k !== 'l_order' && k !== 'tatil'; })) { log.push({ c: daily ? 'dayan' : 'weeks', k: key, t: now, name: name }); added++; }
           return;
         }
         if (c === 'days' || c === 'missed') {
@@ -28395,6 +28406,14 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
 .hl-ic svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .dw-ic ~ .hl-ic{left:30px}
 @media (max-width:768px){.hl-ic{left:3px;bottom:3px;width:13px;height:13px}.dw-ic ~ .hl-ic{left:19px}}
+.day-cell > .hl-ic{pointer-events:auto;cursor:pointer}
+.day-cell > .hl-ic::after{content:'';position:absolute;inset:-8px}
+#hl-menu{position:fixed;inset:0;z-index:2147481000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45)}
+#hl-menu .hl-card{display:flex;flex-direction:column;gap:10px;width:min(280px,100%);box-sizing:border-box;padding:18px;border-radius:22px;background:var(--card-bg);color:var(--text-main);border:1px solid var(--card-border);box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center}
+#hl-menu b{font-size:1.05rem}
+#hl-menu small{margin:-6px 0 4px;color:var(--text-muted);font-size:.82rem}
+#hl-menu button{min-height:46px;border:0;border-radius:14px;font:600 .95rem inherit;font-family:inherit;cursor:pointer;background:var(--btn-bg);color:var(--text-main)}
+#hl-menu button[data-a="tatil"]{background:var(--accent);color:var(--on-accent,#fff)}
 </style>
 <script id="hl-warn-js">
 (function () {
@@ -28422,7 +28441,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
     var prevDay = formatDate(p), prevWeek = formatDate(m);
     document.querySelectorAll('.day-cell[onclick^="dayClick"]').forEach(function (el) {
       var d = el.getAttribute('onclick').slice(10, 20), wd = new Date(d + 'T00:00:00').getDay();
-      set(el, wd > 0 && wd < 6 && d === prevDay && !full('g:' + d), 'HOTD / LOTD saati eksik');
+      set(el, wd > 0 && wd < 6 && d === prevDay && !full('g:' + d) && !(weeksDB['g:' + d] || {}).tatil, 'HOTD / LOTD saati eksik');
     });
     document.querySelectorAll('.weekly-cell[onclick^="wkOpen"], .period-card[data-wk]').forEach(function (el) {
       var k = el.getAttribute('data-wk') || el.getAttribute('onclick').slice(8, 18), sat = new Date(k + 'T00:00:00');
@@ -28430,6 +28449,38 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
       set(el, k === prevWeek && !full(k), 'HOTW / LOTW saati eksik');
     });
   }
+  /* Gün uyarısına tıklayınca: Tatil ya da saatleri gir. Tatil günü takvimde ayrıca işaretlenmez. */
+  var menu = null;
+  function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+  window.wkHoliday = function (d) {
+    var key = 'g:' + d;
+    weeksDB[key] = Object.assign({}, weeksDB[key], { tatil: true });
+    wkSave();
+    if (typeof sySchedule === 'function') sySchedule();
+    queue();
+    try { showToast('✔ Tatil olarak kaydedildi'); } catch (e) {}
+  };
+  function openMenu(d) {
+    closeMenu();
+    menu = document.createElement('div'); menu.id = 'hl-menu';
+    var p = d.split('-');
+    menu.innerHTML = '<div class="hl-card" role="dialog" aria-modal="true" aria-label="HOTD / LOTD saati eksik"><b>' + p[2] + '.' + p[1] + '.' + p[0] + '</b><small>HOTD / LOTD saati eksik</small>' +
+      '<button type="button" data-a="tatil">Tatil</button><button type="button" data-a="saat">Saatleri gir</button></div>';
+    menu.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) { if (e.target === menu) closeMenu(); return; }
+      closeMenu();
+      if (b.dataset.a === 'tatil') window.wkHoliday(d); else dayClick(d);
+    });
+    document.body.appendChild(menu);
+  }
+  document.addEventListener('click', function (e) {
+    var ic = e.target.closest && e.target.closest('.day-cell > .hl-ic');
+    if (!ic) return;
+    e.preventDefault(); e.stopPropagation();
+    openMenu(ic.parentNode.getAttribute('onclick').slice(10, 20));
+  }, true);
+  document.addEventListener('keydown', function (e) { if (menu && e.key === 'Escape') { e.stopPropagation(); closeMenu(); } }, true);
   function queue() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
   new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('visibilitychange', queue);
@@ -28502,6 +28553,8 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 30, date: '25 Aralık 2026', items: ['Performans grafiğinin Grup bölümüne Win Rate kartı eklendi.'] },
+        { id: 29, date: '25 Aralık 2026', items: ['HOTD / LOTD uyarısına tıklayınca günü Tatil olarak işaretleyebilirsin; o gün için uyarı çıkmaz.'] },
         { id: 28, date: '25 Aralık 2026', items: ['Açılış teması saate göre: 06:00-18:00 arası Matte gündüz, 18:00-06:00 arası Neumorphic 3. mod.'] },
         { id: 27, date: '25 Aralık 2026', items: ['Daraltılmış bilgisayar penceresinde menü ikon şeridi oluyor; haftalık / aylık grafik penceresi orta panelin ölçüsünde açılıyor.'] },
         { id: 26, date: '25 Aralık 2026', items: ['Performans grafiklerine Grup seçeneği: istediğin işlem sayısı, hafta ya da ay aralığıyla gruplama.'] },
@@ -28779,6 +28832,8 @@ body.pcm-acik :is(#msbar, #sb-bub, .msc, #sb-shell, .ms-shell):not(#x):not(#y) {
   #period-charts-modal .modal-content.pcm-full { width: 100dvh !important; height: 100vw !important; left: 100vw !important; transform-origin: 0 0 !important; transform: rotate(90deg) !important; }
 }
 #period-charts-modal .pcm-full #period-chart-banner { display: none !important; }
+#period-chart-banner.pcm-wr { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 600px) { #period-chart-banner.pcm-wr { grid-template-columns: repeat(2, minmax(0, 1fr)); } #period-chart-banner.pcm-wr > #pcm-card-wr { grid-column: 1 / -1; order: 1; } }
 #period-charts-modal .pcm-full .chart-container-box { height: 100% !important; min-height: 100% !important; flex: none; }
 #period-charts-modal .pcm-full .modal-header { flex: none; margin: 0 0 6px !important; }
 </style>
