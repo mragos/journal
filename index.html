@@ -28553,6 +28553,8 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 32, date: '25 Aralık 2026', items: ['Ctrl + R sayfayı yeniliyor.'] },
+        { id: 31, date: '25 Aralık 2026', items: ['Bilgisayarda sağ üstteki telefon simgesi pencereyi mobil görünüm genişliğine getiriyor; tekrar basınca eski boyuta dönüyor.'] },
         { id: 30, date: '25 Aralık 2026', items: ['Performans grafiğinin Grup bölümüne Win Rate kartı eklendi.'] },
         { id: 29, date: '25 Aralık 2026', items: ['HOTD / LOTD uyarısına tıklayınca günü Tatil olarak işaretleyebilirsin; o gün için uyarı çıkmaz.'] },
         { id: 28, date: '25 Aralık 2026', items: ['Açılış teması saate göre: 06:00-18:00 arası Matte gündüz, 18:00-06:00 arası Neumorphic 3. mod.'] },
@@ -29063,6 +29065,66 @@ html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z
     if (window.ResizeObserver) new ResizeObserver(fit).observe(main);
     window.addEventListener('resize', fit);
 })();
+</script>
+<style id="mobsize-css">
+#mobsize-btn{display:none;position:fixed;top:max(3px,env(safe-area-inset-top));right:30px;width:22px;height:22px;padding:3px;box-sizing:border-box;border:0;border-radius:7px;background:transparent;color:#888;opacity:.55;cursor:pointer;z-index:999}
+#mobsize-btn:hover,#mobsize-btn:focus-visible{opacity:1;background:var(--btn-bg)}
+#mobsize-btn svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover) and (pointer:fine){#mobsize-btn{display:block}}
+</style>
+<script id="mobsize-js">
+/* Bilgisayarda sağ üstteki simge: pencereyi mobil düzenin en geniş hâline (768 px) getirir; tekrar basınca eski boyut.
+   Tarayıcı yalnızca uygulama penceresinin boyutlandırılmasına izin verir; normal sekmede uyarı gösterilir. */
+(function () {
+    var MAX = 768, KEY = 'tj_mobsize';
+    var PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18h2"/></svg>';
+    var DESK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'mobsize-btn';
+    function mobil() { return window.innerWidth <= MAX; }
+    function paint() {
+        var t = mobil() ? 'Bilgisayar genişliğine dön' : 'Mobil görünüm genişliği';
+        b.innerHTML = mobil() ? DESK : PHONE; b.title = t; b.setAttribute('aria-label', t);
+    }
+    /* sağ kenar yerinde kalsın: simge imlecin altından kaçmasın */
+    function boyutla(w) {
+        var sag = window.screenX + window.outerWidth;
+        window.resizeTo(Math.round(w), window.outerHeight);
+        setTimeout(function () { window.moveTo(Math.max(window.screen.availLeft || 0, sag - window.outerWidth), window.screenY); }, 60);
+    }
+    function olmadi() { try { showToast('Pencere boyutu değiştirilemedi. Bu düğme uygulama penceresinde çalışır; pencere ekranı kaplıyorsa önce küçült.'); } catch (e) {} }
+    b.addEventListener('click', function () {
+        var once = window.innerWidth;
+        if (!mobil()) {
+            try { sessionStorage.setItem(KEY, String(window.outerWidth)); } catch (e) {}
+            var deneme = 0;
+            /* yakınlaştırma / Windows ölçeği yüzünden ilk ölçü tutmayabilir: birkaç kez düzeltilir */
+            (function adim(hedef) {
+                boyutla(hedef);
+                setTimeout(function () {
+                    var w = window.innerWidth;
+                    if (w <= MAX && w >= MAX - 12) return;
+                    if (++deneme < 4) adim(window.outerWidth + (MAX - 4 - w) * (window.outerWidth / w));
+                    else if (w === once) olmadi();
+                }, 250);
+            })(window.outerWidth - (window.innerWidth - (MAX - 2)));
+        } else {
+            var eski = 0; try { eski = +sessionStorage.getItem(KEY) || 0; } catch (e) {}
+            boyutla(eski > window.outerWidth ? eski : window.screen.availWidth);
+            setTimeout(function () { if (window.innerWidth === once) olmadi(); }, 400);
+        }
+    });
+    window.addEventListener('resize', paint);
+    paint();
+    document.body.appendChild(b);
+})();
+</script>
+<script id="ctrl-r">
+/* Ctrl + R (Mac: Cmd + R): sayfayı yenile. Ctrl + Shift + R tarayıcıda kalır. */
+window.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key || '').toLowerCase() !== 'r') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) location.reload();
+}, true);
 </script>
 </body>
 </html>
