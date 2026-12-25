@@ -19691,7 +19691,7 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
         }
         function layoutSidePanels() {
             applyScale();
-            const mobile = window.innerWidth <= 768;
+            const mobile = window.matchMedia('(max-width: 768px)').matches;
             const wasMobile = document.body.classList.contains('mobile-layout');
             document.body.classList.toggle('mobile-layout', mobile);
             if (mobile && !wasMobile) renderSidePanels();   // telefonda sağ panel kartları akışın içinde gösterilir
@@ -29076,7 +29076,7 @@ html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z
 /* Bilgisayarda sağ üstteki simge: pencereyi mobil düzenin en geniş hâline (768 px) getirir; tekrar basınca eski boyut.
    Tarayıcı yalnızca uygulama penceresinin boyutlandırılmasına izin verir; normal sekmede uyarı gösterilir. */
 (function () {
-    var MAX = 768, KEY = 'tj_mobsize';
+    var MAX = 768, HEDEF = 758, KEY = 'tj_mobsize';   // sınırın biraz altı: ölçek yuvarlaması dizilimi bozmasın
     var PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18h2"/></svg>';
     var DESK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
     var b = document.createElement('button'); b.type = 'button'; b.id = 'mobsize-btn';
@@ -29085,19 +29085,20 @@ html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z
         var t = mobil() ? 'Bilgisayar genişliğine dön' : 'Mobil görünüm genişliği';
         b.innerHTML = mobil() ? DESK : PHONE; b.title = t; b.setAttribute('aria-label', t);
     }
-    /* sağ kenar yerinde kalsın: simge imlecin altından kaçmasın */
-    function boyutla(w) {
-        var sag = window.screenX + window.outerWidth;
-        window.resizeTo(Math.round(w), window.outerHeight);
-        setTimeout(function () { window.moveTo(Math.max(window.screen.availLeft || 0, sag - window.outerWidth), window.screenY); }, 60);
+    /* sağ kenar yerinde kalsın; yükseklik verilmezse ekranın kullanılabilir yüksekliği */
+    function boyutla(w, h, y) {
+        var sag = window.screenX + window.outerWidth, ust = window.screen.availTop || 0;
+        window.resizeTo(Math.round(w), h || window.screen.availHeight);
+        setTimeout(function () { window.moveTo(Math.max(window.screen.availLeft || 0, sag - window.outerWidth), y === undefined ? ust : y); }, 60);
     }
+    function kapliyor() { return window.outerWidth >= window.screen.availWidth - 4 && window.outerHeight >= window.screen.availHeight - 4; }
     function olmadi() { try { showToast('Pencere boyutu değiştirilemedi. Bu düğme uygulama penceresinde çalışır; pencere ekranı kaplıyorsa önce küçült.'); } catch (e) {} }
     /* Normal sekmede tarayıcı pencereyi boyutlandırmaz: ayrı bir dar pencere açılır. */
     var ACIK = 'tj_mobil';
     function pencereAc() {
         var y = window.screen.availHeight;
-        var x = (window.screen.availLeft || 0) + window.screen.availWidth - MAX;
-        var p = window.open(location.href, ACIK, 'popup,width=' + (MAX - 2) + ',height=' + y + ',left=' + x + ',top=0');
+        var x = (window.screen.availLeft || 0) + window.screen.availWidth - HEDEF;
+        var p = window.open(location.href, ACIK, 'popup,width=' + HEDEF + ',height=' + y + ',left=' + x + ',top=0');
         if (!p) { try { showToast('Tarayıcı yeni pencereyi engelledi. Bu site için açılır pencerelere izin ver.'); } catch (e) {} return; }
         /* iki pencere aynı veriyi ezmesin: asıl sekme kilitlenir, dar pencere kapanınca yenilenir */
         var d = document.createElement('div');
@@ -29109,24 +29110,25 @@ html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z
     }
     b.addEventListener('click', function () {
         if (window.name === ACIK && window.opener) { window.close(); return; }
-        if (!mobil() && !window.matchMedia('(display-mode: standalone)').matches) { pencereAc(); return; }
+        if (!mobil() && (kapliyor() || !window.matchMedia('(display-mode: standalone)').matches)) { pencereAc(); return; }
         var once = window.innerWidth;
         if (!mobil()) {
-            try { sessionStorage.setItem(KEY, String(window.outerWidth)); } catch (e) {}
+            try { sessionStorage.setItem(KEY, JSON.stringify([window.outerWidth, window.outerHeight, window.screenY])); } catch (e) {}
             var deneme = 0;
             /* yakınlaştırma / Windows ölçeği yüzünden ilk ölçü tutmayabilir: birkaç kez düzeltilir */
             (function adim(hedef) {
                 boyutla(hedef);
                 setTimeout(function () {
                     var w = window.innerWidth;
-                    if (w <= MAX && w >= MAX - 12) return;
-                    if (++deneme < 4) adim(window.outerWidth + (MAX - 4 - w) * (window.outerWidth / w));
-                    else if (w === once) olmadi();
+                    if (w <= HEDEF + 4 && w >= HEDEF - 12) return;
+                    if (++deneme < 4) adim(window.outerWidth + (HEDEF - w) * (window.outerWidth / w));
+                    else if (w === once) pencereAc();
                 }, 250);
-            })(window.outerWidth - (window.innerWidth - (MAX - 2)));
+            })(window.outerWidth - (window.innerWidth - HEDEF));
         } else {
-            var eski = 0; try { eski = +sessionStorage.getItem(KEY) || 0; } catch (e) {}
-            boyutla(eski > window.outerWidth ? eski : window.screen.availWidth);
+            var eski = null; try { eski = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+            if (eski && eski[0] > window.outerWidth) boyutla(eski[0], eski[1], eski[2]);
+            else boyutla(window.screen.availWidth);
             setTimeout(function () { if (window.innerWidth === once) olmadi(); }, 400);
         }
     });
