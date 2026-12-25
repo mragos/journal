@@ -29092,7 +29092,24 @@ html[data-skin="glassy"]:root body.wide-layout.mid-layout:not(#x):not(#y):not(#z
         setTimeout(function () { window.moveTo(Math.max(window.screen.availLeft || 0, sag - window.outerWidth), window.screenY); }, 60);
     }
     function olmadi() { try { showToast('Pencere boyutu değiştirilemedi. Bu düğme uygulama penceresinde çalışır; pencere ekranı kaplıyorsa önce küçült.'); } catch (e) {} }
+    /* Normal sekmede tarayıcı pencereyi boyutlandırmaz: ayrı bir dar pencere açılır. */
+    var ACIK = 'tj_mobil';
+    function pencereAc() {
+        var y = window.screen.availHeight;
+        var x = (window.screen.availLeft || 0) + window.screen.availWidth - MAX;
+        var p = window.open(location.href, ACIK, 'popup,width=' + (MAX - 2) + ',height=' + y + ',left=' + x + ',top=0');
+        if (!p) { try { showToast('Tarayıcı yeni pencereyi engelledi. Bu site için açılır pencerelere izin ver.'); } catch (e) {} return; }
+        /* iki pencere aynı veriyi ezmesin: asıl sekme kilitlenir, dar pencere kapanınca yenilenir */
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.8);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer';
+        d.textContent = 'Mobil görünüm ayrı pencerede açık. Pencereyi kapatınca bu sekme yenilenir. (Öne getirmek için tıkla)';
+        d.onclick = function () { p.focus(); };
+        document.body.appendChild(d);
+        var t = setInterval(function () { if (p.closed) { clearInterval(t); location.reload(); } }, 500);
+    }
     b.addEventListener('click', function () {
+        if (window.name === ACIK && window.opener) { window.close(); return; }
+        if (!mobil() && !window.matchMedia('(display-mode: standalone)').matches) { pencereAc(); return; }
         var once = window.innerWidth;
         if (!mobil()) {
             try { sessionStorage.setItem(KEY, String(window.outerWidth)); } catch (e) {}
