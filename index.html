@@ -28210,6 +28210,8 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
 :is(#pod-detail-body,#pod-body,.q-modal-content) > *{flex-shrink:0}
 /* Podcast: oynatıcı altındaki fazladan “YouTube’da aç” kaldırıldı (alttaki YouTube düğmesi yeterli) */
 #pod-detail-body .pod-trlink{display:none!important}
+/* Eğitim videoları: oynatıcı altında yalnızca TR altyazı ve tam ekran kalır */
+.ei-page.watch .pod-bar :is(.pod-trlink,.pod-trstat){display:none!important}
 </style>
 <style id="quote-top-css">
 /* Günün sözü, podcast açıkken de en önde açılır */
@@ -28663,6 +28665,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         { id: 18, date: '24 Aralık 2026', items: ['Haftalık / aylık grafik penceresi bilgisayarda yeniden ölçeklendi.', 'Mobilde grafikler yatay tam ekran açılabiliyor.'] },
         { id: 17, date: '24 Aralık 2026', items: ['Gün analizinde boş HOTD / LOTD kartları mobilde ekrana sığıyor.'] },
         { id: 15, date: '24 Aralık 2026', items: ['Saat seçicide dakikalar 00, 15, 30, 45; bilgisayarda rakam tuşlarıyla da giriliyor.'] },
+        { id: 15, date: '25 Aralık 2026', items: ['Eğitim videolarında oynatıcı altında yalnızca TR altyazı ve tam ekran düğmeleri kaldı.'] },
         { id: 14, date: '24 Aralık 2026', items: ['Saat girişi yeni iOS tarzı tekerlekli seçiciyle yapılıyor.', 'Matte modda seans ve hesap butonları zeminden ayrışıyor.', 'Yenilikler penceresi boşluğa tıklayınca kapanıyor.'] },
         { id: 13, date: '24 Aralık 2026', items: ['Gün analizi ve işlem ekranı küçük pencerede açılabiliyor.', 'Lot küçük penceresi telefonda da var; köşesinden boyutlanıyor.', 'Mobilde çimdikle yalnız grafik yakınlaşıyor.', 'Kalabalık çizgi grafiklerde noktalar kaldırıldı; orta düğme açık pencereleri kapatıyor.'] },
         { id: 12, date: '23 Aralık 2026', items: ['Son açılanlarda grup adları aynı hizada.', 'Bildirim ekranını yukarı kaydırarak kapatma yalnız telefon ve tablette.'] },
