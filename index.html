@@ -12742,7 +12742,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             Object.keys(missedDB || {}).forEach(d => { if (d.slice(0, 4) === '2026') miss = miss.concat(missedDB[d]); });
             const grid = (min, html) => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(${min}px,1fr));gap:10px;margin-bottom:12px">${html}</div>`;
 
-            return `<div style="max-width:900px;margin:0 auto">
+            return `<div style="max-width:900px;margin:0 auto;width:100%;min-width:0">
                 <div style="${card};border-left:4px solid ${col(A.exp)}"><div style="font-size:var(--fs-xs);color:var(--text-muted)">2026 KARNESİ · ${T.length} işlem · ${T[0].d} – ${T[T.length - 1].d}</div>
                     <div style="font-size:34px;font-weight:800;color:${col(A.net)}">${f(A.net)}</div><div>${verdict}</div></div>
                 ${grid(130, kpi('Beklenti', f(A.exp), col(A.exp)) + kpi('Win Rate', '%' + A.wr.toFixed(1)) + kpi('Profit Factor', A.pf === null ? '—' : A.pf.toFixed(2)) + kpi('Max Drawdown', '-' + dd.toFixed(1) + ' R', '#e8743b') + kpi('Net / Drawdown', dd ? (A.net / dd).toFixed(1) : '—') + kpi('t-değeri', tv.toFixed(2)))}
@@ -28728,6 +28728,9 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 35, date: '25 Aralık 2026', items: ['2026 Analizi derinleştirildi: yeni performans metrikleri, risk hesapları, Monte Carlo, stres testi ve detaylı kırılım tabloları.'] },
+        { id: 34, date: '25 Aralık 2026', items: ['Mobilde orta tuş artık her durumda ana sayfaya, bugünün ayına ve sayfanın başına dönüyor.'] },
+        { id: 33, date: '25 Aralık 2026', items: ['Eğitim videolarında oynatıcı altında yalnızca TR altyazı ve tam ekran düğmeleri kaldı.'] },
         { id: 32, date: '25 Aralık 2026', items: ['Ctrl + R sayfayı yeniliyor.'] },
         { id: 31, date: '25 Aralık 2026', items: ['Bilgisayarda sağ üstteki telefon simgesi pencereyi mobil görünüm genişliğine getiriyor; tekrar basınca eski boyuta dönüyor.'] },
         { id: 30, date: '25 Aralık 2026', items: ['Performans grafiğinin Grup bölümüne Win Rate kartı eklendi.'] },
@@ -28745,9 +28748,6 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         { id: 18, date: '24 Aralık 2026', items: ['Haftalık / aylık grafik penceresi bilgisayarda yeniden ölçeklendi.', 'Mobilde grafikler yatay tam ekran açılabiliyor.'] },
         { id: 17, date: '24 Aralık 2026', items: ['Gün analizinde boş HOTD / LOTD kartları mobilde ekrana sığıyor.'] },
         { id: 15, date: '24 Aralık 2026', items: ['Saat seçicide dakikalar 00, 15, 30, 45; bilgisayarda rakam tuşlarıyla da giriliyor.'] },
-        { id: 17, date: '25 Aralık 2026', items: ['2026 Analizi derinleştirildi: yeni performans metrikleri, risk hesapları, Monte Carlo, stres testi ve detaylı kırılım tabloları.'] },
-        { id: 16, date: '25 Aralık 2026', items: ['Mobilde orta tuş artık her durumda ana sayfaya, bugünün ayına ve sayfanın başına dönüyor.'] },
-        { id: 15, date: '25 Aralık 2026', items: ['Eğitim videolarında oynatıcı altında yalnızca TR altyazı ve tam ekran düğmeleri kaldı.'] },
         { id: 14, date: '24 Aralık 2026', items: ['Saat girişi yeni iOS tarzı tekerlekli seçiciyle yapılıyor.', 'Matte modda seans ve hesap butonları zeminden ayrışıyor.', 'Yenilikler penceresi boşluğa tıklayınca kapanıyor.'] },
         { id: 13, date: '24 Aralık 2026', items: ['Gün analizi ve işlem ekranı küçük pencerede açılabiliyor.', 'Lot küçük penceresi telefonda da var; köşesinden boyutlanıyor.', 'Mobilde çimdikle yalnız grafik yakınlaşıyor.', 'Kalabalık çizgi grafiklerde noktalar kaldırıldı; orta düğme açık pencereleri kapatıyor.'] },
         { id: 12, date: '23 Aralık 2026', items: ['Son açılanlarda grup adları aynı hizada.', 'Bildirim ekranını yukarı kaydırarak kapatma yalnız telefon ve tablette.'] },
