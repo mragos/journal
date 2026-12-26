@@ -7687,9 +7687,46 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
     <div class="ps-modal ps-dlg" id="psim-dialog" onclick="if(event.target===this)psimCloseDialog()"><div class="ps-mcard small" id="psim-dialog-body"></div></div>
 
     <script>
+        /* ---------- Bozuk işlem kaydı: kurtarma ekranı ---------- */
+        function tjRecover(raw) {
+            const box = document.createElement('div');
+            box.id = 'tj-recover';
+            box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#111827;color:#f3f4f6;overflow:auto;padding:32px 20px;font:15px/1.5 system-ui,sans-serif';
+            box.innerHTML = '<div style="max-width:460px;margin:0 auto"><h2 style="margin:0 0 10px">İşlem verisi okunamadı</h2><p>Bu tarayıcıdaki kayıt bozulmuş. Uygulama durduruldu; kaydın üzerine hiçbir şey yazılmadı.</p><p>Önce bozuk kaydı indir, sonra bir yedekten geri yükle. Eşitleme kullanıyorsan, yedekten sonra girilen veya değişen günler buluttakinin üzerine yazılabilir.</p><div id="tj-rec-btns" style="display:grid;gap:10px;margin-top:18px"></div><p id="tj-rec-msg" role="status"></p><input type="file" accept=".json,application/json" style="display:none"></div>';
+            document.body.appendChild(box);
+            const msg = t => { box.querySelector('#tj-rec-msg').textContent = t; };
+            const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'padding:13px;border-radius:12px;border:1px solid #4b5563;background:#1f2937;color:inherit;font:inherit;cursor:pointer'; b.onclick = fn; box.querySelector('#tj-rec-btns').appendChild(b); };
+            const restore = text => {
+                try {
+                    const p = JSON.parse(text), t = p && p._format === 2 ? p.trades : p;
+                    if (!t || typeof t !== 'object' || Array.isArray(t) || !Object.keys(t).some(k => /^\d{4}-\d\d-\d\d$/.test(k))) return msg('Bu yedekte işlem verisi bulunamadı.');
+                    if (raw) localStorage.setItem('trade_journal_db_bozuk', raw);
+                    localStorage.setItem('trade_journal_db_v2', JSON.stringify(t));
+                    location.reload();
+                } catch (e) { msg('Yedek geri yüklenemedi: dosya geçersiz ya da tarayıcı depolaması dolu.'); }
+            };
+            btn('Bozuk kaydı indir', () => { const a = document.createElement('a'); a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(raw || ''); a.download = 'bozuk-kayit.txt'; document.body.appendChild(a); a.click(); a.remove(); });
+            btn('Son otomatik kopyadan geri yükle', () => {
+                const r = indexedDB.open('tj_backup', 1);
+                r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('snaps', { keyPath: 'ts' }); };
+                r.onerror = () => msg('Otomatik kopyalara erişilemedi.');
+                r.onsuccess = () => {
+                    const q = r.result.transaction('snaps', 'readonly').objectStore('snaps').getAll();
+                    q.onsuccess = () => {
+                        const x = (q.result || []).filter(v => v.n > 0).sort((a, b) => b.ts - a.ts)[0];
+                        if (!x) return msg('Otomatik kopya yok; yedek dosyası seç.');
+                        if (confirm(new Date(x.ts).toLocaleString('tr-TR') + ' tarihli kopya (' + x.n + ' işlem) geri yüklensin mi?')) restore(x.json);
+                    };
+                };
+            });
+            const file = box.querySelector('input');
+            file.onchange = () => { const f = file.files[0]; if (f) f.text().then(restore); file.value = ''; };
+            btn('Yedek dosyasından geri yükle', () => file.click());
+        }
         let rawDb = localStorage.getItem('trade_journal_db_v2');
         let db = {};
 
+        try {
         if (rawDb) {
             db = JSON.parse(rawDb);
         } else {
@@ -7703,8 +7740,13 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 });
             }
         }
+            if (!db || typeof db !== 'object' || Array.isArray(db)) throw new Error('format');
+        } catch (e) {
+            tjRecover(rawDb || localStorage.getItem('trade_journal_db'));
+            throw e;   // uygulama burada durur: bozuk kaydın üzerine hiçbir şey yazılmaz, eşitleme başlamaz
+        }
 
-        let selectedYears = new Set([2026]);
+        let selectedYears = new Set([Math.min(2027, Math.max(2025, new Date().getFullYear()))]);   // açılışta içinde bulunulan yıl
         let includeBEInStats = false;
 
         /* ---- Kaçırılan işlemler: ayrı kayıt (göz açıkken istatistiklere dahil edilir), takvimde yalnızca "Kaçırılan" açıkken görünür ---- */
@@ -7774,6 +7816,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         let currentMonth = 0;
         let viewMode = 'day';   // açılışta Gün takvimi
         (function () { const t = new Date(); if (t.getFullYear() >= 2025 && t.getFullYear() <= 2027) { currentYear = t.getFullYear(); currentMonth = t.getMonth(); } })();
+        updateYearButtonsUI();
         let selectedDateStr = "";
 
         let chartDataPoints = [];
@@ -12603,12 +12646,12 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         }
         /* ---------- 2026 Analizi: derin metrikler ve risk hesapları ---------- */
         function y26Deep(T, st, card) {
-            const n = T.length, R = T.map(t => t.r), sum = a => a.reduce((x, v) => x + v, 0), avg = a => a.length ? sum(a) / a.length : 0;
+            const n = T.length, R = T.map(t => t.r), S = includeBEInStats ? R : R.filter(v => v !== 0), k0 = S.length || 1, sum = a => a.reduce((x, v) => x + v, 0), avg = a => a.length ? sum(a) / a.length : 0;
             const sdv = a => { const m = avg(a); return a.length > 1 ? Math.sqrt(sum(a.map(v => (v - m) ** 2)) / (a.length - 1)) : 0; };
-            const srt = R.slice().sort((a, b) => a - b), q = (a, p) => { const i = (a.length - 1) * p, l = Math.floor(i); return a[l] + (a[Math.ceil(i)] - a[l]) * (i - l); };
+            const srt = R.slice().sort((a, b) => a - b), ssrt = S.slice().sort((a, b) => a - b), q = (a, p) => { const i = (a.length - 1) * p, l = Math.floor(i); return a[l] + (a[Math.ceil(i)] - a[l]) * (i - l); };
             const f = v => (v > 0 ? '+' : '') + v.toFixed(2) + ' R', x = (v, k) => isFinite(v) ? v.toFixed(k === undefined ? 2 : k) : '—', pc = v => isFinite(v) ? '%' + v.toFixed(1) : '—';
-            const A = st(T), m = avg(R), sd = sdv(R), W = R.filter(v => v > 0), L = R.filter(v => v < 0);
-            const down = Math.sqrt(avg(R.map(v => Math.min(v, 0) ** 2))), mom = k => sd ? avg(R.map(v => ((v - m) / sd) ** k)) : 0;
+            const A = st(T), m = avg(S), sd = sdv(S), W = R.filter(v => v > 0), L = R.filter(v => v < 0);
+            const down = Math.sqrt(avg(S.map(v => Math.min(v, 0) ** 2))), mom = k => sd ? avg(S.map(v => ((v - m) / sd) ** k)) : 0;
             const key = { gun: t => t.d, hafta: t => { const d = new Date(t.d + 'T12:00:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toISOString().slice(0, 10); }, ay: t => t.d.slice(0, 7) };
             const by = fn => { const o = {}; T.forEach(t => { const k = fn(t); o[k] = (o[k] || 0) + t.r; }); return Object.values(o); };
             const D = by(key.gun), Wk = by(key.hafta), M = by(key.ay);
@@ -12653,17 +12696,17 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 let b = 1, h = 1, w = 0; R.forEach(r => { b *= Math.max(0, 1 + r * rk / 100); h = Math.max(h, b); w = Math.max(w, 1 - b / h); });
                 return ['%' + rk, pc((b - 1) * 100), pc(w * 100), pc(q(pdd[j], .95)), pc(share(pdd[j], v => v >= 5)), pc(share(pdd[j], v => v >= 10))];
             });
-            const roll = []; for (let i = 0; i + 20 <= n; i++) roll.push(avg(R.slice(i, i + 20)));
+            const roll = []; for (let i = 0; i + 20 <= S.length; i++) roll.push(avg(S.slice(i, i + 20)));
             const top = k => A.net - sum(srt.slice(-k).filter(v => v > 0));
 
-            return pairs('Getiri ve dağılım', [['Toplam işlem', n], ['Brüt kazanç', f(sum(W))], ['Brüt kayıp', f(sum(L))], ['Ortalama işlem', f(m)], ['Medyan işlem', f(q(srt, .5))], ['Standart sapma', x(sd) + ' R'], ['En iyi işlem', f(srt[n - 1])], ['En kötü işlem', f(srt[0])], ['Medyan kazanç', f(q(W.length ? W.slice().sort((a, b) => a - b) : [0], .5))], ['Payoff (ort. kazanç / kayıp)', x(pay)], ['Çarpıklık', x(mom(3))], ['Basıklık (fazla)', x(mom(4) - 3)], ['En iyi 5 işlemin net içindeki payı', A.net > 0 ? pc((A.net - top(5)) / A.net * 100) : '—']])
-                + pairs('Risk ayarlı performans', [['Sharpe (işlem başı)', x(m / sd)], ['Sortino (işlem başı)', x(m / down)], ['SQN', x(m / sd * Math.sqrt(Math.min(n, 100)))], ['Recovery factor (net / max DD)', x(A.net / mdd)], ['Ulcer index', x(ulcer) + ' R'], ['Net / Ulcer', x(A.net / ulcer)], ['Kazanç / acı oranı (aylık)', x(sum(M) / -sum(M.filter(v => v < 0)))]], 'Sharpe ve Sortino yıllıklandırılmamıştır. — : hesap için kayıp ya da yeterli veri yok.')
+            return `<div style="${card};font-size:var(--fs-xs);color:var(--text-muted)">Beklenti ve dağılım ölçütleri üstteki karneyle aynı kuralı kullanır: BE işlemler ${includeBEInStats ? 'dahil' : 'hariç'} (BE düğmesi).</div>` + pairs('Getiri ve dağılım', [['Toplam işlem', n], ['Brüt kazanç', f(sum(W))], ['Brüt kayıp', f(sum(L))], ['Beklenti (işlem başı)', f(m)], ['Medyan işlem', f(S.length ? q(ssrt, .5) : 0)], ['Standart sapma', x(sd) + ' R'], ['En iyi işlem', f(srt[n - 1])], ['En kötü işlem', f(srt[0])], ['Medyan kazanç', f(q(W.length ? W.slice().sort((a, b) => a - b) : [0], .5))], ['Payoff (ort. kazanç / kayıp)', x(pay)], ['Çarpıklık', x(mom(3))], ['Basıklık (fazla)', x(mom(4) - 3)], ['En iyi 5 işlemin net içindeki payı', A.net > 0 ? pc((A.net - top(5)) / A.net * 100) : '—']])
+                + pairs('Risk ayarlı performans', [['Sharpe (işlem başı)', x(m / sd)], ['Sortino (işlem başı)', x(m / down)], ['SQN', x(m / sd * Math.sqrt(Math.min(S.length, 100)))], ['Recovery factor (net / max DD)', x(A.net / mdd)], ['Ulcer index', x(ulcer) + ' R'], ['Net / Ulcer', x(A.net / ulcer)], ['Kazanç / acı oranı (aylık)', x(sum(M) / -sum(M.filter(v => v < 0)))]], 'Sharpe ve Sortino yıllıklandırılmamıştır. — : hesap için kayıp ya da yeterli veri yok.')
                 + pairs('Drawdown ve kuyruk riski', [['Max drawdown', x(mdd) + ' R'], ['Ortalama drawdown dönemi derinliği', x(avg(eps)) + ' R'], ['Güncel drawdown', x(dds[n - 1]) + ' R'], ['Drawdown dönemi sayısı', eps.length], ['En uzun drawdown', maxLen + ' işlem'], ['En uzun drawdown süresi', days + ' gün'], ['VaR %95 (tek işlem)', f(q(srt, .05))], ['CVaR %95 (en kötü %5 ortalaması)', f(avg(tail))]])
-                + pairs('İstatistiksel güven ve Kelly', [['Win rate %95 güven aralığı', nwl ? pc((mid - half) * 100) + ' – ' + pc((mid + half) * 100) : '—'], ['Beklenti %95 güven aralığı', f(m - z * sd / Math.sqrt(n)) + ' / ' + f(m + z * sd / Math.sqrt(n))], ['Kelly (tam)', pc(kelly)], ['Yarım Kelly', pc(kelly / 2)], ['Çeyrek Kelly', pc(kelly / 4)], ['Seri bağımlılığı (runs z)', x(rz)]], 'Runs z değeri −2 ile +2 arasındaysa kazanç/kayıp sırasında belirgin bağımlılık yok. Kelly teorik üst sınırdır, işlem riski önerisi değildir.')
+                + pairs('İstatistiksel güven ve Kelly', [['Win rate %95 güven aralığı', nwl ? pc((mid - half) * 100) + ' – ' + pc((mid + half) * 100) : '—'], ['Beklenti %95 güven aralığı', f(m - z * sd / Math.sqrt(k0)) + ' / ' + f(m + z * sd / Math.sqrt(k0))], ['Kelly (tam)', pc(kelly)], ['Yarım Kelly', pc(kelly / 2)], ['Çeyrek Kelly', pc(kelly / 4)], ['Seri bağımlılığı (runs z)', x(rz)]], 'Runs z değeri −2 ile +2 arasındaysa kazanç/kayıp sırasında belirgin bağımlılık yok. Kelly teorik üst sınırdır, işlem riski önerisi değildir.')
                 + table('Kayıp serisi olasılığı (' + n + ' işlemde)', ['Üst üste kayıp', 'En az bir kez görülme'], [3, 4, 5, 6, 8, 10].map(k => [k, pc(streakP(k))]), 'BE hariç win rate ile, işlemler bağımsız varsayılarak.')
                 + table('İşlem başı riske göre hesap (bileşik)', ['Risk', 'Gerçekleşen getiri', 'Gerçekleşen DD', 'MC DD %95', 'DD ≥ %5 olasılığı', 'DD ≥ %10 olasılığı'], riskRows, '1 R = seçilen risk yüzdesi. Komisyon ve kayma dahil değil.')
                 + table('Monte Carlo (' + N + ' senaryo, ' + n + ' işlem)', ['Sonuç', 'Kötü (%5)', 'Orta (%50)', 'İyi (%95)'], [['Net R', f(q(nets, .05)), f(q(nets, .5)), f(q(nets, .95))], ['Max DD (R)', x(q(mdds, .95)), x(q(mdds, .5)), x(q(mdds, .05))]], 'Zararla bitme olasılığı: ' + pc(share(nets, v => v < 0)) + ' · DD ≥ 10 R: ' + pc(share(mdds, v => v >= 10)) + ' · DD ≥ 20 R: ' + pc(share(mdds, v => v >= 20)))
-                + table('Stres testi', ['Senaryo', 'Net', 'İşlem başı'], [['Gerçek sonuç', A.net]].concat([1, 3, 5, 10].map(k => ['En iyi ' + k + ' işlem olmasa', top(k)]), [.05, .1, .2].map(c => ['İşlem başı ' + c + ' R maliyet', A.net - c * n]), [5, 10].map(d => ['Win rate ' + d + ' puan düşse', A.net - n * d / 100 * (A.aw + A.al)])).map(r => [r[0], f(r[1]), f(r[1] / n)]))
+                + table('Stres testi', ['Senaryo', 'Net', 'İşlem başı'], [['Gerçek sonuç', A.net]].concat([1, 3, 5, 10].map(k => ['En iyi ' + k + ' işlem olmasa', top(k)]), [.05, .1, .2].map(c => ['İşlem başı ' + c + ' R maliyet', A.net - c * n]), [5, 10].map(d => ['Win rate ' + d + ' puan düşse', A.net - nwl * d / 100 * (A.aw + A.al)])).map(r => [r[0], f(r[1]), f(r[1] / k0)]))
                 + pairs('Gün, hafta, ay tutarlılığı', [['İşlem yapılan gün', D.length], ['Günlük işlem ortalaması', x(n / D.length)], ['Artıda kapanan gün', pc(share(D, v => v > 0))], ['En iyi / en kötü gün', f(Math.max(...D)) + ' / ' + f(Math.min(...D))], ['Haftalık ortalama', f(avg(Wk))], ['Artıda kapanan hafta', pc(share(Wk, v => v > 0))], ['En iyi / en kötü hafta', f(Math.max(...Wk)) + ' / ' + f(Math.min(...Wk))], ['Aylık ortalama', f(avg(M))], ['Aylık standart sapma', x(sdv(M)) + ' R'], ['En iyi / en kötü ay', f(Math.max(...M)) + ' / ' + f(Math.min(...M))]].concat(roll.length ? [['En iyi 20 işlemlik beklenti', f(Math.max(...roll))], ['En kötü 20 işlemlik beklenti', f(Math.min(...roll))], ['Son 20 işlem beklentisi', f(roll[roll.length - 1])]] : []))
                 + split('Çeyrekler', [1, 2, 3, 4].map(k => ['Ç' + k, t => Math.ceil(+t.d.slice(5, 7) / 3) === k]))
                 + split('Aylar (detay)', ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'].map((a, i) => [a, t => +t.d.slice(5, 7) === i + 1]))
@@ -28208,10 +28251,10 @@ body.wide-layout #side-left > .floating-controls #theme-colors-btn{display:none!
 (function(){
   var r=document.documentElement,K='trade_journal_neu',flip=window.toggleTheme,matte=window.toggleMatte;
   function on(){return r.hasAttribute('data-neu');}
-  function sync(){var b=document.getElementById('neu-quick-btn');if(b)b.setAttribute('aria-pressed',on());var p=document.getElementById('neu-panel-btn');if(p)p.textContent=on()?'Sonraki görünüm (1 · 2 · 3)':'Neumorphic’i aç';}
+  function sync(){var b=document.getElementById('neu-quick-btn');if(b)b.setAttribute('aria-pressed',on());var p=document.getElementById('neu-panel-btn');if(p)p.textContent=on()?'Sonraki görünüm (1 · 2 · 3 · 4)':'Neumorphic’i aç';}
   function set(v){r.toggleAttribute('data-neu',v);try{localStorage.setItem(K,v?'1':'');}catch(e){}sync();}
   function redraw(){if(typeof renderAnalysis==='function')renderAnalysis();}
-  /* Neumorphic döngüsü: 1 gündüz → 2 yumuşak koyu → 3 net koyu → 1 */
+  /* Neumorphic döngüsü: 1 yumuşak gündüz → 2 net gündüz → 3 yumuşak koyu → 4 net koyu → 1 */
 var K3='trade_journal_neu3';
 function net(v){r.toggleAttribute('data-neu3',v);try{localStorage.setItem(K3,v?'1':'');}catch(e){}}
 function koyu(){return r.getAttribute('data-theme')==='dark';}
@@ -28223,9 +28266,8 @@ window.toggleNeu=function(){
     if(koyu())flip();else redraw();
     return;
   }
-  if(!koyu()){net(false);flip();}
-  else if(!r.hasAttribute('data-neu3')){net(true);redraw();}
-  else{net(false);flip();}
+  if(!r.hasAttribute('data-neu3')){net(true);redraw();}
+            else{net(false);flip();}
 };
 window.toggleTheme=function(){if(on()){set(false);redraw();return;}return flip.apply(this,arguments);};
   window.toggleMatte=function(){if(on()){set(false);redraw();return;}return matte.apply(this,arguments);};
@@ -28728,6 +28770,9 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 38, date: '26 Aralık 2026', items: ['Neumorphic net beyaz görünüm gri tonlarına çekildi.'] },
+        { id: 37, date: '26 Aralık 2026', items: ['Neumorphic temaya belirgin hatlı beyaz görünüm eklendi; sıra: yumuşak beyaz, net beyaz, yumuşak koyu, net koyu.'] },
+        { id: 36, date: '26 Aralık 2026', items: ['Açılışta yıl filtresi artık içinde bulunulan yılı seçiyor.', 'İşlem verisi okunamazsa kurtarma ekranı açılıyor.', '2026 Analizi’ndeki beklenti hesapları BE düğmesine göre birbiriyle uyumlu.'] },
         { id: 35, date: '25 Aralık 2026', items: ['2026 Analizi derinleştirildi: yeni performans metrikleri, risk hesapları, Monte Carlo, stres testi ve detaylı kırılım tabloları.'] },
         { id: 34, date: '25 Aralık 2026', items: ['Mobilde orta tuş artık her durumda ana sayfaya, bugünün ayına ve sayfanın başına dönüyor.'] },
         { id: 33, date: '25 Aralık 2026', items: ['Eğitim videolarında oynatıcı altında yalnızca TR altyazı ve tam ekran düğmeleri kaldı.'] },
@@ -29118,6 +29163,10 @@ body.pcm-acik :is(#msbar, #sb-bub, .msc, #sb-shell, .ms-shell):not(#x):not(#y) {
 :root[data-neu][data-neu3][data-theme="dark"]:not([data-skin="glassy"]):not(#x){--bg-color:#1f2228!important;--card-bg:#2b2f37!important;--surface-2:#2b2f37!important;--btn-bg:#353a44!important;--btn-hover:#3f4551!important;--float-bg:#2b2f37!important;--seg-track:#181a1f!important;--card-border:#444a57!important;--row-line:#414754!important;--text-main:#eceef2!important;--btn-text:#eceef2!important;--text-muted:#a9b2c3!important;--neu-d:#121419;--neu-l:#323741;--neu-out:3px 3px 8px var(--neu-d),-2px -2px 6px var(--neu-l);--neu-sm:2px 2px 4px var(--neu-d),-1px -1px 3px var(--neu-l);--neu-in:inset 2px 2px 4px var(--neu-d),inset -1px -1px 3px var(--neu-l)}
 :root[data-neu][data-neu3][data-theme="dark"]:not([data-skin="glassy"]):not(#x) :is(.side-card,.stat-card,.an-card,.sp-card,.calc-card,.rs-card,.q-card,.ps-tile,.ps-mcard,.ls-box,.lot-panel,.chart-container-box,.period-card,.calendar-container,.year-filter-bar,.modal-content,.theme-panel){border:1px solid var(--card-border)!important}
 :root[data-neu][data-neu3][data-theme="dark"]:not([data-skin="glassy"]):not(#x) :is(.day-cell,.action-btn,.icon-btn,.gl-cat,.edu-tab,.simx-tab,.session-btn,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){border:1px solid var(--card-border)!important}
+/* Neumorphic net gündüz: beyaz görünümün belirgin hatlı hali */
+:root[data-neu][data-neu3]:not([data-theme="dark"]):not([data-skin="glassy"]):not(#x){--bg-color:#d9d9db!important;--card-bg:#e8e8ea!important;--surface-2:#e8e8ea!important;--btn-bg:#f0f0f1!important;--btn-hover:#dedee0!important;--float-bg:#e8e8ea!important;--seg-track:#cbcbce!important;--card-border:#a9a9ae!important;--row-line:#b1b1b6!important;--text-main:#1f1f21!important;--btn-text:#1f1f21!important;--text-muted:#4a4a4f!important;--neu-gain:#1f6843;--neu-loss:#964800;--neu-d:#adadb2;--neu-l:#f7f7f8;--neu-out:3px 3px 8px var(--neu-d),-2px -2px 6px var(--neu-l);--neu-sm:2px 2px 4px var(--neu-d),-1px -1px 3px var(--neu-l);--neu-in:inset 2px 2px 4px var(--neu-d),inset -1px -1px 3px var(--neu-l)}
+:root[data-neu][data-neu3]:not([data-theme="dark"]):not([data-skin="glassy"]):not(#x) :is(.side-card,.stat-card,.an-card,.sp-card,.calc-card,.rs-card,.q-card,.ps-tile,.ps-mcard,.ls-box,.lot-panel,.chart-container-box,.period-card,.calendar-container,.year-filter-bar,.modal-content,.theme-panel){border:1px solid var(--card-border)!important}
+:root[data-neu][data-neu3]:not([data-theme="dark"]):not([data-skin="glassy"]):not(#x) :is(.day-cell,.action-btn,.icon-btn,.gl-cat,.edu-tab,.simx-tab,.session-btn,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){border:1px solid var(--card-border)!important}
 </style>
 <style id="gloss-q-css">.an-gloss-icon:empty::before { content: "?"; font-weight: 700; }</style>
 <style id="pearl-css">
