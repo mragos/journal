@@ -17237,6 +17237,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
         }
         function eduOpenSec(k) {
             if (!EDU_SECS[k]) return;
+            lesBackVid = vidBackLes = null;
             eduGrp = k; eduHome = false; eduSel = null; eduQ = ''; if (k === 'vid') { vidCats.forEach(c => { c.x = false; }); eduSearchOpen = false; } eduVid = null; eduVidEdit = null; eduSetOpen = false; eduImgForm = null; eduFromSet = false; eduHist = [];
             renderAnalysisPanel(true); panelBackUpdate();
         }
@@ -17295,7 +17296,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
                 <div class="gl-head"><div><span class="gl-badge">${g.grp === 'sham' ? 'Sham CPI' : 'Eğitim'}</span><span class="edu-mod">${EDU_MODS[g.mod]} · ${g.ord === 0 ? 'Başlangıç' : (g.grp === 'sham' ? 'Bölüm' : 'Ders') + ' ' + g.ord + '/' + all.filter(x => x.ord > 0).length}</span><h2>${g.title}</h2></div></div>
                 ${g.blocks ? (g.id === 'edupiyasa' ? `<div class="pm-body">${pmBlocksHTML(g.blocks)}</div>` : `<div class="sham-body">${shamBlocksHTML(g.blocks, g.title)}</div>`) : ''}
                 ${g.fig ? `<div class="edu-figwrap">${g.fig}${g.cap ? `<div class="edu-cap">${glossText(g.cap)}</div>` : ''}</div>` : ''}
-                ${sec('Nedir?', g.what)}${sec(g.hl || 'Nasıl tanınır?', g.how)}${sec('Nasıl kullanılır?', g.use)}${sec('Dikkat', g.tip, 'gl-tip')}
+                ${lesVidHTML(g)}${sec('Nedir?', g.what)}${sec(g.hl || 'Nasıl tanınır?', g.how)}${sec('Nasıl kullanılır?', g.use)}${sec('Dikkat', g.tip, 'gl-tip')}
                 ${rel.length ? `<div class="gl-sec"><h4>İlgili dersler ve maddeler</h4><div class="gl-rel">${rel.map(id => `<button class="gl-chipbtn" onclick="${pk(id)}('${id}')">${glossById(id).title}</button>`).join('')}</div></div>` : ''}
                 <div class="edu-nav">${prev ? `<button class="action-btn" onclick="eduPick('${prev.id}')">← ${prev.ord}. ${prev.title}</button>` : '<span></span>'}${next ? `<button class="action-btn" onclick="eduPick('${next.id}')">${next.ord}. ${next.title} →</button>` : ''}</div>`;
         }
@@ -17340,6 +17341,8 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
         }
         function eduBack() {
             try { document.documentElement.classList.remove('pod-fs-on'); } catch (e) {}   // tam ekran açıkken sayfadan çıkılırsa sınıf takılı kalmasın
+            if (eduSel && lesBackVid) { const v = lesBackVid; lesBackVid = null; vidShow(v); return; }
+            if (eduGrp === 'vid' && eduVid && !eduVidEdit && vidBackLes) { const l = vidBackLes; vidBackLes = null; eduSel = null; eduPick(l); return; }
             eduSel = null; eduHist = []; eduVid = null; eduVidEdit = null; eduSetOpen = false; eduImgForm = null; eduFromSet = false;
             if (eduGrp === 'img') { imgRender(); panelBackUpdate(); return; }
             const w = document.getElementById('edu-wrap'), d = document.getElementById('edu-detail');
@@ -17363,7 +17366,9 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
                 const t = String(x.t || '').trim().slice(0, 200); if (!t) return;
                 let id = String(x.id || ''); if (!id || seen.has(id)) id = vidUid();
                 seen.add(id);
-                out.push({ id, t, d: podFix(x.d).slice(0, 6000), y: podUrl(x.y), c: String(x.c || '').slice(0, 40), ts: isFinite(+x.ts) ? +x.ts : Date.now() });
+                const rec = { id, t, d: podFix(x.d).slice(0, 6000), y: podUrl(x.y), c: String(x.c || '').slice(0, 40), ts: isFinite(+x.ts) ? +x.ts : Date.now() };
+                if (Array.isArray(x.l)) rec.l = x.l.map(v => String(v).slice(0, 40)).slice(0, 12);   // ilgili dersler
+                out.push(rec);
             });
             return out;
         }
@@ -17535,6 +17540,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
                     <div class="ei-fg"><label class="ei-f"><span>Başlık</span><input type="text" id="vid-f-t" value="${escAttr(v.t)}" placeholder="Video başlığı" autocomplete="off"></label>
                     <label class="ei-f"><span>YouTube</span><input type="url" id="vid-f-y" value="${escAttr(v.y)}" placeholder="https://youtube.com/watch?v=…" inputmode="url" autocapitalize="off" autocomplete="off"></label>${cat}</div>
                     <div class="ei-fg"><label class="ei-f col"><span>Açıklama</span><textarea id="vid-f-d" placeholder="Video açıklaması / notlar…" oninput="podFixLive(this)">${escHtml(v.d)}</textarea></label></div>
+                    ${vidLesPickHTML(v)}
                     <div class="ei-btns"><button type="button" class="ei-btn primary" onclick="vidSubmit()">Kaydet</button><button type="button" class="ei-btn" onclick="vidCancel()">Vazgeç</button></div>${eduVidEdit === 'new' ? '' : `<div class="ei-btns"><button type="button" class="ei-btn danger" onclick="vidDel('${escAttr(eduVidEdit)}')">Videoyu sil</button></div>`}</div>`;
             }
             const v = eduVid && vids.find(q => q.id === eduVid);
@@ -17552,8 +17558,55 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
                 <div class="en-acts en-pill"><button type="button" class="en-ib" onclick="vidEdit('${v.id}')" aria-label="Düzenle" title="Düzenle">${EI_SVG.edit}</button></div></div>
                 <div class="ei-wtitle"><div class="pod-kicker">${cat ? escHtml(cat.n) : 'Eğitim videoları'}</div><h2 class="pod-dtitle">${escHtml(v.t)}</h2></div>
                 ${id ? `<div class="pod-player ei-wplayer" id="vid-player"><button type="button" class="pod-play" onclick="vidPlay('${v.id}')" aria-label="Uygulamada oynat"><img class="ei-cover" alt="" src="https://i.ytimg.com/vi/${id}/maxresdefault.jpg" onload="if(this.naturalWidth<400)vidCoverFix(this)" onerror="vidCoverFix(this)" data-id="${id}"><span class="pod-play-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span class="pod-play-lb">Uygulamada oynat</span></button></div>` : '<div class="pod-ddesc none" style="margin:0">Geçerli bir YouTube linki yok.</div>'}
-                <div class="ei-wfoot">${v.d ? `<div class="pod-ddesc">${escHtml(v.d)}</div>` : ''}${yt}</div></div>`;
+                ${vidNavHTML(v.id)}${vidLesHTML(v)}<div class="ei-wfoot">${v.d ? `<div class="pod-ddesc">${escHtml(v.d)}</div>` : ''}${yt}</div></div>`;
         }
+        /* ---- video ↔ ders bağlantıları: hazır eşleşmeler (YouTube kimliğine göre); video düzenlenince v.l geçerli olur ---- */
+        const VID_LES = { 'eviwQ97Ftjg': 'eduob sham5', 'lcXBh5e4Yfk': 'edubias sham23', 'oBKjjUPYNOY': 'sham25 sham14', 'INj00AGCTQQ': 'educrt sham18', 'tNFdHg-MHMk': 'edusystem sham19', 'og0Qn9sz1S0': 'edubias edumss educisd', 'ue9K2crfFEw': 'educrt sham18',
+            '8LblVvGZaGY': 'educrt sham18', '4DZWbCzEvhM': 'sham12', 'wkSiy27a8ps': 'sham6', 'f4gdAohTi40': 'edudealing', 'L87Iy51_ATM': 'educrt', 'Q-mne0H4lRY': 'edumss sham7', 'RXCkZEKTBBU': 'sham18', '3Wwas4UlWZk': 'educrt sham18', 'oNLSonOMUho': 'sham2', 'l4vOiaCOZow': 'sham2' };
+        function vidLessons(v) { const l = Array.isArray(v.l) ? v.l : (VID_LES[podYtId(v.y)] || '').split(' '); return l.filter(id => { const g = id && glossById(id); return g && g.cat === 'Eğitim'; }); }
+        const lesName = g => (g.grp === 'sham' ? 'Sham CPI · ' : 'ICT · ') + g.title;
+        let lesBackVid = null, vidBackLes = null;
+        function vidShow(id) {
+            eduGrp = 'vid'; eduHome = false; eduSel = null; eduHist = []; eduVid = id; eduVidEdit = null; eduSetOpen = false; eduImgForm = null;
+            renderAnalysisPanel(true); panelBackUpdate();
+        }
+        function vidFromLesson(id) { vidBackLes = eduSel; lesBackVid = null; eduRecPush('vid', id); vidShow(id); }
+        function lesFromVideo(id) { lesBackVid = eduVid; vidBackLes = null; eduPick(id); }
+        function vidLesHTML(v) {
+            const l = vidLessons(v);
+            return l.length ? `<div class="ei-rel"><span class="pod-kicker">İlgili dersler</span><div class="gl-rel">${l.map(id => `<button type="button" class="gl-chipbtn" onclick="lesFromVideo('${id}')">${lesName(glossById(id))}</button>`).join('')}</div></div>` : '';
+        }
+        function lesVidHTML(g) {
+            const l = vids.filter(v => vidLessons(v).includes(g.id));
+            return l.length ? `<div class="gl-sec"><h4>İlgili videolar</h4><div class="ei-lesvids">${l.map(v => { const y = podYtId(v.y); return `<button type="button" class="ei-nav" onclick="vidFromLesson('${v.id}')"><span class="ei-th">${y ? `<img alt="" loading="lazy" src="https://i.ytimg.com/vi/${y}/mqdefault.jpg">` : ''}</span><span class="ei-nt"><b>${escHtml(v.t)}</b></span></button>`; }).join('')}</div></div>` : '';
+        }
+        function vidLesPickHTML(v) {
+            const on = vidLessons(v), all = GLOSS.filter(g => g.cat === 'Eğitim');
+            return `<div class="ei-fg"><details class="ei-lespick"><summary>İlgili dersler (${on.length} seçili)</summary><div>${all.map(g => `<label><input type="checkbox" class="vid-f-l" value="${g.id}"${on.includes(g.id) ? ' checked' : ''}> ${lesName(g)}</label>`).join('')}</div></details></div>`;
+        }
+        /* ---- önceki / sonraki video: listedeki sıra (kategori kategori) ---- */
+        function vidNeighbor(id, dir) { const l = eduGroups('vid').flatMap(g => g.items), i = l.findIndex(q => q.id === id); return i < 0 ? null : l[i + dir] || null; }
+        function vidStep(dir) { const n = eduVid && !eduVidEdit && !eduSetOpen && vidNeighbor(eduVid, dir); if (n) { eduVid = n.id; vidRender(); } }
+        function vidNavHTML(id) {
+            const card = (dir, cls, label) => {
+                const v = vidNeighbor(id, dir); if (!v) return '<span></span>';
+                const y = podYtId(v.y);
+                return `<button type="button" class="ei-nav ${cls}" onclick="vidStep(${dir})"><span class="ei-th">${y ? `<img alt="" src="https://i.ytimg.com/vi/${y}/mqdefault.jpg">` : ''}</span><span class="ei-nt"><small>${label}</small><b>${escHtml(v.t)}</b></span></button>`;
+            };
+            return `<nav class="ei-navs" aria-label="Diğer videolar">${card(-1, 'prev', '‹ Önceki')}${card(1, 'next', 'Sonraki ›')}</nav>`;
+        }
+        const vidWatching = () => { const p = document.querySelector('.ei-page.watch'); return p && p.getClientRects().length ? p : null; };
+        window.addEventListener('keydown', e => {
+            if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !vidWatching() || e.target.closest('input,textarea,select,[contenteditable]') || document.querySelector('.pod-fs')) return;
+            e.preventDefault(); e.stopImmediatePropagation(); vidStep(e.key === 'ArrowRight' ? 1 : -1);
+        }, true);
+        let vidSw = null;
+        document.addEventListener('touchstart', e => { const p = vidWatching(); vidSw = p && e.touches.length === 1 && p.contains(e.target) && !document.querySelector('.pod-fs') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+        document.addEventListener('touchend', e => {
+            if (!vidSw) return;
+            const dx = e.changedTouches[0].clientX - vidSw.x, dy = e.changedTouches[0].clientY - vidSw.y; vidSw = null;
+            if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) vidStep(dx < 0 ? 1 : -1);
+        }, { passive: true });
         /* Kapak: önce 1280x720 (maxres); yoksa 480x360 (hq) */
         function vidCoverFix(img) { if (img.dataset.fb) { img.style.display = 'none'; return; } img.dataset.fb = '1'; img.src = 'https://i.ytimg.com/vi/' + img.dataset.id + '/hqdefault.jpg'; }
         function vidRender() {
@@ -17565,7 +17618,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             const tb = document.getElementById('edu-tabs'); if (tb) tb.innerHTML = eduTabsHTML();
             panelBackUpdate();
         }
-        function vidPick(id) { eduRecPush('vid', id); eduVid = id; eduVidEdit = null; eduSetOpen = false; vidRender(); }
+        function vidPick(id) { vidBackLes = null; eduRecPush('vid', id); eduVid = id; eduVidEdit = null; eduSetOpen = false; vidRender(); }
         function vidNew() { eduVidEdit = 'new'; eduSetOpen = false; vidRender(); }
         function vidEdit(id) { eduVid = id; eduVidEdit = id; eduSetOpen = false; vidRender(); }
         function vidCancel() { eduVidEdit = null; vidRender(); }
@@ -17576,7 +17629,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             const y = podUrl(rawY);
             if (!y || !podYtId(y)) { alert('Geçerli bir YouTube linki gir (youtube.com/watch?v=… ya da youtu.be/…).'); return; }
             const cid = g('vid-f-c');
-            const rec = { t: t.slice(0, 200), d: podFix(g('vid-f-d')).slice(0, 6000), y, c: vidCats.some(c => c.id === cid) ? cid : '' };
+            const rec = { t: t.slice(0, 200), d: podFix(g('vid-f-d')).slice(0, 6000), y, c: vidCats.some(c => c.id === cid) ? cid : '', l: [...document.querySelectorAll('.vid-f-l:checked')].map(e => e.value).slice(0, 12) };
             const dup = vids.find(q => q.id !== eduVidEdit && podKey(q.y) === podKey(y));
             if (dup && !confirm('⚠ Bu video zaten kayıtlı: “' + dup.t + '”.\n\nYine de kaydedilsin mi?')) return;
             if (eduVidEdit === 'new') {
@@ -28770,6 +28823,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 39, date: '27 Aralık 2026', items: ['Eğitim videolarında önceki / sonraki geçiş (ok tuşları, kaydırma, önizleme kartları).', 'Videolar ile ICT ve Sham CPI dersleri birbirine bağlandı; bağlantılar video düzenleme ekranından değiştirilebilir.'] },
         { id: 38, date: '26 Aralık 2026', items: ['Neumorphic net beyaz görünüm gri tonlarına çekildi.'] },
         { id: 37, date: '26 Aralık 2026', items: ['Neumorphic temaya belirgin hatlı beyaz görünüm eklendi; sıra: yumuşak beyaz, net beyaz, yumuşak koyu, net koyu.'] },
         { id: 36, date: '26 Aralık 2026', items: ['Açılışta yıl filtresi artık içinde bulunulan yılı seçiyor.', 'İşlem verisi okunamazsa kurtarma ekranı açılıyor.', '2026 Analizi’ndeki beklenti hesapları BE düğmesine göre birbiriyle uyumlu.'] },
@@ -29372,5 +29426,26 @@ window.addEventListener('keydown', function (e) {
     if (!e.repeat) location.reload();
 }, true);
 </script>
+<style id="ei-watch-nav-css">
+.ei-page.watch > .ei-rel { flex: none; width: 100%; max-width: var(--ww); margin-left: auto; margin-right: auto; display: flex; flex-direction: column; gap: 6px; }
+.ei-lesvids { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.ei-lespick { width: 100%; padding: 10px 14px; }
+.ei-lespick summary { cursor: pointer; }
+.ei-lespick label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.ei-lespick input[type="checkbox"] { -webkit-appearance: checkbox !important; appearance: auto !important; display: inline-block !important; flex: none; width: 18px !important; height: 18px !important; min-height: 0 !important; padding: 0 !important; margin: 0; opacity: 1; position: static; }
+.ei-lespick > div { max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; font-size: var(--fs-sm); }
+.ei-page.watch { --ww: clamp(440px, calc((100vh - 455px) * 1.7778), 960px); overflow-y: auto; gap: 14px; }
+.ei-page.watch > :is(.ei-wtitle, .ei-wplayer, .ei-navs, .ei-wfoot) { flex: none; width: 100%; max-width: var(--ww); margin-left: auto; margin-right: auto; }
+.ei-navs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ei-nav { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px; border: 1px solid var(--card-border); border-radius: 14px; background: var(--card-bg); color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
+.ei-nav:hover { background: var(--btn-hover); }
+.ei-nav.next { flex-direction: row-reverse; text-align: right; }
+.ei-th { flex: none; width: 112px; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; background: var(--seg-track); }
+.ei-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ei-nt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ei-nt small { color: var(--text-muted); font-size: var(--fs-xs); }
+.ei-nt b { font-size: var(--fs-sm); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 760px) { .ei-page.watch { --ww: 100%; } .ei-navs { gap: 8px; } .ei-nav, .ei-nav.next { flex-direction: column; align-items: stretch; } .ei-th { width: 100%; } }
+</style>
 </body>
 </html>
