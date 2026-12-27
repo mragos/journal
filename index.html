@@ -28531,9 +28531,19 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
     if (new Date(t).toDateString() === new Date().toDateString()) return Math.floor(m / 60) + ' sa önce';
     return day(t);
   }
-  /* "tarih · a, b" -> tarih satırı + alt alta maddeler */
+    /* haftalık kayıtlar Pazartesi anahtarıyla tutulur: bildirimde tek gün değil haftanın aralığı yazılır */
+    function week(k) {
+        var a = new Date(k + 'T12:00:00'), b = new Date(a); b.setDate(b.getDate() + 4);
+        return (a.getMonth() === b.getMonth() ? a.getDate() : day(a)) + '–' + day(b) + ' haftası';
+    }
+    /* "tarih · a, b" -> tarih satırı + alt alta maddeler */
   function body(n) {
-    var s = String(n.name), i = s.lastIndexOf(' · ');
+        var s = String(n.name);
+        /* eski haftalık bildirimlerde Pazartesi tarihi yazıyordu: gösterirken haftaya çevir */
+        if ((n.c === 'wshots' || n.c === 'weeks') && /^\d{4}-\d\d-\d\d$/.test(n.k || '') && s.indexOf(' haftası') < 0) {
+            var j = s.indexOf(' · '); s = week(n.k) + (j < 0 ? '' : s.slice(j));
+        }
+        var i = s.lastIndexOf(' · ');
     if (i < 0 || !/^(days|missed|shots|wshots)$/.test(n.c)) return '<span class="ntf-sub">' + esc(s) + '</span>';
     return '<span class="ntf-sub">' + esc(s.slice(0, i)) + '</span>' + s.slice(i + 3).split(', ').map(function (x) { return '<span class="ntf-li">' + esc(x) + '</span>'; }).join('');
   }
@@ -28639,9 +28649,21 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         if (v === null || v === undefined) return;
         if (c === 'weeks') {
           if (key === 'cfg') return;
-          var daily = key.slice(0, 2) === 'g:', name = label(c, daily ? key.slice(2) : key);
+          var daily = key.slice(0, 2) === 'g:', name = !daily && /^\d{4}-\d\d-\d\d$/.test(key) ? week(key) : label(c, daily ? key.slice(2) : key);
           var had = shots(old), now2 = shots(v), fresh = Object.keys(now2).filter(function (u) { return !(u in had); });
-          if (fresh.length) { log.push({ c: daily ? 'shots' : 'wshots', k: key, t: now, q: fresh.length, name: name + ' · ' + fresh.map(function (u) { return now2[u]; }).join(', ') }); added++; }
+          if (fresh.length) {
+                        /* haftalık görseller Hafta Başlangıcı / Hafta Sonucu diye ayrı bildirilir */
+                        var parts = daily ? [['', fresh]] : [['ls_', 'Hafta Başlangıcı'], ['le_', 'Hafta Sonucu'], ['', '']].map(function (g) {
+                            return [g[1], fresh.filter(function (u) {
+                                var p = Object.keys(v).filter(function (x) { return v[x] === u && /^(ls|le)_/.test(x); })[0];
+                                return g[0] ? !!p && p.indexOf(g[0]) === 0 : !p;
+                            })];
+                        });
+                        parts.forEach(function (p) {
+                            if (!p[1].length) return;
+                            log.push({ c: daily ? 'shots' : 'wshots', k: key, t: now, q: p[1].length, name: name + (p[0] ? ' · ' + p[0] : '') + ' · ' + p[1].map(function (u) { return now2[u]; }).join(', ') }); added++;
+                        });
+                    }
           /* otomatik dolan HOTD / LOTD saatleri tek başına bildirim üretmez */
           else if (!old && Object.keys(v).some(function (k) { return k !== 'hi' && k !== 'lo' && k !== 'l_order' && k !== 'tatil'; })) { log.push({ c: daily ? 'dayan' : 'weeks', k: key, t: now, name: name }); added++; }
           return;
@@ -28823,6 +28845,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 40, date: '28 Aralık 2026', items: ['Haftalık analiz bildirimlerinde Pazartesi tarihi yerine haftanın tarih aralığı ve Hafta Başlangıcı / Hafta Sonucu yazıyor.'] },
         { id: 39, date: '27 Aralık 2026', items: ['Eğitim videolarında önceki / sonraki geçiş (ok tuşları, kaydırma, önizleme kartları).', 'Videolar ile ICT ve Sham CPI dersleri birbirine bağlandı; bağlantılar video düzenleme ekranından değiştirilebilir.'] },
         { id: 38, date: '26 Aralık 2026', items: ['Neumorphic net beyaz görünüm gri tonlarına çekildi.'] },
         { id: 37, date: '26 Aralık 2026', items: ['Neumorphic temaya belirgin hatlı beyaz görünüm eklendi; sıra: yumuşak beyaz, net beyaz, yumuşak koyu, net koyu.'] },
