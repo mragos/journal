@@ -22338,7 +22338,12 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             podCats.forEach(c => g.push({ cat: c, items: pods.filter(p => p.c === c.id) }));
             return g;
         }
-        function podOpen() { podView = 'list'; podRenderList(); document.getElementById('pod-modal').style.display = 'flex'; }
+        function podOpen() {
+            podView = 'list';
+            /* bölüm her açılışta bütün ana başlıklar daraltılmış gelir */
+            podCats.forEach(c => { c.x = true; });
+            try { localStorage.setItem(POD_RECENT_KEY, '1'); } catch (e) {}
+            podRenderList(); document.getElementById('pod-modal').style.display = 'flex'; }
         function podClose() { document.getElementById('pod-modal').style.display = 'none'; }
         function podCloseDetail() { document.getElementById('pod-detail-modal').style.display = 'none'; const pb = document.getElementById('pod-detail-body'); if (pb) pb.innerHTML = ''; podSel = null; podEditing = null; podFromSet = false; }
         function podRefresh() { if (podView === 'set') podRenderSettings(); else podRenderList(); }
@@ -28886,6 +28891,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 44, date: '28 Aralık 2026', items: ['Podcast bölümü bütün ana başlıklar daraltılmış olarak açılıyor.'] },
         { id: 43, date: '28 Aralık 2026', items: ['Yenilikler penceresi Enter tuşuyla kapanıyor.'] },
         { id: 42, date: '28 Aralık 2026', items: ['Yenilikler penceresi son 5 yeniliği gösteriyor.', 'Senkronizasyon parolasının başı hazır geliyor; rakamlar gizli, devamına yazdığın görünür.'] },
         { id: 41, date: '28 Aralık 2026', items: ['Gün kartındaki önceki / sonraki gün okları kartın dışına alındı.'] },
