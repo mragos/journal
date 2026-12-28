@@ -5170,6 +5170,8 @@
         }
         .sy-pass-wrap #sy-pre { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--text-main); pointer-events: none; }
 .sy-pass-wrap.has-pre #sy-pass { padding-left: 98px; }
+.sy-pass-wrap .sy-eye#sy-eye { display: none; }
+.sy-pass-wrap input#sy-pass { padding-right: 16px; }
 .sy-pass-wrap #sy-pass::placeholder { color: var(--text-muted); opacity: .75; letter-spacing: 0; }
         .sy-pass-wrap #sy-pass:focus { outline: none; background: var(--card-bg); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
         .sy-pass-wrap .sy-eye {
@@ -12164,15 +12166,42 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         /* Asistan şifresi dosyada durmaz: bir kez girilir, şifreli eşitleme verisiyle diğer cihazlara geçer */
         const ASK_PW_LS = 'trade_journal_ask_pw';
         let askUnlocking = null;
+        /* Şifre iki yerde saklanır: localStorage dolu ya da silinmişse IndexedDB'deki kopya kullanılır */
+        function askPwDb(mode, run) {
+            return new Promise(res => {
+                try {
+                    const o = indexedDB.open('tj_ask', 1);
+                    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+                    o.onerror = () => res('');
+                    o.onsuccess = () => {
+                        const d = o.result, tx = d.transaction('kv', mode), rq = run(tx.objectStore('kv'));
+                        tx.oncomplete = () => { d.close(); res(rq.result || ''); };
+                        tx.onabort = () => { d.close(); res(''); };
+                    };
+                } catch (e) { res(''); }
+            });
+        }
+        function askPwSave(pw) {
+            askLsSet(ASK_PW_LS, pw);
+            askPwDb('readwrite', st => st.put(pw, 'pw'));
+            try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+        }
+        async function askPwLoad() {
+            const ls = askLsGet(ASK_PW_LS, '');
+            if (ls) return ls;
+            const pw = await askPwDb('readonly', st => st.get('pw'));
+            if (pw) askLsSet(ASK_PW_LS, pw);
+            return pw;
+        }
         /* kayıtlı şifre varsa uygulama açılır açılmaz bağlan */
-        setTimeout(() => { if (askLsGet(ASK_PW_LS, '')) askAutoUnlock(); }, 800);
+        setTimeout(async () => { if (await askPwLoad()) askAutoUnlock(); }, 800);
         function askAutoUnlock() {
             if (Object.keys(askUnlocked).length) return Promise.resolve();
             return askUnlocking || (askUnlocking = (async () => {
-                if (!askLsGet(ASK_PW_LS, '') && sy.url && sy.pass) {   // önce buluttan al; süren bir eşitleme varsa onun bitmesini bekle
+                if (!(await askPwLoad()) && sy.url && sy.pass) {   // önce buluttan al; süren bir eşitleme varsa onun bitmesini bekle
                     try { await syncOnce(false); for (let i = 0; i < 60 && syBusy; i++) await new Promise(r => setTimeout(r, 250)); } catch (e) {}
                 }
-                const pw = askLsGet(ASK_PW_LS, '');
+                const pw = await askPwLoad();
                 if (pw) await askUnlockGo(pw);
             })().finally(() => { askUnlocking = null; askRender(); }));
         }
@@ -12193,7 +12222,9 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(ASK_VAULT.i) }, key, b(ASK_VAULT.c));
                 askUnlocked = JSON.parse(new TextDecoder().decode(pt));
                 askState.pwMsg = '✓ Yerleşik anahtarlar yüklendi.';
-                if (askLsGet(ASK_PW_LS, '') !== pw) { askLsSet(ASK_PW_LS, pw); try { sySchedule(800); } catch (e) {} }
+                const yeni = askLsGet(ASK_PW_LS, '') !== pw;
+                askPwSave(pw);
+                if (yeni) { try { sySchedule(800); } catch (e) {} }
                 askState.err = '';
             } catch (e) { askUnlocked = {}; askState.pwMsg = 'Şifre yanlış.'; }
             askRender();
@@ -12339,7 +12370,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                     <div class="ask-row"><input type="password" id="ask-pw" placeholder="Şifre" autocomplete="off" onkeydown="if(event.key==='Enter')askUnlockGo()"><button class="action-btn" onclick="askUnlockGo()">Bağlan</button></div>
                     ${note(askState.pwMsg)}</div>`;
             }
-            const res = askReady().map(p => askState.test[p.id] ? note(askState.test[p.id].replace(/^(\S)\s*/, '$1 ' + p.name + ': ')) : '').join('');
+            const res = note(askState.testMsg);
             return `<div class="ask-set"><div class="ask-ok">✓ Bağlı</div>
                 <div class="ask-row"><button class="action-btn" onclick="askTestAll()" ${askState.testing ? 'disabled' : ''}>${askState.testing ? 'Test ediliyor…' : 'Bağlantıyı test et'}</button></div>${res}</div>`;
         }
@@ -12347,16 +12378,16 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function askRender() {
             const msgs = document.getElementById('ask-msgs'); if (!msgs) return;
             const h = askHist(), ready = askReady();
-            const mi = document.getElementById('ask-modelinfo'); if (mi) mi.textContent = ready.length ? ready.length + ' sağlayıcı hazır (' + ready.map(p => p.name).join(', ') + ')' : 'API anahtarı girilmemiş';
+            const mi = document.getElementById('ask-modelinfo'); if (mi) mi.textContent = ready.length ? '✓ Bağlı' : askUnlocking ? 'Bağlanıyor…' : 'Bağlı değil';
             const sw = document.getElementById('ask-setwrap');
             if (sw) { const keep = document.activeElement && sw.contains(document.activeElement); if (!keep) sw.innerHTML = (askState.showSet || !ready.length) ? askSetHTML() : ''; }
             let html = '';
             if (!h.length) {
                 html = `<div class="ask-empty"><h3>Asistan</h3>İşlem, risk yönetimi ve ICT konularında temel sorularını yanıtlar.<div class="ask-chips">${ASK_QUICK.map((q, i) => `<button class="gl-chipbtn" onclick="askQuick(${i})">${escHtml(q)}</button>`).join('')}</div></div>`;
             } else {
-                html = h.map(m => m.r === 'user' ? `<div class="ask-m u">${escHtml(m.t)}</div>` : `<div class="ask-m a">${askMd(m.t)}${m.via ? `<div class="ask-via">${escHtml(m.via)}</div>` : ''}</div>`).join('');
+                html = h.map(m => m.r === 'user' ? `<div class="ask-m u">${escHtml(m.t)}</div>` : `<div class="ask-m a">${askMd(m.t)}</div>`).join('');
             }
-            if (askState.busy) html += `<div class="ask-typing">Yazıyor…${askState.stage ? ' (' + escHtml(askState.stage) + ')' : ''} <button class="gl-chipbtn" onclick="askCancel()">İptal</button></div>`;
+            if (askState.busy) html += `<div class="ask-typing">Yazıyor… <button class="gl-chipbtn" onclick="askCancel()">İptal</button></div>`;
             if (askState.err) html += `<div class="ask-err">${escHtml(askState.err)}</div>`;
             msgs.innerHTML = html;
             msgs.scrollTop = msgs.scrollHeight;
@@ -12386,17 +12417,13 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         function askQuick(i) { const ta = document.getElementById('ask-input'); if (!ta) return; ta.value = ASK_QUICK[i]; askSend(); }
         async function askTestAll() {
             const ready = askReady(), keys = askKeys();
-            if (!ready.length) { askState.err = 'Önce en az bir API anahtarı gir.'; askRender(); return; }
-            askState.testing = true; askState.test = {}; askRefreshSet();
+            if (!ready.length) { askState.showSet = true; askRefreshSet(); return; }
+            askState.testing = true; askState.testMsg = ''; askRefreshSet();
+            let ok = false;
             for (const p of ready) {
-                try {
-                    const ids = await askListModels(p, keys[p.id].trim(), new AbortController());
-                    askState.test[p.id] = '✓ Bağlandı, ' + ids.length + ' model görüldü' + (p.id === 'openrouter' ? ' (anahtar ilk soruda denenir)' : '');
-                } catch (e) {
-                    askState.test[p.id] = '✗ ' + (askIsAuth(e) ? 'anahtar reddedildi' : e.kind === 'net' ? 'bağlantı kurulamadı (tarayıcı engelliyor olabilir)' : askShort(e));
-                }
-                askRefreshSet();
+                try { await askListModels(p, keys[p.id].trim(), new AbortController()); ok = true; break; } catch (e) {}
             }
+            askState.testMsg = ok ? '✓ Test başarılı, asistan kullanıma hazır.' : '✗ Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.';
             askState.testing = false; askRefreshSet();
         }
         async function askSend() {
@@ -12404,7 +12431,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const ta = document.getElementById('ask-input'); if (!ta || askState.busy) return;
             const q = ta.value.trim(); if (!q) return;
             const ready = askReady();
-            if (!ready.length) { askState.showSet = true; askState.err = 'Önce en az bir API anahtarı gir.'; askRender(); return; }
+            if (!ready.length) { askState.showSet = true; askState.err = 'Önce şifreyle bağlan.'; askRender(); return; }
             const keys = askKeys();
             const h = askHist(); h.push({ r: 'user', t: q }); askHistSave(h);
             ta.value = ''; askGrow(ta);
@@ -12441,7 +12468,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             } catch (e) {
                 h.pop(); askHistSave(h);                          // cevap gelmediyse soruyu geri al, kutuya geri koy
                 const t2 = document.getElementById('ask-input'); if (t2 && !t2.value) { t2.value = q; askGrow(t2); }
-                askState.err = (e && e.kind === 'cancel') ? 'İptal edildi.' : 'Hiçbir sağlayıcıdan cevap alınamadı. ' + fails.join(' · ') + '. Biraz sonra tekrar dene ya da Ayarlar\'dan başka bir anahtar ekle.';
+                askState.err = (e && e.kind === 'cancel') ? 'İptal edildi.' : 'Cevap alınamadı. Biraz sonra tekrar dene.';
             }
             askState.ctl = null; askState.busy = false; askState.stage = ''; askRender();
         }
@@ -24175,7 +24202,7 @@ function syLocalDoc() {
             t.textContent = on ? (show ? SY_PRE : SY_PRE.replace(/\d/g, '•')) : '';
             p.classList.toggle('sy-mask', !on && !show);
             if (on) p.type = 'text';
-            p.placeholder = on ? 'devamını yaz' : 'Parola (iki cihazda aynı)';
+            p.placeholder = on ? '' : 'Parola (iki cihazda aynı)';
             /* yazılan kısım ön ekin hemen bitişiğinden başlar */
             const bitis = () => { p.style.paddingLeft = on && t.offsetWidth ? (17 + t.offsetWidth) + 'px' : ''; };
             bitis(); requestAnimationFrame(bitis);
