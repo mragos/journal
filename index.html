@@ -5168,7 +5168,9 @@
             font-family: inherit; font-size: 16px; letter-spacing: .01em; -webkit-appearance: none; appearance: none;
             transition: background-color .2s, border-color .2s, box-shadow .2s;
         }
-        .sy-pass-wrap #sy-pass::placeholder { color: var(--text-muted); opacity: .75; letter-spacing: 0; }
+        .sy-pass-wrap #sy-pre { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--text-main); pointer-events: none; }
+.sy-pass-wrap.has-pre #sy-pass { padding-left: 98px; }
+.sy-pass-wrap #sy-pass::placeholder { color: var(--text-muted); opacity: .75; letter-spacing: 0; }
         .sy-pass-wrap #sy-pass:focus { outline: none; background: var(--card-bg); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
         .sy-pass-wrap .sy-eye {
             position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 36px; height: 36px; padding: 0; margin: 0;
@@ -6550,6 +6552,13 @@ body.usd-mode .year-buttons-container #be-toggle-btn { display: none; }
 #wk-modal .wk-daynav:active:not(:disabled) { transform: translateY(-50%) scale(.92); }
 #wk-modal .wk-daynav:disabled { opacity: .3; cursor: default; }
 @media (min-width: 769px) { #wk-modal:has(#wk-body .day-seg) .wk-daynav { display: grid; } }
+/* oklar kartın dışında: kart iki yanda oklara yer bırakır, oklar kartın gerçek kenarına göre durur */
+@media (min-width: 769px) {
+    #wk-modal:has(#wk-body .day-seg):not(.win-float) { --wkw: min(760px, calc(100vw - 144px)); }
+    #wk-modal:has(#wk-body .day-seg):not(.win-float) #wk-body.modal-content.wk-content { width: var(--wkw) !important; max-width: var(--wkw) !important; }
+    #wk-modal:not(.win-float) .wk-daynav.prev { left: calc(50% - var(--wkw, 760px) / 2 - 60px); }
+    #wk-modal:not(.win-float) .wk-daynav.next { right: calc(50% - var(--wkw, 760px) / 2 - 60px); }
+}
 
 /* ===== İşlem detayı: Not (Apple tarzı) ===== */
 .td-note { background: var(--btn-bg); border-radius: 16px; margin: 14px 0; overflow: hidden; }
@@ -24104,7 +24113,7 @@ function syLocalDoc() {
             clearTimeout(syTimer); syTimer = setTimeout(() => syncOnce(false), ms || 2500);
         }
         function syConnect() {
-            const u = document.getElementById('sy-url').value.trim(), p = document.getElementById('sy-pass').value;
+            const u = document.getElementById('sy-url').value.trim(), p = syPassValue();
             if (!/^https:\/\/.+/.test(u)) { syStatus('Adres https:// ile başlamalı (Firebase Realtime Database adresi).', 'err'); return; }
             if (p.length < 6) { syStatus('Parola en az 6 karakter olmalı. İki cihazda da aynısını yaz.', 'err'); return; }
             if (sy.url !== u || sy.pass !== p) { sy.meta = {}; sy.last = 0; }
@@ -24130,11 +24139,43 @@ function syLocalDoc() {
             e.preventDefault();
             try { history.back(); } catch (err) {}
         });
+        /* Parola hazır ön ekle gelir: ön ekin rakamları gizli, sondaki _ ve sonrasına yazılanlar görünür.
+           Farklı bir parola kayıtlıysa (ya da boş kutuda geri silinirse) eski gizli tek kutu kullanılır. */
+        const SY_PRE = '125302578_';
+        function syPassValue() {
+            const p = document.getElementById('sy-pass');
+            return p.parentNode.classList.contains('has-pre') ? SY_PRE + p.value : p.value;
+        }
+        function syPassPaint() {
+            const p = document.getElementById('sy-pass'), w = p.parentNode, eye = document.getElementById('sy-eye'), on = w.classList.contains('has-pre');
+            let t = document.getElementById('sy-pre');
+            if (!t) { t = document.createElement('span'); t.id = 'sy-pre'; w.appendChild(t); }
+            const show = !!eye && eye.classList.contains('on');
+            t.textContent = on ? (show ? SY_PRE : SY_PRE.replace(/\d/g, '•')) : '';
+            p.classList.toggle('sy-mask', !on && !show);
+            if (on) p.type = 'text';
+            p.placeholder = on ? 'devamını yaz' : 'Parola (iki cihazda aynı)';
+            /* yazılan kısım ön ekin hemen bitişiğinden başlar */
+            const bitis = () => { p.style.paddingLeft = on && t.offsetWidth ? (17 + t.offsetWidth) + 'px' : ''; };
+            bitis(); requestAnimationFrame(bitis);
+        }
+        function syPassSet(v) {
+            const p = document.getElementById('sy-pass'), pre = !v || v.startsWith(SY_PRE);
+            p.parentNode.classList.toggle('has-pre', pre);
+            p.value = pre ? v.slice(SY_PRE.length) : v;
+            syPassPaint();
+        }
+        document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#sy-eye')) setTimeout(syPassPaint, 0); }, true);
+        document.addEventListener('keydown', e => {
+            const p = e.target;
+            if (e.key === 'Backspace' && p && p.id === 'sy-pass' && !p.value && p.parentNode.classList.contains('has-pre')) { e.preventDefault(); p.parentNode.classList.remove('has-pre'); syPassPaint(); }
+        });
         function syInitUI() {
             const u = document.getElementById('sy-url'), p = document.getElementById('sy-pass');
             if (u) u.value = sy.url || ''; if (p) {
-                p.value = sy.pass || localStorage.getItem('trade_journal_sync_pass') || '';
-                p.oninput = () => { try { localStorage.setItem('trade_journal_sync_pass', p.value); } catch (e) {} };
+                syPassSet(sy.pass || localStorage.getItem('trade_journal_sync_pass') || '');
+                p.onfocus = syPassPaint;
+                p.oninput = () => { try { localStorage.setItem('trade_journal_sync_pass', syPassValue()); } catch (e) {} };
                 if (sy.pass) p.oninput();
             }
             const el = document.getElementById('sy-status'); if (el) el.textContent = sy.msg || (sy.url ? 'Bağlı.' : 'Bağlı değil.');
@@ -26755,7 +26796,7 @@ function psimReset() {
         eye.addEventListener('click', function (e) {
             e.stopPropagation();
             var masked = inp.type === 'password' || inp.classList.contains('sy-mask');
-            var show = masked;
+            var show = !eye.classList.contains('on');   // ön ekli kutu maskesizdir: durum göz düğmesinden okunur
             if (window.CSS && CSS.supports('-webkit-text-security', 'disc')) { inp.type = 'text'; inp.classList.toggle('sy-mask', !show); }
             else inp.type = show ? 'text' : 'password';
             eye.classList.toggle('on', show);
@@ -28841,10 +28882,13 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
 </style>
 <script id="yenilikler">
 /* Yenilikler: DOSYAYI DEĞİŞTİREN HERKES, aynı değişiklikte NEWS listesinin en üstüne bir kayıt ekler (id bir artar, tarih "23 Aralık 2026" biçiminde).
-   Eski kayıtları silmeye gerek yok: pencere son 30 günü ve en fazla 10 değişikliği kendiliğinden gösterir.
+   Eski kayıtları silmeye gerek yok: pencere son 30 günü ve en fazla 5 değişikliği kendiliğinden gösterir.
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 43, date: '28 Aralık 2026', items: ['Yenilikler penceresi Enter tuşuyla kapanıyor.'] },
+        { id: 42, date: '28 Aralık 2026', items: ['Yenilikler penceresi son 5 yeniliği gösteriyor.', 'Senkronizasyon parolasının başı hazır geliyor; rakamlar gizli, devamına yazdığın görünür.'] },
+        { id: 41, date: '28 Aralık 2026', items: ['Gün kartındaki önceki / sonraki gün okları kartın dışına alındı.'] },
         { id: 40, date: '28 Aralık 2026', items: ['Haftalık analiz bildirimlerinde Pazartesi tarihi yerine haftanın tarih aralığı ve Hafta Başlangıcı / Hafta Sonucu yazıyor.'] },
         { id: 39, date: '27 Aralık 2026', items: ['Eğitim videolarında önceki / sonraki geçiş (ok tuşları, kaydırma, önizleme kartları).', 'Videolar ile ICT ve Sham CPI dersleri birbirine bağlandı; bağlantılar video düzenleme ekranından değiştirilebilir.'] },
         { id: 38, date: '26 Aralık 2026', items: ['Neumorphic net beyaz görünüm gri tonlarına çekildi.'] },
@@ -28876,7 +28920,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         { id: 11, date: '23 Aralık 2026', items: ['Yenilikler penceresinde uzun listede Tamam düğmesi altta sabit kalıyor.'] },
         { id: 10, date: '23 Aralık 2026', items: ['Matte karanlık modda kazanç ve kayıplar daha yumuşak yeşil ve turuncu tonlarda.'] },
         { id: 9, date: '23 Aralık 2026', items: ['GitHub’a yüklerken yazılan açıklamalar Yenilikler’e kendiliğinden ekleniyor.'] },
-        { id: 8, date: '23 Aralık 2026', items: ['Yenilikler artık son 30 günü ve en fazla 10 değişikliği gösteriyor.'] },
+        { id: 8, date: '23 Aralık 2026', items: ['Yenilikler artık son 30 günü ve en fazla 5 değişikliği gösteriyor.'] },
         { id: 7, date: '23 Aralık 2026', items: ['Haftalık ve aylık görünümde Performans Özeti en üste alındı.', 'PnL kartında “Ort. R / işlem” yerine “Expectation” yazıyor.', 'Mobilde Diğer menüsüne “Son açılanlar” eklendi.', 'Sayfa yenilenince seçili tema ve renk paleti korunuyor.', 'Bildirim ekranı X ile veya yukarı kaydırarak kapanıyor; geri tuşu da kapatıyor.', 'En son açılan pencere artık her zaman üstte; geri tuşu önce onu kapatıyor.', 'Dik telefonda tam ekran görsel adının kesilmesi düzeltildi.'] },
         { id: 6, date: '23 Aralık 2026', items: ['Tam ekran görsellerde önceki / sonraki güne geçiş eklendi (‹ gün ›).', 'Görselin adı ve sırası üst çubuğun soluna alındı.'] },
         { id: 5, date: '23 Aralık 2026', items: ['Yenilikler penceresinde Tamam deyince arkadaki ekran artık kapanmıyor.'] },
@@ -28889,7 +28933,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
     function sinirla(all) {
         var AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
         var sinir = new Date(); sinir.setHours(0, 0, 0, 0); sinir.setDate(sinir.getDate() - 30);
-        var out = [], kalan = 10;
+        var out = [], kalan = 5;
         all.forEach(function (n, i) {
             var d = n.date.split(' '), t = new Date(+d[2], AY.indexOf(d[1]), +d[0]);
             if (kalan <= 0 || (i > 0 && t < sinir)) return;
@@ -28934,7 +28978,10 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
         });
         var ok = el('button', 'flex:none;display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:14px;background:var(--text-main,#111);color:var(--card-bg,#fff);font:700 15px system-ui,sans-serif;cursor:pointer', 'Tamam');
         ok.type = 'button';
-        ok.onclick = function () { try { localStorage.setItem(KEY, String(NEWS[0].id)); var g = gitOku().list[0]; if (g) localStorage.setItem(GSEEN, g.sha); } catch (e) {} bg.remove(); };
+        ok.onclick = function () { try { localStorage.setItem(KEY, String(NEWS[0].id)); var g = gitOku().list[0]; if (g) localStorage.setItem(GSEEN, g.sha); } catch (e) {} window.removeEventListener('keydown', enter, true); bg.remove(); };
+        /* Enter = Tamam: arkadaki ekrana ulaşmadan pencereyi kapatır */
+        function enter(e) { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); e.stopImmediatePropagation(); ok.onclick(); }
+        window.addEventListener('keydown', enter, true);
         card.appendChild(ok); bg.appendChild(card);
         bg.addEventListener('click', function (e) { if (e.target === bg) ok.onclick(); });   // boşluğa tıklayınca kapanır
         // penceredeki dokunuşlar arkadaki ekrana "dışarı tıklandı" diye ulaşmasın
