@@ -12161,13 +12161,28 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         /* Yerleşik API anahtarları şifreli (AES-GCM + PBKDF2) saklanır; doğru şifre girilince yalnızca bellekte açılır */
         const ASK_VAULT = {"s":"+3BivTCJw5cyR8r9SJT9ag==","i":"gDy8skLSdxU3A9b4","c":"FnAZIzzanRY2JQ+80Lo9b92xaJrADvnrCFQjCoTySRavDJy7F+DgnHZGJ3fbHoqrBSy3kvTTaXiNO1C8R66iX53k6gPJjZ1z1Op4DP+0bMvEgYKiId7kEpRnoMxGXz7zBZgsLJ9P6OImNw3YdSTZJFG0snKEUSCUKs8lioC/KVZhLMo0vmYNWmONj8lJUri1jkj6Fg==","n":600000};
         var askUnlocked = {};
+        /* Asistan şifresi dosyada durmaz: bir kez girilir, şifreli eşitleme verisiyle diğer cihazlara geçer */
+        const ASK_PW_LS = 'trade_journal_ask_pw';
+        let askUnlocking = null;
+        /* kayıtlı şifre varsa uygulama açılır açılmaz bağlan */
+        setTimeout(() => { if (askLsGet(ASK_PW_LS, '')) askAutoUnlock(); }, 800);
+        function askAutoUnlock() {
+            if (Object.keys(askUnlocked).length) return Promise.resolve();
+            return askUnlocking || (askUnlocking = (async () => {
+                if (!askLsGet(ASK_PW_LS, '') && sy.url && sy.pass) {   // önce buluttan al; süren bir eşitleme varsa onun bitmesini bekle
+                    try { await syncOnce(false); for (let i = 0; i < 60 && syBusy; i++) await new Promise(r => setTimeout(r, 250)); } catch (e) {}
+                }
+                const pw = askLsGet(ASK_PW_LS, '');
+                if (pw) await askUnlockGo(pw);
+            })().finally(() => { askUnlocking = null; askRender(); }));
+        }
         function askKeys() {
             const k = askKeysRaw();
             Object.keys(askUnlocked).forEach(id => { if (!String(k[id] || '').trim()) k[id] = askUnlocked[id]; });
             return k;
         }
-        async function askUnlockGo() {
-            const inp = document.getElementById('ask-pw'), pw = inp ? inp.value : '';
+        async function askUnlockGo(saved) {
+            const inp = document.getElementById('ask-pw'), pw = typeof saved === 'string' ? saved : (inp ? inp.value : '');
             if (!pw) { askState.pwMsg = 'Şifreyi yaz.'; askRefreshSet(); return; }
             if (!(window.crypto && crypto.subtle)) { askState.pwMsg = 'Bu bağlamda şifre çözme desteklenmiyor (https ya da yerel dosya gerekir).'; askRefreshSet(); return; }
             askState.pwMsg = 'Açılıyor…'; askRefreshSet();
@@ -12177,7 +12192,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(ASK_VAULT.s), iterations: ASK_VAULT.n, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
                 const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(ASK_VAULT.i) }, key, b(ASK_VAULT.c));
                 askUnlocked = JSON.parse(new TextDecoder().decode(pt));
-                askState.pwMsg = '✓ Yerleşik anahtarlar yüklendi (yalnızca bu oturumda açık kalır).';
+                askState.pwMsg = '✓ Yerleşik anahtarlar yüklendi.';
+                if (askLsGet(ASK_PW_LS, '') !== pw) { askLsSet(ASK_PW_LS, pw); try { sySchedule(800); } catch (e) {} }
                 askState.err = '';
             } catch (e) { askUnlocked = {}; askState.pwMsg = 'Şifre yanlış.'; }
             askRender();
@@ -12314,23 +12330,18 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 <div class="ask-bar"><textarea id="ask-input" rows="1" placeholder="Bir soru sor…" onkeydown="askKey(event)" oninput="askGrow(this)"></textarea><button class="action-btn ask-send" id="ask-send" onclick="askSend()">Gönder</button></div>
             </div>`;
         }
+        /* Sade ayar ekranı: yalnızca şifre (bağlı değilken) ve bağlantı testi; sağlayıcı listesi gösterilmez */
         function askSetHTML() {
-            const keys = askKeys(), now = Date.now();
-            const rows = ASK_PROVS.map(p => {
-                const cd = askState.cool[p.id] > now ? ` · ${Math.ceil((askState.cool[p.id] - now) / 60000)} dk beklemede` : '';
-                const t = askState.test[p.id] ? `<div class="${/^✓/.test(askState.test[p.id]) ? 'ask-ok' : 'ask-note'}">${escHtml(askState.test[p.id])}</div>` : '';
-                return `<label for="ask-key-${p.id}">${escHtml(p.name)}${p.note ? ' (' + escHtml(p.note) + ')' : ''}${escHtml(cd)}</label>
-                <div class="ask-row"><input type="password" id="ask-key-${p.id}" value="${escAttr(keys[p.id] || '')}" placeholder="API anahtarı" autocomplete="off" onchange="askSaveKey('${p.id}', this.value)"></div>
-                <div class="ask-note"><a href="${p.link}" target="_blank" rel="noopener">${escHtml(p.linkTxt)}</a></div>${t}`;
-            }).join('');
-            const pwHtml = `<label for="ask-pw">Şifre (yerleşik anahtarları açar)</label>
-                <div class="ask-row"><input type="password" id="ask-pw" placeholder="Şifre" autocomplete="off" onkeydown="if(event.key==='Enter')askUnlockGo()"><button class="action-btn" onclick="askUnlockGo()">Aç</button></div>
-                ${askState.pwMsg ? `<div class="${/^✓/.test(askState.pwMsg) ? 'ask-ok' : 'ask-note'}">${escHtml(askState.pwMsg)}</div>` : ''}`;
-            return `<div class="ask-set">
-                ${pwHtml}${rows}
-                <div class="ask-row"><button class="action-btn" onclick="askTestAll()" ${askState.testing ? 'disabled' : ''}>${askState.testing ? 'Test ediliyor…' : 'Bağlantıyı test et'}</button></div>
-                <div class="ask-note">İstediğin kadarını doldur, hepsi gerekmez. Soru, sırayla (Groq → Gemini → Cerebras → OpenRouter → Mistral) anahtarı olan ilk sağlayıcıya gider; yoğunsa ya da limiti dolmuşsa otomatik sonrakine, aynı sağlayıcıda da başka modele geçer. Model seçmen gerekmez. Anahtarlar yalnızca bu tarayıcıda saklanır, Yedekle dosyasına girmez; her cihazda ayrıca girilir. Ücretsiz katmanlarda gönderdiğin yazılar sağlayıcılar tarafından ürün geliştirmek için kullanılabilir, o yüzden kişisel/özel bilgi yazma.</div>
-            </div>`;
+            const note = (v) => v ? `<div class="${/^✓/.test(v) ? 'ask-ok' : 'ask-note'}">${escHtml(v)}</div>` : '';
+            if (!askReady().length) {
+                if (askUnlocking) return '<div class="ask-set"><div class="ask-note">Bağlanıyor…</div></div>';
+                return `<div class="ask-set"><label for="ask-pw">Şifre</label>
+                    <div class="ask-row"><input type="password" id="ask-pw" placeholder="Şifre" autocomplete="off" onkeydown="if(event.key==='Enter')askUnlockGo()"><button class="action-btn" onclick="askUnlockGo()">Bağlan</button></div>
+                    ${note(askState.pwMsg)}</div>`;
+            }
+            const res = askReady().map(p => askState.test[p.id] ? note(askState.test[p.id].replace(/^(\S)\s*/, '$1 ' + p.name + ': ')) : '').join('');
+            return `<div class="ask-set"><div class="ask-ok">✓ Bağlı</div>
+                <div class="ask-row"><button class="action-btn" onclick="askTestAll()" ${askState.testing ? 'disabled' : ''}>${askState.testing ? 'Test ediliyor…' : 'Bağlantıyı test et'}</button></div>${res}</div>`;
         }
         function askRefreshSet() { const sw = document.getElementById('ask-setwrap'); if (sw) sw.innerHTML = (askState.showSet || !askReady().length) ? askSetHTML() : ''; }
         function askRender() {
@@ -12352,6 +12363,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             const b = document.getElementById('ask-send'); if (b) b.disabled = askState.busy;
         }
         function askAfterBuild() {
+            askAutoUnlock();
             askRender();
             const ta = document.getElementById('ask-input');
             if (ta && window.innerWidth > 900 && askReady().length) ta.focus();
@@ -12388,6 +12400,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             askState.testing = false; askRefreshSet();
         }
         async function askSend() {
+            await askAutoUnlock();   // bağlı değilse önce bağlan, sonra sor
             const ta = document.getElementById('ask-input'); if (!ta || askState.busy) return;
             const q = ta.value.trim(); if (!q) return;
             const ready = askReady();
@@ -23819,8 +23832,8 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
            yapılsa veri kaybolmaz, silmeler de eşitlenir.
            ===================================================== */
         const SY_KEY = 'trade_journal_sync_v1';
-        const SY_COLLS = ['days', 'links', 'accounts', 'entries', 'quotes', 'podcasts', 'podcats', 'podmeta', 'weeks', 'edvids', 'edvcats', 'edimgs', 'edicats', 'edmeta', 'missed', 'spiral', 'shugyo', 'psim'];
-const SY_NEW = ['missed', 'spiral', 'shugyo', 'psim'];   // sonradan eklenenler: ilk eşitlemede buluttaki kayıt ezilmez
+        const SY_COLLS = ['days', 'links', 'accounts', 'entries', 'quotes', 'podcasts', 'podcats', 'podmeta', 'weeks', 'edvids', 'edvcats', 'edimgs', 'edicats', 'edmeta', 'missed', 'spiral', 'shugyo', 'psim', 'askpw'];
+const SY_NEW = ['missed', 'spiral', 'shugyo', 'psim', 'askpw'];   // sonradan eklenenler: ilk eşitlemede buluttaki kayıt ezilmez
         let sy = { url: '', pass: '', auto: true, last: 0, meta: {}, msg: '' };
         try { const r = JSON.parse(localStorage.getItem(SY_KEY) || 'null'); if (r && typeof r === 'object') sy = Object.assign(sy, r); } catch (e) {}
         let syBusy = false, syAgain = false, syApplying = false, syTimer = 0, syKeyCache = null;
@@ -23834,7 +23847,8 @@ const SY_NEW = ['missed', 'spiral', 'shugyo', 'psim'];   // sonradan eklenenler:
 
         /* --- yerel kayıtlar --- */
         function syRecs() {
-            const r = { days: {}, links: {}, accounts: {}, entries: {}, quotes: {}, podcasts: {}, podcats: {}, podmeta: {}, weeks: {}, edvids: {}, edvcats: {}, edimgs: {}, edicats: {}, edmeta: {}, missed: {}, spiral: {}, shugyo: {}, psim: {} };
+            const r = { days: {}, links: {}, accounts: {}, entries: {}, quotes: {}, podcasts: {}, podcats: {}, podmeta: {}, weeks: {}, edvids: {}, edvcats: {}, edimgs: {}, edicats: {}, edmeta: {}, missed: {}, spiral: {}, shugyo: {}, psim: {}, askpw: {} };
+            const apw = localStorage.getItem('trade_journal_ask_pw'); if (apw) r.askpw.pw = apw;
     syExtraRecs(r);
             if (typeof weeksDB !== 'undefined') Object.keys(weeksDB).forEach(k => { if (wkHas(k)) r.weeks[k] = weeksDB[k]; });
             Object.keys(db).forEach(d => { if (Array.isArray(db[d]) && db[d].length) r.days[d] = db[d]; });
@@ -23922,6 +23936,8 @@ function syLocalDoc() {
             return { out, toLocal, toRemote };
         }
         function syApply(merged) {
+            const apw = (merged.askpw || {}).pw;
+            if (apw && typeof apw.v === 'string') { try { localStorage.setItem('trade_journal_ask_pw', apw.v); } catch (e) {} }
             // gün işlemleri
             Object.keys(merged.days).forEach(d => { const w = merged.days[d]; if (w.v === null) delete db[d]; else db[d] = w.v; });
             // kaçırılan işlemler
@@ -28891,6 +28907,9 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 47, date: '28 Aralık 2026', items: ['Asistan ayarları sadeleşti: yalnızca şifre ve bağlantı testi; bir kez bağlanan cihaz bağlı kalıyor.'] },
+        { id: 46, date: '28 Aralık 2026', items: ['Asistan şifresi artık dosyada yazmıyor; bir kez girince eşitlemeyle diğer cihazlara geçiyor.'] },
+        { id: 45, date: '28 Aralık 2026', items: ['Asistan kayıtlı şifreyle kendiliğinden bağlanıyor; seçtiğin yazıyı sorarken de önce bağlanıp sonra soruyor.'] },
         { id: 44, date: '28 Aralık 2026', items: ['Podcast bölümü bütün ana başlıklar daraltılmış olarak açılıyor.'] },
         { id: 43, date: '28 Aralık 2026', items: ['Yenilikler penceresi Enter tuşuyla kapanıyor.'] },
         { id: 42, date: '28 Aralık 2026', items: ['Yenilikler penceresi son 5 yeniliği gösteriyor.', 'Senkronizasyon parolasının başı hazır geliyor; rakamlar gizli, devamına yazdığın görünür.'] },
