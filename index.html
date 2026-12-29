@@ -17287,7 +17287,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
         function eduOpenSec(k) {
             if (!EDU_SECS[k]) return;
             lesBackVid = vidBackLes = null;
-            eduGrp = k; eduHome = false; eduSel = null; eduQ = ''; if (k === 'vid') { vidCats.forEach(c => { c.x = false; }); eduSearchOpen = false; } if (k === 'img') imgCats.forEach(c => { c.x = true; }); eduVid = null; eduVidEdit = null; eduSetOpen = false; eduImgForm = null; eduFromSet = false; eduHist = [];
+            eduGrp = k; eduHome = false; eduSel = null; eduQ = ''; if (k === 'vid') { vidCats.forEach(c => { c.x = false; }); eduSearchOpen = false; } if (k === 'img') { imgCats.forEach(c => { c.x = true; }); imgLooseOpen = false; } eduVid = null; eduVidEdit = null; eduSetOpen = false; eduImgForm = null; eduFromSet = false; eduHist = [];
             renderAnalysisPanel(true); panelBackUpdate();
         }
         /* Eğitim videoları: sağ üst ikonların konumu için ince çizgili iç çerçevenin (.gl-detail) panele uzaklığını ölçer */
@@ -17830,6 +17830,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
                 <label class="ei-f"><span>Link</span><input type="url" id="img-f-u" placeholder="TradingView linki veya görsel linki" value="${escAttr(x ? x.u : '')}" inputmode="url" autocapitalize="off" autocomplete="off" onkeydown="if(event.key==='Enter')imgSubmit()"></label>${cat}</div>
                 <div class="ei-btns"><button type="button" class="ei-btn primary" onclick="imgSubmit()">Kaydet</button><button type="button" class="ei-btn" onclick="imgFormCancel()">İptal</button></div></div>`;
         }
+        let imgLooseOpen = false;
         function imgPageHTML() {
             if (eduSetOpen) return eduSetHTML('img');
             const n = imgs.length;
@@ -17843,10 +17844,12 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             } else {
                 const multi = imgCats.length > 0;
                 eduGroups('img').forEach(g => {
-                    if (!g.cat) { if (g.items.length) h += (multi ? `<div class="es-gh" style="margin:2px 2px 0">Kategorisiz</div>` : '') + imgBlockHTML(g.items); return; }
+                    if (!g.cat) { if (!g.items.length) return;
+                        if (!multi) { h += imgBlockHTML(g.items); return; }
+                        h += `<div class="ei-sec${imgLooseOpen ? '' : ' one'}"><button type="button" class="ei-sec-h" onclick="imgLooseOpen = !imgLooseOpen; imgRender(true)" aria-expanded="${imgLooseOpen}">${EI_SVG.sec(imgLooseOpen)}<span class="ei-sec-n">Kategorisiz</span><span class="ei-sec-c">${g.items.length}</span></button>${imgBlockHTML(g.items)}</div>`; return; }
                     const open = !g.cat.x;
-                    h += `<div class="ei-sec"><button type="button" class="ei-sec-h" onclick="eduToggleCat('img','${g.cat.id}')" aria-expanded="${open}">${EI_SVG.sec(open)}<span class="ei-sec-n">${escHtml(g.cat.n)}</span><span class="ei-sec-c">${g.items.length}</span></button>`;
-                    if (open) h += g.items.length ? imgBlockHTML(g.items) : '<div class="es-note">Bu kategoride görsel yok.</div>';
+                    h += `<div class="ei-sec${open ? '' : ' one'}"><button type="button" class="ei-sec-h" onclick="eduToggleCat('img','${g.cat.id}')" aria-expanded="${open}">${EI_SVG.sec(open)}<span class="ei-sec-n">${escHtml(g.cat.n)}</span><span class="ei-sec-c">${g.items.length}</span></button>`;
+                    h += g.items.length ? imgBlockHTML(g.items) : '<div class="es-note">Bu kategoride görsel yok.</div>';
                     h += '</div>';
                 });
             }
@@ -27891,10 +27894,13 @@ dialog.img-up .ei-btns button { width: 100%; min-height: 44px; margin: 0; }
 /* telefon galerisi gibi: kare, sık ızgara */
 .ei-shots { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 3px; }
 .ei-shot img { aspect-ratio: 1 / 1; border-radius: 4px; }
+/* kapalı grup: yalnızca ilk sıra */
+#edu-detail .ei-sec.one .ei-shots { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; }
+#edu-detail .ei-page:has(.img-acts) .ei-sec { width: 100%; max-width: none; flex-shrink: 0; }
 /* bilgisayar: aynı galeri, tüm genişliğe yayılan kare küçük resimler */
 @media (min-width: 901px) {
   #edu-detail .ei-page:has(.img-acts) { width: 100%; max-width: none; }
-  #edu-detail .ei-shots { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; }
+  #edu-detail .ei-shots { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }   /* bilgisayarda yan yana 6 */
   #edu-detail .ei-shot img { width: 100%; height: auto !important; min-height: 0 !important; max-height: none !important; aspect-ratio: 1 / 1 !important; object-fit: cover; }
 }
 .ei-shot figcaption { margin-top: 5px; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
