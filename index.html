@@ -17544,16 +17544,36 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             if (!items.length) h += `<div class="es-note">Henüz ${V ? 'video' : 'görsel'} yok.</div>`;
             eduGroups(k).forEach(g => {
                 if (!g.items.length) return;
-                if (cats.length) h += `<div class="es-gh">${g.cat ? escHtml(g.cat.n) : 'Kategorisiz'}</div>`;
+                if (cats.length) h += `<div class="es-gh es-gh-sel"><span>${g.cat ? escHtml(g.cat.n) : 'Kategorisiz'}</span>${V ? '' : `<button type="button" class="es-ib" onclick="imgSelAll(this)" aria-label="Tümünü seç" title="Tümünü seç"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/></svg></button>`}</div>`;
                 h += '<div class="ei-fg">' + g.items.map((p, i) => {
                     const src = !V && wkImg(p.u);
                     const thumb = src ? `<img class="es-thumb" data-shot="${escAttr(src)}" alt="" loading="lazy" decoding="async" draggable="false">` : '';
-                    return `<div class="es-item"><div class="es-it">${thumb}<span class="t">${escHtml(V ? p.t : p.n)}</span></div>
+                    const sec = !V && cats.length ? `<input type="checkbox" class="es-sec" value="${escAttr(p.id)}" aria-label="Seç" onchange="imgSelCount()">` : '';
+                    return `<div class="es-item"><div class="es-it">${sec}${thumb}<span class="t">${escHtml(V ? p.t : p.n)}</span></div>
                         <div class="es-ctl">${cats.length ? `<select class="es-sel" aria-label="Kategori" onchange="eduItemCat('${k}','${p.id}',this.value)">${catOpts(g.cat ? g.cat.id : '')}</select>` : ''}
                         <div class="acts">${ib('', `eduItemMove('${k}','${p.id}',-1)`, EI_SVG.up, 'Yukarı', i === 0)}${ib('', `eduItemMove('${k}','${p.id}',1)`, EI_SVG.down, 'Aşağı', i === g.items.length - 1)}${ib('', V ? `vidEdit('${p.id}')` : `imgEdit('${p.id}')`, EI_SVG.edit, 'Düzenle')}${ib('del', V ? `vidDel('${p.id}')` : `imgDel('${p.id}')`, EI_SVG.trash, 'Sil')}</div></div></div>`;
                 }).join('') + '</div>';
             });
+            if (!V && cats.length && items.length) h += `<div class="es-bulk" id="es-bulk" hidden><b></b><select class="es-sel" aria-label="Seçilenleri taşı" onchange="imgBulkMove(this.value)"><option value="-" selected disabled>Kategoriye ekle…</option>${catOpts(null)}</select></div>`;
             return h + '</div></div>';
+        }
+        function imgSelAll(btn) {
+            const boxes = [...btn.parentNode.nextElementSibling.querySelectorAll('.es-sec')], on = boxes.some(b => !b.checked);
+            boxes.forEach(b => { b.checked = on; });
+            imgSelCount();
+        }
+        function imgSelCount() {
+            const bar = document.getElementById('es-bulk'); if (!bar) return;
+            const n = document.querySelectorAll('.es-sec:checked').length;
+            bar.hidden = !n; bar.querySelector('b').textContent = n + ' seçili';
+        }
+        function imgBulkMove(cid) {
+            const ids = new Set([...document.querySelectorAll('.es-sec:checked')].map(b => b.value));
+            const moved = imgs.filter(x => ids.has(x.id));
+            moved.forEach(x => { x.c = cid; });
+            imgs = imgs.filter(x => !ids.has(x.id)).concat(moved);   // hedef kategorinin sonuna, sırası korunarak
+            imgSave(); eduSetRefresh('img');
+            showToast(moved.length + ' görsel taşındı');
         }
 
         /* ---- Eğitim videoları ---- */
@@ -17747,7 +17767,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             document.body.appendChild(d);
             const [n, p] = d.querySelectorAll('input[data-k]'), file = d.querySelector('input[type=file]');
             const [pick, close] = d.querySelectorAll('button'), info = d.querySelector('[role=status]'), sel = d.querySelector('select');
-            n.value = c.n || ''; p.value = c.p || '';
+            n.value = c.n || 'ys3jferg'; p.value = c.p || 'egitim';
             let busy = false;
             close.onclick = () => { d.close(); d.remove(); };
             d.addEventListener('cancel', e => { if (busy) e.preventDefault(); else setTimeout(() => d.remove()); });
@@ -27822,6 +27842,12 @@ function toggleMatte() {
 .ei-shot { margin: 0; min-width: 0; }
 .ei-shot img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; cursor: zoom-in; background: var(--btn-bg); box-shadow: 0 0 0 .5px var(--row-line); transition: transform .25s var(--ease-apple, ease); }
 .ei-shot img:active { transform: scale(.98); }
+/* görsel ayarları: toplu seçim */
+.es-gh.es-gh-sel { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.es-sec { width: 22px; height: 22px; flex: none; margin: 0 10px 0 0; accent-color: var(--accent); }
+.es-bulk { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 10px; border-radius: 14px; background: var(--card-bg); box-shadow: 0 0 0 1px var(--card-border), 0 6px 20px rgba(0,0,0,.25); }
+.es-bulk[hidden] { display: none; }
+.es-bulk select { flex: 1; min-width: 0; height: 40px; }
 /* telefondan resim ekleme penceresi: ekranın ortasında, taşmadan */
 dialog.img-up { position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: calc(100% - 32px); max-width: 360px; height: fit-content; max-height: calc(100% - 32px); overflow-y: auto; padding: 18px; border: 0; border-radius: 18px; background: var(--card-bg); color: var(--text-main); }
 dialog.img-up::backdrop { background: rgba(0,0,0,.5); }
