@@ -17287,7 +17287,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
         function eduOpenSec(k) {
             if (!EDU_SECS[k]) return;
             lesBackVid = vidBackLes = null;
-            eduGrp = k; eduHome = false; eduSel = null; eduQ = ''; if (k === 'vid') { vidCats.forEach(c => { c.x = false; }); eduSearchOpen = false; } eduVid = null; eduVidEdit = null; eduSetOpen = false; eduImgForm = null; eduFromSet = false; eduHist = [];
+            eduGrp = k; eduHome = false; eduSel = null; eduQ = ''; if (k === 'vid') { vidCats.forEach(c => { c.x = false; }); eduSearchOpen = false; } if (k === 'img') imgCats.forEach(c => { c.x = true; }); eduVid = null; eduVidEdit = null; eduSetOpen = false; eduImgForm = null; eduFromSet = false; eduHist = [];
             renderAnalysisPanel(true); panelBackUpdate();
         }
         /* Eğitim videoları: sağ üst ikonların konumu için ince çizgili iç çerçevenin (.gl-detail) panele uzaklığını ölçer */
@@ -17551,11 +17551,18 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
                     const sec = !V && cats.length ? `<input type="checkbox" class="es-sec" value="${escAttr(p.id)}" aria-label="Seç" onchange="imgSelCount()">` : '';
                     return `<div class="es-item"><div class="es-it">${sec}${thumb}<span class="t">${escHtml(V ? p.t : p.n)}</span></div>
                         <div class="es-ctl">${cats.length ? `<select class="es-sel" aria-label="Kategori" onchange="eduItemCat('${k}','${p.id}',this.value)">${catOpts(g.cat ? g.cat.id : '')}</select>` : ''}
-                        <div class="acts">${ib('', `eduItemMove('${k}','${p.id}',-1)`, EI_SVG.up, 'Yukarı', i === 0)}${ib('', `eduItemMove('${k}','${p.id}',1)`, EI_SVG.down, 'Aşağı', i === g.items.length - 1)}${ib('', V ? `vidEdit('${p.id}')` : `imgEdit('${p.id}')`, EI_SVG.edit, 'Düzenle')}${ib('del', V ? `vidDel('${p.id}')` : `imgDel('${p.id}')`, EI_SVG.trash, 'Sil')}</div></div></div>`;
+                        <div class="acts">${V ? '' : ib('', `imgEnd('${p.id}',true)`, ES_TOP, 'En başa', i === 0)}${ib('', `eduItemMove('${k}','${p.id}',-1)`, EI_SVG.up, 'Yukarı', i === 0)}${ib('', `eduItemMove('${k}','${p.id}',1)`, EI_SVG.down, 'Aşağı', i === g.items.length - 1)}${V ? '' : ib('', `imgEnd('${p.id}',false)`, ES_BOTTOM, 'En sona', i === g.items.length - 1)}${ib('', V ? `vidEdit('${p.id}')` : `imgEdit('${p.id}')`, EI_SVG.edit, 'Düzenle')}${ib('del', V ? `vidDel('${p.id}')` : `imgDel('${p.id}')`, EI_SVG.trash, 'Sil')}</div></div></div>`;
                 }).join('') + '</div>';
             });
             if (!V && cats.length && items.length) h += `<div class="es-bulk" id="es-bulk" hidden><b></b><select class="es-sel" aria-label="Seçilenleri taşı" onchange="imgBulkMove(this.value)"><option value="-" selected disabled>Kategoriye ekle…</option>${catOpts(null)}</select></div>`;
             return h + '</div></div>';
+        }
+        const esIco = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+        const ES_TOP = esIco('M6 4h12M12 20V9M7 13l5-5 5 5'), ES_BOTTOM = esIco('M6 20h12M12 4v11M7 11l5 5 5-5');
+        function imgEnd(id, top) {
+            const x = imgs.find(q => q.id === id); if (!x) return;
+            imgs = imgs.filter(q => q !== x); if (top) imgs.unshift(x); else imgs.push(x);
+            imgSave(); eduSetRefresh('img');
         }
         function imgSelAll(btn) {
             const boxes = [...btn.parentNode.nextElementSibling.querySelectorAll('.es-sec')], on = boxes.some(b => !b.checked);
@@ -17828,7 +17835,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             const n = imgs.length;
             const sub = n ? n + ' görsel' + (imgCats.length ? ' · ' + imgCats.length + ' kategori' : '') : 'Henüz görsel yok';
             let h = `<div class="ei-page"><div class="en-bar"><button type="button" class="en-back" onclick="eduGoHome()">${EI_SVG.back}<span>Eğitim</span></button>
-                <div class="en-acts en-pill"><button type="button" class="en-ib" onclick="imgPlay()" aria-label="Tüm görselleri sırayla aç" title="Tüm görselleri baştan sona oynat">${typeof WK_ICO_PLAY === 'string' ? WK_ICO_PLAY : EI_SVG.play}</button><button type="button" class="en-ib" onclick="eduSetToggle(true)" aria-label="Ayarlar" title="Ayarlar">${EI_SVG.gear}</button><button type="button" class="en-ib" onclick="imgUpOpen()" aria-label="Telefondan seç" title="Telefondan seç"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></button><button type="button" class="en-ib fill" onclick="imgNew()" aria-label="Görsel ekle" title="Link ekle">${EI_SVG.plus}</button></div></div>
+                <div class="en-acts en-pill img-acts"><button type="button" class="en-ib" onclick="imgPlay()" aria-label="Tüm görselleri sırayla aç" title="Tüm görselleri baştan sona oynat">${typeof WK_ICO_PLAY === 'string' ? WK_ICO_PLAY : EI_SVG.play}</button><button type="button" class="en-ib" onclick="eduSetToggle(true)" aria-label="Ayarlar" title="Ayarlar">${EI_SVG.gear}</button><button type="button" class="en-ib fill" onclick="imgUpOpen()" aria-label="Telefondan seç" title="Telefondan seç"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></button><button type="button" class="en-ib" onclick="imgNew()" aria-label="Görsel ekle" title="Link ekle">${EI_SVG.plus}</button></div></div>
 `;
             if (eduImgForm) h += imgFormHTML();
             if (!n && !imgCats.length) {
@@ -27848,6 +27855,20 @@ function toggleMatte() {
 .es-bulk { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 10px; border-radius: 14px; background: var(--card-bg); box-shadow: 0 0 0 1px var(--card-border), 0 6px 20px rgba(0,0,0,.25); }
 .es-bulk[hidden] { display: none; }
 .es-bulk select { flex: 1; min-width: 0; height: 40px; }
+.es-ctl .acts { flex-wrap: wrap; justify-content: flex-end; }
+/* görsel sayfası: küçük kapat/geri, ortada düz ikon çubuğu */
+#an-panel.edu-mode .modal-x { width: 30px; height: 30px; background-size: 15px 15px !important; }
+/* görsel sayfası: "Eğitim" başlığı kapat/geri ile aynı satırda sol üstte, ikon çubuğu ortada */
+#an-panel.edu-mode:has(.img-acts) .an-title-wrap { display: block !important; position: absolute; top: 14px; left: 22px; margin: 0; }
+#an-panel.edu-mode:has(.img-acts) .an-panel-head h3 { display: block !important; margin: 0; line-height: 30px; font-size: var(--fs-lg); }
+#an-panel.edu-mode:has(.img-acts) .an-gloss-btn { display: none !important; }
+#an-panel .en-bar:has(.img-acts) { justify-content: center; }
+#an-panel .en-bar:has(.img-acts) .en-back { display: none; }
+.ei-empty .ei-btn + .ei-btn { margin-top: 8px; }
+.en-pill.img-acts { margin: 0 auto; background: transparent; box-shadow: none; color: var(--text-main); }
+.en-pill.img-acts .en-ib { color: var(--text-main); }
+.en-pill.img-acts .en-ib:hover { background: var(--btn-bg); }
+.en-pill.img-acts .en-ib.fill, .en-pill.img-acts .en-ib.fill:hover { background: var(--accent); color: #fff; }
 /* telefondan resim ekleme penceresi: ekranın ortasında, taşmadan */
 dialog.img-up { position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: calc(100% - 32px); max-width: 360px; height: fit-content; max-height: calc(100% - 32px); overflow-y: auto; padding: 18px; border: 0; border-radius: 18px; background: var(--card-bg); color: var(--text-main); }
 dialog.img-up::backdrop { background: rgba(0,0,0,.5); }
