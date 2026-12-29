@@ -27891,6 +27891,12 @@ dialog.img-up .ei-btns button { width: 100%; min-height: 44px; margin: 0; }
 /* telefon galerisi gibi: kare, sık ızgara */
 .ei-shots { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 3px; }
 .ei-shot img { aspect-ratio: 1 / 1; border-radius: 4px; }
+/* bilgisayar: aynı galeri, tüm genişliğe yayılan kare küçük resimler */
+@media (min-width: 901px) {
+  #edu-detail .ei-page:has(.img-acts) { width: 100%; max-width: none; }
+  #edu-detail .ei-shots { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; }
+  #edu-detail .ei-shot img { width: 100%; height: auto !important; min-height: 0 !important; max-height: none !important; aspect-ratio: 1 / 1 !important; object-fit: cover; }
+}
 .ei-shot figcaption { margin-top: 5px; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* form satırları */
