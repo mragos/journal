@@ -22484,6 +22484,13 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
                 <div class="pod-art" style="${podGrad(p.id)}">${POD_MIC}</div>
                 <div class="pod-meta"><div class="pod-kicker">Podcast</div><div class="pod-title">${escHtml(p.t)}</div>${p.d ? `<div class="pod-desc">${escHtml(p.d)}</div>` : ''}</div>${POD_CHEV}</button>`;
         }
+        /* En son eklenenler: 5 kart görünür, kalanı kutunun içinde kaydırılır */
+        function podFitRecent() {
+            const l = document.querySelector('#pod-body .pod-recent .pod-list');
+            if (!l || l.children.length <= 5) return;
+            const h = l.children[5].offsetTop - l.children[0].offsetTop - 10;
+            if (h > 0) l.style.maxHeight = h + 'px';
+        }
         function podRenderList() {
             podView = 'list';
             const b = document.getElementById('pod-body'); if (!b) return;
@@ -22496,7 +22503,8 @@ const mapHtml = `<div class="bb-wrap"><svg width="${W}" height="${H}" viewBox="0
             if (!n && !podCats.length) {
                 h += `<div class="pod-empty"><div class="pod-art">${POD_MIC}</div><b>Podcast listen boş</b><p>Başlık, açıklama ve linkleri ekleyerek listeni oluştur.</p><button type="button" class="pod-add" onclick="podNew()" title="Ekle" aria-label="Podcast ekle">${POD_IC_PLUS}</button></div>`;
             } else {
-                const rec = pods.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 5);
+                const rec = pods.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 10);
+                requestAnimationFrame(podFitRecent);
                 const recX = podRecentCollapsed();
                 h += `<div class="pod-recent"><button type="button" class="pod-recent-h pod-recent-btn" onclick="podToggleRecent()" aria-expanded="${recX ? 'false' : 'true'}" title="${recX ? 'Genişlet' : 'Daralt'}">
                     <svg class="pod-sec-chev${recX ? '' : ' open'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -27082,6 +27090,8 @@ function psimReset() {
 .pod-recent-h > span:first-child { display: flex; align-items: center; gap: 8px; }
 .pod-recent-h > span:first-child::before { content: ""; width: 4px; height: 13px; border-radius: 4px; background: var(--accent); flex: none; }
 .pod-recent { margin-bottom: 8px; }
+.pod-recent .pod-list { max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.pod-recent .pod-card { flex-shrink: 0; }
 .pod-recent-btn { width: calc(100% - 8px); justify-content: flex-start; background: none; border: 0; padding: 4px 0; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pod-recent-btn .pod-recent-t { flex: 1; min-width: 0; text-align: left; }
 .pod-recent-btn .pod-sec-c { margin-left: auto; }
