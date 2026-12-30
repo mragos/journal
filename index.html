@@ -17430,6 +17430,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
                 let id = String(x.id || ''); if (!id || seen.has(id)) id = imgUid();
                 seen.add(id);
                 out.push({ id, n: String(x.n || '').trim().slice(0, 30) || ('Görsel ' + (out.length + 1)), u: u.slice(0, 2000), c: String(x.c || '').slice(0, 40), ts: isFinite(+x.ts) ? +x.ts : Date.now() });
+                if (x.t) out[out.length - 1].t = String(x.t).slice(0, 2000);   // görsel notu
             });
             return out;
         }
@@ -17755,7 +17756,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
         }
         function imgBlockHTML(items) {
             const chips = items.filter(x => !wkImg(x.u)).map(x => `<a class="ei-chip" href="${escAttr(x.u)}" target="_blank" rel="noopener noreferrer">${escHtml(x.n)}</a>`).join('');   // yalnızca önizlenemeyen linkler
-            const shots = items.filter(x => wkImg(x.u)).map(x => `<figure class="ei-shot"><img data-shot="${escAttr(wkImg(x.u))}" alt="${escAttr(x.n)}" loading="lazy" decoding="async" draggable="false" onclick="imgOpen('${x.id}')" onerror="shotErr(this)"></figure>`).join('');
+            const shots = items.filter(x => wkImg(x.u)).map(x => `<figure class="ei-shot"><img data-shot="${escAttr(wkImg(x.u))}" alt="${escAttr(x.n)}" loading="lazy" decoding="async" draggable="false" onclick="imgOpen('${x.id}')" onerror="shotErr(this)"><button type="button" class="ei-t${x.t ? ' on' : ''}" onclick="imgNote('${escAttr(x.id)}')" aria-label="Görsel notu">T</button></figure>`).join('');
             return `<div class="ei-block">${chips ? `<div class="ei-chips">${chips}</div>` : ''}${shots ? `<div class="ei-shots">${shots}</div>` : ''}</div>`;
         }
         /* ---- Telefondan toplu yükleme: küçült, Cloudinary'ye yükle, yalnızca linki sakla ---- */
@@ -17808,6 +17809,51 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             };
             d.showModal();
         }
+        /* ---- Takvimdeki (günlük ve haftalık) görsellerden seçip ekleme ---- */
+        function imgCalOpen() {
+            const rows = [], seen = new Set(imgs.map(x => podKey(x.u)));
+            const add = (when, u) => { if (!u || !wkImg(u) || seen.has(podKey(u))) return; seen.add(podKey(u)); rows.push({ when, u }); };
+            Object.keys(linksDB).sort().reverse().forEach(d => (linksDB[d] || []).forEach(l => add(d.split('-').reverse().join('.'), l && l.url)));
+            Object.keys(weeksDB).sort().reverse().forEach(k => { const w = weeksDB[k] || {}; Object.keys(w).forEach(f => { if (/^[a-z]+_/.test(f) && !/_n$/.test(f) && typeof w[f] === 'string' && /^https?:/i.test(w[f])) add(k, w[f]); }); });
+            const d = document.createElement('dialog');
+            d.className = 'img-up img-cal';
+            d.innerHTML = `<b>Takvimden görsel ekle</b>
+                <p>${rows.length ? '' : 'Eklenebilecek yeni görsel yok.'}</p>
+                <div class="img-cal-g">${rows.map((r, i) => `<label><input type="checkbox" value="${i}"><img src="${escAttr(wkImg(r.u))}" alt="" loading="lazy"><small>${escHtml(r.when)}</small></label>`).join('')}</div>
+                <select><option value="">Kategorisiz</option>${imgCats.map(k => `<option value="${escAttr(k.id)}">${escHtml(k.n)}</option>`).join('')}</select>
+                <div class="ei-btns"><button type="button" class="ei-btn primary">Seçilenleri ekle</button><button type="button" class="ei-btn">Kapat</button></div>`;
+            document.body.appendChild(d);
+            const [ok, close] = d.querySelectorAll('button');
+            close.onclick = () => d.close();
+            d.addEventListener('close', () => d.remove());
+            ok.onclick = () => {
+                const picked = [...d.querySelectorAll('input:checked')].map(c => rows[+c.value]);
+                if (!picked.length) { showToast('Önce görsel seç'); return; }
+                const cat = d.querySelector('select').value;
+                picked.forEach(r => imgs.push({ id: imgUid(), n: 'Görsel ' + (imgs.length + 1), u: r.u, c: cat, ts: Date.now() }));
+                imgSave(); d.close(); imgRender(true); showToast(picked.length + ' görsel eklendi');
+            };
+            d.showModal();
+        }
+        /* ---- Görsel notu (T) ---- */
+        function imgNote(id) {
+            const x = imgs.find(q => q.id === id); if (!x) return;
+            const d = document.createElement('dialog');
+            d.className = 'img-up';
+            d.innerHTML = `<b>Görsel notu</b><p><textarea rows="7" maxlength="2000" placeholder="Notunu yaz"></textarea></p>
+                <div class="ei-btns"><button type="button" class="ei-btn primary">Kaydet</button><button type="button" class="ei-btn">Kapat</button></div>`;
+            document.body.appendChild(d);
+            const area = d.querySelector('textarea'), [ok, close] = d.querySelectorAll('button');
+            area.value = x.t || '';
+            close.onclick = () => d.close();
+            d.addEventListener('close', () => d.remove());
+            ok.onclick = () => {
+                const y = imgs.find(q => q.id === id);   // eşitleme listeyi yenilemiş olabilir
+                if (y) { const v = area.value.trim(); if (v) y.t = v; else delete y.t; imgSave(); }
+                d.close(); imgRender(true);
+            };
+            d.showModal();
+        }
         function imgShrink(f) {
             return new Promise((res, rej) => {
                 const url = URL.createObjectURL(f), im = new Image();
@@ -17836,7 +17882,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             const n = imgs.length;
             const sub = n ? n + ' görsel' + (imgCats.length ? ' · ' + imgCats.length + ' kategori' : '') : 'Henüz görsel yok';
             let h = `<div class="ei-page"><div class="en-bar"><button type="button" class="en-back" onclick="eduGoHome()">${EI_SVG.back}<span>Eğitim</span></button>
-                <div class="en-acts en-pill img-acts"><button type="button" class="en-ib" onclick="imgPlay()" aria-label="Tüm görselleri sırayla aç" title="Tüm görselleri baştan sona oynat">${typeof WK_ICO_PLAY === 'string' ? WK_ICO_PLAY : EI_SVG.play}</button><button type="button" class="en-ib" onclick="eduSetToggle(true)" aria-label="Ayarlar" title="Ayarlar">${EI_SVG.gear}</button><button type="button" class="en-ib fill" onclick="imgUpOpen()" aria-label="Telefondan seç" title="Telefondan seç"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></button><button type="button" class="en-ib" onclick="imgNew()" aria-label="Görsel ekle" title="Link ekle">${EI_SVG.plus}</button></div></div>
+                <div class="en-acts en-pill img-acts"><button type="button" class="en-ib" onclick="imgPlay()" aria-label="Tüm görselleri sırayla aç" title="Tüm görselleri baştan sona oynat">${typeof WK_ICO_PLAY === 'string' ? WK_ICO_PLAY : EI_SVG.play}</button><button type="button" class="en-ib" onclick="eduSetToggle(true)" aria-label="Ayarlar" title="Ayarlar">${EI_SVG.gear}</button><button type="button" class="en-ib" onclick="imgCalOpen()" aria-label="Takvimden ekle" title="Takvimden ekle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button type="button" class="en-ib fill" onclick="imgUpOpen()" aria-label="Telefondan seç" title="Telefondan seç"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></button><button type="button" class="en-ib" onclick="imgNew()" aria-label="Görsel ekle" title="Link ekle">${EI_SVG.plus}</button></div></div>
 `;
             if (eduImgForm) h += imgFormHTML();
             if (!n && !imgCats.length) {
@@ -27894,6 +27940,18 @@ dialog.img-up .ei-btns button { width: 100%; min-height: 44px; margin: 0; }
 /* telefon galerisi gibi: kare, sık ızgara */
 .ei-shots { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 3px; }
 .ei-shot img { aspect-ratio: 1 / 1; border-radius: 4px; }
+/* görsel notu düğmesi: not yoksa soluk, varsa canlı */
+#edu-detail .ei-shot { position: relative; }
+.ei-t { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 50%; padding: 0; font: 700 14px/26px inherit; font-family: inherit; background: rgba(0,0,0,.4); color: #fff; opacity: .45; cursor: pointer; }
+.ei-t.on { opacity: 1; background: #f97316; box-shadow: 0 0 0 2px #fff; }
+dialog.img-up textarea { box-sizing: border-box; width: 100%; font: inherit; font-size: 16px; margin-bottom: 10px; resize: vertical; }
+dialog.img-cal { max-width: 560px; }
+.img-cal-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 45vh; overflow-y: auto; margin-bottom: 10px; }
+.img-cal-g label { position: relative; cursor: pointer; }
+.img-cal-g img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; }
+.img-cal-g input { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; accent-color: var(--accent); }
+.img-cal-g label:has(input:checked) img { outline: 3px solid var(--accent); outline-offset: -3px; }
+.img-cal-g small { display: block; text-align: center; opacity: .7; }
 /* kapalı grup: yalnızca ilk sıra */
 #edu-detail .ei-sec.one .ei-shots { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; }
 #edu-detail .ei-page:has(.img-acts) .ei-sec { width: 100%; max-width: none; flex-shrink: 0; }
