@@ -30310,5 +30310,29 @@ body.wide-layout:not(#x):not(#y):not(#z) #stat-winloss-r{flex-wrap:nowrap!import
     later();
 })();
 </script>
+<script id="perf-rotate">
+/* Sağ paneldeki grafik dakikada bir değişir: çizgi D → W → M, sütun D → W → M (bilgisayar ve mobil) */
+(function () {
+    var SURE = 60000;   // ms
+    var card = document.getElementById('perf-chart-card');
+    if (!card) return;
+    var last = Date.now();
+    function reset() { last = Date.now(); }
+    card.addEventListener('click', reset);
+    card.addEventListener('pointermove', reset);   // fare üzerindeyken değişmesin
+    document.addEventListener('visibilitychange', function () { if (document.body.classList.contains('mobile-layout')) reset(); });
+    setInterval(function () {
+        var pc = document.body.classList.contains('wide-layout'), mob = document.body.classList.contains('mobile-layout');
+        // PC: arka planda da döner. Mobil: yalnızca ekran açıkken.
+        if ((!pc && !mob) || (mob && document.hidden) || !card.offsetHeight) { reset(); return; }
+        if (!document.hidden && matchMedia('(hover: hover)').matches && card.matches(':hover')) { reset(); return; }
+        if (Date.now() - last < SURE - 1500) return;
+        reset();
+        var order = ['day', 'week', 'month'], i = order.indexOf(perfPeriod);
+        if (i === order.length - 1) perfChartMode = perfChartMode === 'line' ? 'bar' : 'line';
+        setPerfPeriod(order[(i + 1) % order.length]);
+    }, 1000);
+})();
+</script>
 </body>
 </html>
