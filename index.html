@@ -6055,6 +6055,8 @@
 #wk-modal .wk-sec > .wk-grp:last-child { padding-top: 4px; }
 #wk-modal .wk-links { gap: 8px; }
 #wk-modal .wk-links.wk-3 { gap: 8px; }
+#wk-modal .wk-links { row-gap: 13px; }   /* 3'ten sonra alt satıra geçen görseller arası */
+#wk-modal .wk-links.wk-3 { row-gap: 13px; }
 #wk-modal .wk-lb {
     padding: 11px 6px; border: 0; border-radius: 12px; background: var(--card-bg); color: var(--text-muted); font-size: var(--fs-md); font-weight: 500;
     box-shadow: 0 0 0 .5px var(--row-line); transition: transform .2s var(--ap-ease), background-color .2s;
@@ -26612,7 +26614,7 @@ function psimReset() {
         var BH = 62, OV = 24, RC = 31, RB = 26, WN = 54, DEP = 40, W = 0, curBx = null, raf = 0, curAct = null, lastAct = '#', V = false;
         /* video tam ekranında çubuk dikey ve küçük: aynı çentikli kabuk, eksenler yer değiştirir */
         function syncMode() {
-            var v = document.documentElement.classList.contains('pod-fs-on');
+            var v = document.documentElement.classList.contains('pod-fs-on') || window.phoneLand();
             if (v === V && W) return false;
             V = v;
             if (V) { BH = 46; OV = 19; RC = 23; RB = 20; WN = 42; DEP = 31; } else { BH = 62; OV = 24; RC = 31; RB = 26; WN = 54; DEP = 40; }
@@ -30036,30 +30038,24 @@ html:root body:not(#_a):not(#_b):not(#_c) #an-panel.edu-mode.has-back:has(.en-ba
 </script>
 <style id="land-css">
 @media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
-:root{--lr:calc(env(safe-area-inset-right,0px) + 6px);--ll:calc(env(safe-area-inset-left,0px) + 6px);--sw:200px;--bw:52px}
-body.mobile-layout{padding:6px calc(var(--lr) + var(--bw) + 6px) 6px 0!important}
+:root{--lr:calc(env(safe-area-inset-right,0px) + 6px);--ll:calc(env(safe-area-inset-left,0px) + 6px);--sw:214px;--bw:52px}
+body.mobile-layout{padding:6px 0 6px var(--ll)!important}
 body.mobile-layout .app-layout{display:block!important;padding:0!important;margin:0!important}
-body.mobile-layout .main-col{display:block!important;width:var(--sw)!important;min-width:0!important;margin:0 0 0 auto!important;padding:0!important}
-body.mobile-layout #msbar{left:auto;right:var(--lr);top:6px;bottom:6px;width:var(--bw);height:auto;flex-direction:column;align-items:center;justify-content:space-around;padding:2px 0;background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px}
-body.mobile-layout #msbar::before,body.mobile-layout #msbar .msx,body.mobile-layout #msbar .msg,body.mobile-layout #msbar .msh{display:none!important}
-body.mobile-layout #msbar .msb{flex:1;width:100%;min-height:0;padding:0} body.mobile-layout #msbar .msl{display:none}
-body.mobile-layout #msbar .msb{order:3} body.mobile-layout #msbar .msb:nth-of-type(-n+2){order:1} body.mobile-layout #msbar .msc{order:2}
+body.mobile-layout .main-col{display:block!important;width:var(--sw)!important;min-width:0!important;margin:0!important;padding:0!important}
 body.mobile-layout .header-controls>*{margin:0!important;width:auto!important;min-width:0} body.mobile-layout .header-controls .period-nav{flex:1;justify-content:center} body.mobile-layout .header-controls .view-mode-group{flex:0 0 150px}
-body.mobile-layout #msbar .msc{position:relative!important;inset:auto!important;transform:none!important;margin:0!important;width:44px!important;height:44px!important;flex:none}
-body.mobile-layout #mssheet{left:auto!important;right:calc(var(--lr) + var(--bw) + 6px)!important;top:6px!important;bottom:6px!important;width:360px!important;max-height:none!important;border-radius:20px!important;overflow:auto}
 body.mobile-layout .stats-container,body.mobile-layout .stats-row-5{margin:0 0 6px!important;padding:0!important}
 body.mobile-layout .stats-row-5{grid-template-columns:1fr 1fr!important;gap:6px!important}
 body.mobile-layout .stats-row-5>.stat-card{padding:6px 4px!important;min-height:0!important;border-radius:13px!important}
 body.mobile-layout .stats-row-5:not(.stats-row-5~.stats-row-5)>.stat-card:first-child{grid-column:1/-1}
 body.mobile-layout .main-col .stat-card *{font-weight:500} body.mobile-layout .main-col .stat-value{font-size:17px!important;font-weight:600!important}
 body.mobile-layout .main-col .side-card{padding:10px!important;margin:0 0 6px!important;min-width:0}
-body.mobile-layout .header-controls,body.mobile-layout #main-view-container{position:fixed!important;left:var(--ll);right:calc(var(--lr) + var(--bw) + var(--sw) + 12px);margin:0!important;z-index:5}
+body.mobile-layout .header-controls,body.mobile-layout #main-view-container{position:fixed!important;left:calc(var(--ll) + var(--sw) + 8px);right:calc(var(--lr) + 66px);margin:0!important;z-index:5}
 body.mobile-layout .header-controls{top:6px;height:34px;display:flex!important;align-items:center;justify-content:space-between;padding:2px 8px!important;gap:6px}
 body.mobile-layout .header-controls button{min-height:0!important;height:26px;font-size:11px!important;font-weight:500!important;padding:0 9px!important}
 body.mobile-layout .header-controls h2{font-size:13px!important;font-weight:600!important}
 body.mobile-layout .header-controls .view-mode-group{display:flex!important;flex-direction:row;height:28px!important;min-height:0!important;max-height:28px;align-items:center!important;align-self:center;padding:1px!important;overflow:hidden}
 body.mobile-layout .header-controls .mode-btn{flex:1;margin:0!important;align-self:center;height:26px!important;line-height:26px;transform:none!important}
-body.mobile-layout .an-panel{left:var(--ll)!important;right:calc(var(--lr) + var(--bw) + 6px)!important;top:6px!important;bottom:6px!important;width:auto!important;height:auto!important;max-height:none!important}
+body.mobile-layout .an-panel{left:var(--ll)!important;right:calc(var(--lr) + 66px)!important;top:6px!important;bottom:6px!important;width:auto!important;height:auto!important;max-height:none!important}
 body.mobile-layout .stats-row-5>#card-monthly{grid-column:1/-1}
 body.mobile-layout .main-col .stats-row-5:not(.stats-row-5~.stats-row-5)>.stat-card:first-child{background:linear-gradient(135deg,#dc4f4f,#9d3636)!important} body.mobile-layout .main-col .stats-row-5:not(.stats-row-5~.stats-row-5)>.stat-card:first-child *{color:#fff!important}
 body.mobile-layout #main-view-container{top:44px;bottom:6px;min-height:0!important;padding:5px!important;overflow:auto}
@@ -30099,6 +30095,43 @@ body.mobile-layout .main-col .stats-row-5>.stat-card{padding:3px 4px!important;h
 body.mobile-layout .main-col .stats-row-5>.stat-card *{margin-top:0!important;margin-bottom:0!important;line-height:1.25!important}
 body.mobile-layout .main-col .stats-row-5:not(.stats-row-5~.stats-row-5)>.stat-card:first-child{padding:7px 4px!important}
 body.mobile-layout .main-col .stats-row-5 .stat-value{font-size:15px!important}
+}
+</style>
+<style id="land-v2">
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+/* Dashboard (alt çubuk): tam ekranda normal tab bar'ın küçük, dikey, yazısız sürümü (çentik + baloncuk korunur; kabuğu JS çizer) */
+html:root body.mobile-layout { --fs-r: calc(58px + env(safe-area-inset-right, 0px)); }
+html:root body.mobile-layout #msbar { left: auto; right: calc(env(safe-area-inset-right, 0px) + 6px); top: 10px; bottom: 10px; width: 46px; height: auto; padding: 4px 0; flex-direction: column; align-items: stretch; }
+html:root body.mobile-layout #msbar::before, html:root body.mobile-layout #msbar .msh { display: none !important; }
+html:root body.mobile-layout #msbar .msx, html:root body.mobile-layout #msbar .msg { left: -19px; top: 0; }
+html:root body.mobile-layout #msbar .msb { flex: 1 1 0; min-width: 0; min-height: 0; flex-direction: row; }
+html:root body.mobile-layout #msbar .msb .msl { display: none; }
+html:root body.mobile-layout #msbar .msb .ico, html:root body.mobile-layout #msbar .msb svg { width: 20px; height: 20px; }
+html:root body.mobile-layout #msbar .msc { left: -16px; top: 0; width: 40px; height: 40px; }
+html:root body.mobile-layout #msbar .msc .mc-tab svg { width: 20px; height: 20px; }
+html:root body.mobile-layout #msbar .msc .mc-tab b { display: none; }
+html:root body.mobile-layout #msbar .msc-m { font-size: 7px; }
+html:root body.mobile-layout #msbar .msc-d { font-size: 17px; margin-top: 1px; }
+
+/* Dashboard'dan açılan pencereler yatay çerçeveye göre açılır, şeridin yanında biter */
+html:root body.mobile-layout #mssheet { left: auto; right: calc(var(--fs-r) + 8px); top: auto; bottom: 8px; width: min(460px, calc(100% - var(--fs-r) - 24px)); max-height: calc(100% - 16px); }
+html:root body.mobile-layout .modal { padding: 8px var(--fs-r, 0px) 8px 8px !important; }
+html:root .modal-content { max-width: 100% !important; max-height: 100% !important; }
+html:root body.mobile-layout .modal .modal-content { max-height: 100% !important; }
+html:root #entry-modal .modal-content, html:root #wk-modal .wk-content.day-win { width: min(560px, 100%) !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; }
+html:root .modal-content.fullscreen-modal, html:root .an-modal, html:root .an-modal.fs, html:root .pnl-content { width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; }
+html:root :is(.bars-modal, .hm-modal-content, .jr-modal-content, .q-modal-content, .ps-mcard, .pod-content) { max-width: 100% !important; max-height: 100% !important; }
+html:root .an-panel { top: 6px; bottom: 6px; left: 6px; right: calc(var(--fs-r, 0px) + 6px); }
+html body.mobile-layout { --fs-r: calc(64px + env(safe-area-inset-right, 0px)); }
+html body.mobile-layout #msbar .msc.home .mc-date{opacity:1}
+html body.mobile-layout :is(#side-right,#side-left){width:var(--sw)!important;min-width:0!important;max-width:var(--sw)!important;margin:0!important;padding:0!important;position:static!important;height:auto!important;overflow:visible!important}
+html body.mobile-layout #side-right>*{width:100%!important;min-width:0!important;margin:0 0 6px!important;padding:9px!important;box-sizing:border-box;border-radius:13px!important}
+html body.mobile-layout #side-right :is(svg,canvas){max-width:100%}
+html body.mobile-layout #side-right [id$="-box"],html body.mobile-layout #donut-container,html body.mobile-layout #now-container{width:100%!important;min-width:0!important;padding-left:0!important;padding-right:0!important;gap:5px!important}
+html body.mobile-layout #now-container *{min-width:0}
+html body.mobile-layout #mssheet{top:8px!important;bottom:8px!important;max-height:none!important;width:min(470px,calc(100% - var(--fs-r) - 24px))!important;overflow:auto;border-radius:20px!important}
+html body.mobile-layout #mssheet :is(.mss-tiles,.mss-cards){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+html body.mobile-layout #mssheet :is(.mss-card,.mss-tile){min-height:0!important;padding:8px 10px!important}
 }
 </style>
 </body>
