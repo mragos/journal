@@ -29246,6 +29246,7 @@ body.mobile-layout{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!importan
    GitHub'a yüklerken yazılan açıklama (commit mesajı) da kendiliğinden listeye girer; "Add files via upload" gibi hazır metinler girmez. */
 (function () {
     var NEWS = [
+        { id: 48, date: '1 Ocak 2027', items: ['Yatay mobil düzen, haftalık/aylıkta kaydırarak yıl değiştirme ve ilk veriden açılış, bakılan yıla ait istatistikler; saat penceresinde Bitti altta, Sil sağ üstte.'] },
         { id: 47, date: '28 Aralık 2026', items: ['Asistan ayarları sadeleşti: yalnızca şifre ve bağlantı testi; bir kez bağlanan cihaz bağlı kalıyor.'] },
         { id: 46, date: '28 Aralık 2026', items: ['Asistan şifresi artık dosyada yazmıyor; bir kez girince eşitlemeyle diğer cihazlara geçiyor.'] },
         { id: 45, date: '28 Aralık 2026', items: ['Asistan kayıtlı şifreyle kendiliğinden bağlanıyor; seçtiğin yazıyı sorarken de önce bağlanıp sonra soruyor.'] },
@@ -29452,7 +29453,7 @@ input.it-in { cursor: pointer; text-align: center; font-variant-numeric: tabular
         inp.blur();
         var now = new Date(), m = /^(\d\d):(\d\d)/.exec(inp.value), h = m ? +m[1] : now.getHours(), d = Math.min(3, Math.round((m ? +m[2] : now.getMinutes()) / 15));   // dakika sırası: 00 15 30 45
         var bg = document.createElement('div'); bg.id = 'it-bg';
-        bg.innerHTML = '<div id="it-card" role="dialog" aria-modal="true" aria-label="Saat seç"><header><button type="button" data-a="x">Vazgeç</button><b>Saat seç</b><button type="button" data-a="ok">Bitti</button></header><div id="it-wheels"></div><footer><button type="button" data-a="del">Temizle</button></footer></div>';
+        bg.innerHTML = '<div id="it-card" role="dialog" aria-modal="true" aria-label="Saat seç"><header><button type="button" data-a="x">Vazgeç</button><b>Saat seç</b><button type="button" data-a="del">Sil</button></header><div id="it-wheels"></div><footer><button type="button" data-a="ok">Bitti</button></footer></div>';
         document.body.appendChild(bg);
         var cols = [24, 4].map(function (n, k) {
             var c = document.createElement('div'); c.className = 'it-col'; c.tabIndex = 0; c.setAttribute('aria-label', k ? 'Dakika' : 'Saat');
@@ -30243,5 +30244,10 @@ html body.mobile-layout #an-panel #edu-items>.gl-item{min-height:32px!important}
     render();
 })();
 </script>
+<style id="it-btn-yer">
+html body #it-card header button[data-a="del"]{color:#ff3b30!important;background:transparent!important;font-weight:700!important}
+html body #it-card footer button[data-a="ok"]{width:100%!important;min-height:44px;background:var(--text-main)!important;color:var(--bg-color,var(--card-bg,#fff))!important;border:0!important;border-radius:12px!important;font-weight:700!important}
+@media (orientation: landscape) and (max-height: 540px) { html body #it-card { zoom:.9; } }
+</style>
 </body>
 </html>
