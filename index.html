@@ -17810,28 +17810,55 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             d.showModal();
         }
         /* ---- Takvimdeki (günlük ve haftalık) görsellerden seçip ekleme ---- */
-        function imgCalOpen() {
-            const rows = [], seen = new Set(imgs.map(x => podKey(x.u)));
-            const add = (when, u) => { if (!u || !wkImg(u) || seen.has(podKey(u))) return; seen.add(podKey(u)); rows.push({ when, u }); };
-            Object.keys(linksDB).sort().reverse().forEach(d => (linksDB[d] || []).forEach(l => add(d.split('-').reverse().join('.'), l && l.url)));
-            Object.keys(weeksDB).sort().reverse().forEach(k => { const w = weeksDB[k] || {}; Object.keys(w).forEach(f => { if (/^[a-z]+_/.test(f) && !/_n$/.test(f) && typeof w[f] === 'string' && /^https?:/i.test(w[f])) add(k, w[f]); }); });
+        function wkToEdu() { imgCalOpen(wkCur.slice(2)); }
+        /* ---- Takvim görsellerinden seçip ekleme (iOS fotoğraf seçici görünümü, tarihe göre gruplu) ---- */
+        function imgCalOpen(tekGun) {
+            const gunler = new Map(), seen = new Set(imgs.map(x => podKey(x.u))), rows = [];
+            const add = (day, name, u) => {
+                if (typeof u !== 'string' || !wkImg(u) || seen.has(podKey(u))) return;
+                seen.add(podKey(u));
+                if (!gunler.has(day)) gunler.set(day, []);
+                gunler.get(day).push({ name: name || '', u });
+            };
+            const keys = Object.keys(weeksDB);
+            if (tekGun) outlookShots(tekGun).forEach(c => add(tekGun, c.name, c.url));
+            else {
+                keys.filter(k => k.indexOf('g:') === 0).forEach(k => outlookShots(k.slice(2)).forEach(c => add(k.slice(2), c.name, c.url)));
+                Object.keys(linksDB).forEach(d => (linksDB[d] || []).forEach(l => l && add(d, l.name, l.url)));
+                keys.filter(k => /^\d{4}-/.test(k)).forEach(k => {
+                    const w = weeksDB[k] || {};
+                    Object.keys(w).forEach(f => {
+                        const m = f.match(/^(ls|le)_(.+)$/); if (!m || /_n$/.test(f)) return;
+                        const t = wkTfs(m[1]).find(x => x[0] === m[2]);
+                        add(k + ' · Hafta', w[f + '_n'] || (t ? t[1] : m[2]), w[f]);
+                    });
+                });
+            }
+            const baslik = day => day.slice(0, 10).split('-').reverse().join('.') + day.slice(10);
+            const html = [...gunler.keys()].sort().reverse().map(day => `<section><header><b>${escHtml(baslik(day))}</b><button type="button" data-all>Tümünü seç</button></header><div class="ic-g">${gunler.get(day).map(r => {
+                rows.push(r);
+                return `<label><span class="ic-f"><input type="checkbox" value="${rows.length - 1}"><img src="${escAttr(wkImg(r.u))}" alt="" loading="lazy"><i></i></span><small>${escHtml(r.name)}</small></label>`;
+            }).join('')}</div></section>`).join('');
             const d = document.createElement('dialog');
             d.className = 'img-up img-cal';
-            d.innerHTML = `<b>Takvimden görsel ekle</b>
-                <p>${rows.length ? '' : 'Eklenebilecek yeni görsel yok.'}</p>
-                <div class="img-cal-g">${rows.map((r, i) => `<label><input type="checkbox" value="${i}"><img src="${escAttr(wkImg(r.u))}" alt="" loading="lazy"><small>${escHtml(r.when)}</small></label>`).join('')}</div>
-                <select><option value="">Kategorisiz</option>${imgCats.map(k => `<option value="${escAttr(k.id)}">${escHtml(k.n)}</option>`).join('')}</select>
-                <div class="ei-btns"><button type="button" class="ei-btn primary">Seçilenleri ekle</button><button type="button" class="ei-btn">Kapat</button></div>`;
+            d.innerHTML = `<div class="ic-top"><button type="button" data-close>Vazgeç</button><b>${tekGun ? 'Eğitime aktar' : 'Takvimden ekle'}</b><button type="button" data-ok disabled>Ekle</button></div>
+                <div class="ic-body">${html || '<p>Eklenebilecek yeni görsel yok.</p>'}</div>
+                <select aria-label="Kategori"><option value="">Kategorisiz</option>${imgCats.map(k => `<option value="${escAttr(k.id)}">${escHtml(k.n)}</option>`).join('')}</select>`;
             document.body.appendChild(d);
-            const [ok, close] = d.querySelectorAll('button');
-            close.onclick = () => d.close();
+            const ok = d.querySelector('[data-ok]');
+            const say = () => { const n = d.querySelectorAll('input:checked').length; ok.disabled = !n; ok.textContent = n ? `Ekle (${n})` : 'Ekle'; };
+            d.addEventListener('change', say);
+            d.querySelector('[data-close]').onclick = () => d.close();
+            d.querySelectorAll('[data-all]').forEach(btn => btn.onclick = () => {
+                const boxes = [...btn.closest('section').querySelectorAll('input')], on = boxes.some(c => !c.checked);
+                boxes.forEach(c => { c.checked = on; }); say();
+            });
             d.addEventListener('close', () => d.remove());
             ok.onclick = () => {
                 const picked = [...d.querySelectorAll('input:checked')].map(c => rows[+c.value]);
-                if (!picked.length) { showToast('Önce görsel seç'); return; }
                 const cat = d.querySelector('select').value;
-                picked.forEach(r => imgs.push({ id: imgUid(), n: 'Görsel ' + (imgs.length + 1), u: r.u, c: cat, ts: Date.now() }));
-                imgSave(); d.close(); imgRender(true); showToast(picked.length + ' görsel eklendi');
+                picked.forEach(r => imgs.push({ id: imgUid(), n: r.name || 'Görsel ' + (imgs.length + 1), u: r.u, c: cat, ts: Date.now() }));
+                imgSave(); d.close(); try { imgRender(true); } catch (e) {} showToast(picked.length + ' görsel eklendi');
             };
             d.showModal();
         }
@@ -24839,7 +24866,7 @@ function syLocalDoc() {
             };
             const upd = () => {
                 const i = cur(), x = items[i];
-                if (i !== zi) { zi = i; zreset(); }
+                if (i !== zi) { zi = i; zreset(); orient(i); }
                 title.innerHTML = `${x.n ? `<b>${escHtml(x.n)}</b>` : ''}${items.length > 1 ? ` <small>${i + 1} / ${items.length}</small>` : ''}`;
                 link.href = x.u;
                 thumbs(); dayUpd();
@@ -24853,6 +24880,17 @@ function syLocalDoc() {
             };
             /* ---- Yakınlaştırma: PC'de tekerlek / çift tık, telefonda kıstırma / çift dokunuş / sürükleme ---- */
             const zs = { s: 1, tx: 0, ty: 0 }; let zi = -1;
+            /* yatay resim yan, dikey resim dik açılır; kare resim önceki yönü korur (ilk açılışta dik) */
+            function orient(i) {
+                const im = track.children[i] && track.children[i].querySelector('img'); if (!im) return;
+                const set = () => {
+                    const w = im.naturalWidth, h = im.naturalHeight;
+                    if (zi !== i || !w || w === h || o.classList.contains('rot') === (w > h)) return;
+                    o.classList.toggle('rot', w > h); size();
+                };
+                if (!im.__yon) { im.__yon = true; im.addEventListener('load', () => { if (zi === i) orient(i); }); }
+                set();
+            }
             const ZMAX = 6;
             const slideEl = () => track.children[cur()];
             const wzEl = () => { const sl = slideEl(); return sl && sl.querySelector('.wk-vz'); };
@@ -24956,7 +24994,7 @@ function syLocalDoc() {
                 else if (act === 'next') go(1);
                 else if (act === 'dprev') goDay(-1);
                 else if (act === 'dnext') goDay(1);
-                else if (act === 'dl') wkDownload(items[cur()], o, b);
+                else if (act === 'dl') wkDownload(items[cur()], o, b, cur() + 1);
                 else if (act === 'm-all') setMode('all');
                 else if (act === 'm-sel') setMode('sel');
                 else if (act === 'pick') openPick();
@@ -25032,16 +25070,24 @@ function syLocalDoc() {
             size(); setPos(idx * span()); upd();
         }
         /* Görseli indir: önizleme yatay çevrilmişse (telefonda dik tutarken) görsel de aynı şekilde yatay çevrilmiş iner */
-        async function wkDownload(x, o, btn) {
+        async function wkDownload(x, o, btn, sira) {
             if (!x || (btn && btn.dataset.busy)) return;
             if (btn) { btn.dataset.busy = '1'; btn.style.opacity = '.5'; }
             try {
                 let blob = await shotGet(x.src);
                 if (!blob) { await shotFetch(x.src); blob = await shotGet(x.src); }
                 if (!blob) { const r = await fetch(x.src, { mode: 'cors', credentials: 'omit' }); blob = await r.blob(); }
-                const rotated = !!(o && o.classList.contains('rot')) && window.matchMedia('(orientation: portrait) and (max-width: 768px)').matches;
+                const rotated = false;   // dosya her zaman resmin kendi yönüyle iner
                 const id = (x.src.match(/([A-Za-z0-9_-]+)\.(?:png|jpe?g|webp|gif)(?:[?#]|$)/i) || [])[1] || 'gorsel';
-                const base = 'tradingview_' + id + (rotated ? '_yatay' : '');
+                /* dosya adı: "sıra- analizdeki isim" (ör. 1- Daily) */
+                let no = sira || 1, ad = x.n || id;
+                const gunler = Object.keys(weeksDB).filter(k => k.indexOf('g:') === 0).map(k => k.slice(2));
+                if (String(wkCur).indexOf('g:') === 0) gunler.unshift(String(wkCur).slice(2));
+                for (const ds of gunler) {
+                    const l = outlookShots(ds), i = l.findIndex(c => wkImg(c.url) === x.src);
+                    if (i >= 0) { no = i + 1; ad = l[i].name; break; }
+                }
+                const base = no + '- ' + (String(ad).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Görsel');
                 let out = blob, ext = ({ 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' })[blob.type] || 'png';
                 if (rotated) {
                     const bmp = await createImageBitmap(blob);
@@ -25398,7 +25444,7 @@ function syLocalDoc() {
                 const n = escHtml((wkIsDay() && w[g + '_' + tf + '_n']) || def);
                 const key = g + '_' + tf, u = w[key];
                 if (!u) return `<div data-tf="${tf}"><button class="wk-lb" onclick="wkPasteOpen('${key}')">${n}</button></div>`;
-                const under = g !== 'l' ? wkShot1(n, u) : '';
+                const under = g !== 'l' || wkPrev ? wkShot1(n, u) : '';
                 const ed = wkEdit ? `<div class="wk-lb-ed"><button onclick="wkPasteOpen('${key}')" title="Düzenle">✎</button><button class="x" onclick="wkDelLink('${key}')" title="Sil">✕</button></div>` : '';
                 return `<div data-tf="${tf}"><a class="wk-lb on" href="${escAttr(u)}" target="_blank" rel="noopener">${n}</a>${ed}${under}</div>`;
             }).join('');
@@ -25409,7 +25455,7 @@ function syLocalDoc() {
                 paste = `<div class="wk-paste">${nameIn}<input type="url" class="wk-in" id="wk-url" placeholder="${tfn} — TradingView linki" value="${escAttr(w[wkPasteKey] || '')}" inputmode="url" autocapitalize="off" autocomplete="off" onkeydown="if(event.key==='Enter')wkPasteSave()">
                     <button class="wk-btn" onclick="wkPasteSave()">Kaydet</button><button class="wk-btn ghost" onclick="wkPasteOpen(null)">İptal</button></div>`;
             }
-            return `<div class="wk-grp">${g === 'l' ? '' : `<div class="wk-grp-t">${WK_GRPS.find(x => x[0] === g)[1]}</div>`}${g === 'l' ? `<div class="wk-plusrow"><div class="wk-links wk-3" data-g="${g}">${btns}</div>${tfs.length < 12 && free ? `<button class="wk-lb wk-plus" onclick="wkPasteOpen('l_x${free}')" aria-label="Link ekle" title="Link ekle">+</button>` : ''}</div>` : `<div class="wk-links wk-cols" data-g="${g}" style="--wk-cols:${Math.max(1, Math.min(tfs.length, 4))}">${btns}</div>`}${g !== 'l' ? '' : wkShots(tfs.filter(([tf]) => w[g + '_' + tf]).map(([tf, def]) => [(wkIsDay() && w[g + '_' + tf + '_n']) || def, w[g + '_' + tf]]))}${paste}</div>`;
+            return `<div class="wk-grp">${g === 'l' ? '' : `<div class="wk-grp-t">${WK_GRPS.find(x => x[0] === g)[1]}</div>`}${g === 'l' ? `<div class="wk-plusrow"><div class="wk-links wk-3" data-g="${g}">${btns}</div>${tfs.length < 12 && free ? `<button class="wk-lb wk-plus" onclick="wkPasteOpen('l_x${free}')" aria-label="Link ekle" title="Link ekle">+</button>` : ''}</div>` : `<div class="wk-links wk-cols" data-g="${g}" style="--wk-cols:${Math.max(1, Math.min(tfs.length, 4))}">${btns}</div>`}${paste}</div>`;
         }
         function wkPasteOpen(k) {
             wkPasteKey = k; wkRender();
@@ -25450,7 +25496,7 @@ function syLocalDoc() {
             const foot = wkEdit && wkHas(wkCur) ? `<div class="wk-foot"><button class="wk-btn del" onclick="wkClearAll()">${wkIsDay() ? 'Günü' : 'Haftayı'} temizle</button></div>` : '';
             if (wkIsDay()) {
                 const dd = wkCur.slice(2);
-                body.innerHTML = `<div class="wk-head"><h3>${dd}</h3>${wkPrevBtn()}${gear}${x}</div>${daySegHTML('a')}
+                body.innerHTML = `<div class="wk-head"><h3>${dd}</h3>${wkPrevBtn()}<button class="wk-ib" onclick="wkToEdu()" title="Eğitime aktar" aria-label="Eğitime aktar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11.5V16c3 3 9 3 12 0v-4.5"/></svg></button>${gear}${x}</div>${daySegHTML('a')}
                     <div class="wk-sec"><h4>Günün uçları</h4><div class="wk-hl2${wkEdit ? ' ed' : ''}">${wkHL('hi')}${wkHL('lo')}</div></div><div class="wk-sec"><h4>Outlook</h4>${wkLinks('l')}</div>${foot}`;
                 return;
             }
@@ -27945,13 +27991,27 @@ dialog.img-up .ei-btns button { width: 100%; min-height: 44px; margin: 0; }
 .ei-t { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 50%; padding: 0; font: 700 14px/26px inherit; font-family: inherit; background: rgba(0,0,0,.4); color: #fff; opacity: .45; cursor: pointer; }
 .ei-t.on { opacity: 1; background: #f97316; box-shadow: 0 0 0 2px #fff; }
 dialog.img-up textarea { box-sizing: border-box; width: 100%; font: inherit; font-size: 16px; margin-bottom: 10px; resize: vertical; }
-dialog.img-cal { max-width: 560px; }
-.img-cal-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 45vh; overflow-y: auto; margin-bottom: 10px; }
-.img-cal-g label { position: relative; cursor: pointer; }
-.img-cal-g img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; }
-.img-cal-g input { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; accent-color: var(--accent); }
-.img-cal-g label:has(input:checked) img { outline: 3px solid var(--accent); outline-offset: -3px; }
-.img-cal-g small { display: block; text-align: center; opacity: .7; }
+dialog.img-up.img-cal { max-width: 560px; height: 86vh; height: 86dvh; padding: 0; border-radius: 14px; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+dialog.img-cal[open] { display: flex; flex-direction: column; }
+.ic-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: .5px solid var(--card-border); font-size: 17px; }
+.img-cal button { border: 0; background: none; padding: 4px 0; font: inherit; color: #0a84ff; cursor: pointer; }
+.img-cal [data-ok] { font-weight: 600; }
+.img-cal [data-ok]:disabled { opacity: .35; }
+.ic-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 3px 8px; }
+.ic-body p { padding: 0 12px; }
+.ic-body header { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 10px 11px 8px; background: var(--card-bg); font-size: 15px; }
+.ic-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 3px; }
+.ic-g label { cursor: pointer; min-width: 0; }
+.ic-f { position: relative; display: block; }
+.ic-f input { position: absolute; opacity: 0; pointer-events: none; }
+.ic-f img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; transition: filter .15s; }
+.ic-f i { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.ic-f input:checked ~ img { filter: brightness(1.18) saturate(.8) opacity(.75); }
+.ic-f input:checked ~ i { background: #0a84ff; }
+.ic-f input:checked ~ i::after { content: ""; position: absolute; left: 6.5px; top: 3px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ic-f input:focus-visible ~ i { outline: 2px solid #0a84ff; outline-offset: 2px; }
+.ic-g small { display: block; margin-top: 3px; padding: 0 4px; text-align: center; font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+dialog.img-up.img-cal select { margin: 10px 14px; width: calc(100% - 28px); flex: none; border-radius: 10px; }
 /* kapalı grup: yalnızca ilk sıra */
 #edu-detail .ei-sec.one .ei-shots { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; }
 #edu-detail .ei-page:has(.img-acts) .ei-sec { width: 100%; max-width: none; flex-shrink: 0; }
