@@ -8010,7 +8010,7 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
             let sx = 0, sy = 0, st = 0, on = false;
             document.addEventListener('touchstart', e => {
                 on = false;
-                if (viewMode !== 'day' || e.touches.length !== 1) return;
+                if (e.touches.length !== 1) return;
                 if (!e.target.closest || !e.target.closest('#main-view-container')) return;
                 sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); on = true;
             }, { passive: true });
@@ -8020,11 +8020,11 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
                 const dx = t.clientX - sx, dy = t.clientY - sy;
                 if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st > 700) return;
                 const sel = window.getSelection && window.getSelection(); if (sel && String(sel).length) return;
-                const dir = dx < 0 ? 1 : -1;               // sola kaydır → sonraki ay, sağa → önceki ay
+                const dir = dx < 0 ? 1 : -1;               // sola kaydır → sonraki, sağa → önceki (gün: ay, hafta/ay: yıl)
                 const m0 = currentMonth, y0 = currentYear;
                 changePeriod(dir);
                 if (m0 === currentMonth && y0 === currentYear) return;   // 2025–2027 sınırı
-                const g = document.getElementById('calendar-grid');
+                const g = document.getElementById(viewMode === 'day' ? 'calendar-grid' : viewMode + '-view-grid');
                 if (g && g.animate) g.animate([{ transform: 'translateX(' + (dir * 28) + 'px)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
             }, { passive: true });
             document.addEventListener('touchcancel', () => { on = false; }, { passive: true });
@@ -30202,5 +30202,46 @@ html body.mobile-layout #mssheet .mss-body>button.menu-item{grid-column:auto!imp
 html body.mobile-layout #an-panel #edu-items>.gl-item{min-height:32px!important}
 }
 </style>
+<script id="hafta-ay-yil">
+(function () {
+    // mobil haftalık/aylık: istatistikler bakılan yıla ait olur; üstteki yıl seçimi korunur
+    function viewYear(fn) {
+        return function () {
+            if (viewMode === 'day' || !document.body.classList.contains('mobile-layout')) return fn.apply(this, arguments);
+            const keep = selectedYears;
+            selectedYears = new Set([currentYear]);
+            try { return fn.apply(this, arguments); } finally { selectedYears = keep; }
+        };
+    }
+    renderGlobalStats = viewYear(renderGlobalStats);
+    renderSidePanels = viewYear(renderSidePanels);
+
+    // haftalık/aylık: ilk veri girilen hafta/ay en üstte açılır, öncekiler yukarı kaydırınca görünür
+    let shown = '';
+    const top = e => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; };
+    function toFirst() {
+        const grid = document.getElementById(viewMode + '-view-grid');
+        if (!grid || !grid.offsetHeight) return;
+        const card = grid.querySelector('.period-card:not(.is-empty)');
+        const page = document.scrollingElement;
+        const sc = [grid, document.getElementById('main-view-container')].find(e => /auto|scroll/.test(getComputedStyle(e).overflowY)) || page;
+        const key = viewMode + currentYear + (card ? '+' : '');
+        if (key === shown) return;
+        shown = key;
+        grid.style.paddingBottom = '';
+        if (!card || card === grid.firstElementChild) { sc.scrollTop = 0; return; }
+        const y = top(card) - (sc === page ? 8 : top(sc) + 4);
+        const short = y - (sc.scrollHeight - sc.clientHeight);
+        if (short > 0 && sc.scrollHeight > sc.clientHeight) grid.style.paddingBottom = short + 'px';
+        sc.scrollTop = y;
+    }
+    const after = fn => function () { const r = fn.apply(this, arguments); requestAnimationFrame(toFirst); return r; };
+    renderCalendarWeekView = after(renderCalendarWeekView);
+    renderCalendarMonthView = after(renderCalendarMonthView);
+    const day = renderCalendarDayView;
+    renderCalendarDayView = function () { if (shown && document.body.classList.contains('mobile-layout')) window.scrollTo(0, 0); shown = ''; return day.apply(this, arguments); };
+    render();
+})();
+</script>
 </body>
 </html>
