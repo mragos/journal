@@ -30134,5 +30134,73 @@ html body.mobile-layout #mssheet :is(.mss-tiles,.mss-cards){grid-template-column
 html body.mobile-layout #mssheet :is(.mss-card,.mss-tile){min-height:0!important;padding:8px 10px!important}
 }
 </style>
+<style id="land-pages">
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+/* pencereler: tab bar dışındaki tüm ekran */
+html body.mobile-layout :is(#wk-modal,#entry-modal){padding:6px var(--fs-r) 6px 6px!important;box-sizing:border-box;align-items:stretch!important}
+html body.mobile-layout :is(#wk-modal,#entry-modal) .modal-content{width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;margin:0!important;padding:8px 10px!important;box-sizing:border-box;overflow-y:auto}
+html body.mobile-layout :is(#wk-modal,#entry-modal) .modal-content>*{zoom:.78}
+/* günün analizi: uçlar solda, outlook sağda */
+html body.mobile-layout #wk-modal .modal-content.day-win{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 10px;align-content:start}
+html body.mobile-layout #wk-modal .day-win>*{grid-column:1/-1;margin:0!important;min-width:0}
+html body.mobile-layout #wk-modal .day-win>.wk-sec{grid-column:auto}
+/* işlem girişi: iki sütun */
+html body.mobile-layout #entry-modal .modal-content{display:block!important;column-count:2;column-gap:12px;column-fill:auto}
+html body.mobile-layout #entry-modal .modal-content>*{break-inside:avoid;margin-top:0!important;margin-bottom:8px!important}
+html body.mobile-layout #entry-modal .modal-content>:is(:first-child,.day-seg){column-span:all}
+/* analiz / araç sayfaları: sıkı başlık, küçük yazı */
+html body.mobile-layout .an-panel{padding-top:6px!important;padding-bottom:6px!important}
+html body.mobile-layout .an-panel>:not(.an-panel-body){zoom:.75;margin-top:0!important;margin-bottom:2px!important;padding-top:2px!important;padding-bottom:2px!important}
+html body.mobile-layout .an-panel-body{zoom:.82;min-height:0;overflow-y:auto}
+/* lot hesabı: yan yana iki bölüm */
+html body.mobile-layout .calc-pane[data-pane="lot"] .lot-calc{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;align-items:start}
+html body.mobile-layout .calc-pane[data-pane="lot"] .lot-calc>*,html body.mobile-layout .calc-pane[data-pane="lot"] .lot-res>*{grid-column:1;margin:0!important;min-width:0}
+html body.mobile-layout .calc-pane[data-pane="lot"] .lot-levels{grid-column:2;grid-row:1/span 6;display:flex;flex-direction:column;gap:5px}
+html body.mobile-layout .calc-pane[data-pane="lot"] :is(.lot-display,.lot-panel,.lot-levels>*){padding-top:7px!important;padding-bottom:7px!important;min-height:0!important}
+html body.mobile-layout .calc-pane[data-pane="lot"] .lot-panel :is(input,button){min-height:0!important;height:34px}
+}
+</style>
+<style id="land-pages-fix">
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+html body.mobile-layout :is(#entry-modal,#wk-modal){justify-content:flex-start!important;left:0!important;right:0!important}
+html body.mobile-layout :is(#entry-modal,#wk-modal) .modal-content{width:calc(100vw - var(--fs-r) - 14px)!important;min-width:0!important;flex:0 0 auto;margin-left:6px!important;transform:none!important}
+html body.mobile-layout #an-panel.lot-active .an-panel-body{zoom:.74}
+html body.mobile-layout .calc-pane[data-pane="lot"] .lot-panel>:first-child{display:none}
+html body.mobile-layout .calc-pane[data-pane="lot"] .lot-panel :is(input,button){height:30px}
+html body.mobile-layout .calc-pane[data-pane="lot"] .lot-panel *{margin-top:0!important;margin-bottom:2px!important}
+html body.mobile-layout #an-panel.lot-active .calc-root>:first-child:not(.calc-pane){margin:0 0 4px!important}
+}
+</style>
+<style id="land-edu">
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+/* eğitim: ana sayfa 2x2, ders listesi 2 sütun, ders metni okunur boyutta */
+html body.mobile-layout #an-panel .eh-root{max-width:none!important;width:100%!important}
+html body.mobile-layout #an-panel .eh-list{display:grid!important;grid-template-columns:1fr 1fr;gap:6px;background:none!important;border:0!important;box-shadow:none!important}
+html body.mobile-layout #an-panel .eh-row{background:var(--card-bg)!important;border:1px solid var(--card-border)!important;border-radius:14px!important;margin:0!important}
+html body.mobile-layout #an-panel #edu-items{display:grid!important;grid-template-columns:1fr 1fr;gap:2px 10px;align-content:start}
+html body.mobile-layout #an-panel #edu-items>.gl-letter{grid-column:1/-1;margin:6px 0 2px!important}
+html body.mobile-layout #an-panel #edu-items>.gl-item{margin:0!important;min-height:0!important;padding-top:6px!important;padding-bottom:6px!important}
+html body.mobile-layout #an-panel #edu-detail{zoom:1.12}
+html body.mobile-layout #an-panel .an-panel-head{gap:8px!important}
+html body.mobile-layout #an-panel .an-panel-head .modal-x{margin:0!important;position:static!important}
+}
+</style>
+<style id="land-compact-2">
+@media (orientation: landscape) and (max-height: 540px) and (pointer: coarse) {
+/* kapat düğmesi ekranın ortasına kaçmasın */
+html body.mobile-layout #an-panel .an-panel-head .modal-x{position:relative!important;inset:auto!important}
+/* hesap makineleri: iki sütun */
+html body.mobile-layout #an-panel :is(.ls-wrap,.calc-top,.calc-pane:not([data-pane="lot"]) .lot-calc){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-items:start}
+html body.mobile-layout #an-panel :is(.ls-side,.ls-main,.calc-col,.calc-card,.lot-panel,.lot-res){min-width:0!important}
+html body.mobile-layout #an-panel .calc-card{padding:8px 10px!important}
+html body.mobile-layout #an-panel .calc-pane:not([data-pane="lot"]) .lot-panel{padding:8px 10px!important}
+/* menü listeleri: iki sütun */
+html body.mobile-layout #mssheet :has(>[onclick^="menuOpen"]){display:grid!important;grid-template-columns:1fr 1fr;gap:4px 8px;align-content:start}
+html body.mobile-layout #mssheet :has(>[onclick^="menuOpen"])>:not([onclick]){grid-column:1/-1}
+html body.mobile-layout #mssheet .mss-cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html body.mobile-layout #mssheet .mss-body>button.menu-item{grid-column:auto!important}
+html body.mobile-layout #an-panel #edu-items>.gl-item{min-height:32px!important}
+}
+</style>
 </body>
 </html>
