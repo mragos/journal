@@ -15860,8 +15860,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         G('risksim', 'Risk Simülasyonu', 'Simülasyon', {
             what: 'Gerçek işlem sıranı belirli bir başlangıç bakiyesi ve işlem başı risk % ile para cinsinden oynatır; <b>sabit risk</b> ile <b>bileşik risk</b> sonuçlarını kıyaslar.',
             calc: '<b>Sabit risk:</b> her işlemde başlangıç bakiyesinin %risk\'i kadar ($) riske edilir; kâr/zarar = R × risk tutarı. <b>Bileşik risk:</b> risk, güncel bakiyenin %\'sidir ve "güncelleme" ayarına göre her işlemde, haftanın başında (haftalık) veya ayın başında (aylık) yeniden hesaplanır. BE bakiyeyi değiştirmez. Üstteki halka, ikisinin net kâr paylarını (biri zarardaysa final bakiye paylarını) gösterir; ortadaki oran bileşik ÷ sabit orandır.',
-            read: 'Bileşik risk kârlı bir sistemde genellikle daha yüksek final verir, ama aynı zamanda düşüşleri de büyütür (yüzde bazında DD benzer, dolar bazında büyür). Kutulardaki Max DD\'ye bak, yalnızca final bakiyeye değil.',
-            see: ['bilesik', 'sabit', 'optrisk', 'kelly']
+            read: 'Bileşik risk kârlı bir sistemde genellikle daha yüksek final verir, ama aynı zamanda düşüşleri de büyütür (yüzde bazında DD benzer, dolar bazında büyür). Kutulardaki Max DD\'ye bak, yalnızca final bakiyeye değil.<br><br><b>Kümülatif Büyüme (Hesap Makinesi) ile fark:</b> ikisi de bileşik hesapta güncel bakiyenin risk %\'sini kullanır. Risk Simülasyonu günlükteki her işlemin kendi R\'sini ve gerçek sırasını esas alır. Her işlemin kendi R değeri yerine ortalama R:R kullanmak sonucu değiştirir (ör. %5 riskte +3R ve +0,5R için çarpan 1,1788; iki kez ortalama 1,75R ile 1,1827). Komisyon da fark yaratır: Kümülatif Büyüme\'de varsayılan %0,1 olup her işlemde tüm bakiyeden düşülür, Risk Simülasyonu\'nda komisyon yoktur. Yakın sonuç için komisyonu 0 yap, kademeleri kapat, güncellemeyi "her işlemde" seç ve <b>Verilerimden doldur</b>\'u kullan; kalan fark ortalama R:R\'den ve sıfır olmayan BE işlemlerinden gelir.',
+            see: ['bilesik', 'sabit', 'optrisk', 'kelly', 'kumulatif']
         });
         G('sabit', 'Sabit Risk', 'Kavram', {
             what: 'Her işlemde aynı tutarın riske edildiği yöntem (ör. başlangıç bakiyesinin %1\'i).',
@@ -16124,8 +16124,8 @@ html body :is(.an-note.an-static, .tp-hint, .tp-note, .shortcut-hint, .wk-hled-h
         G('kumulatif', 'Kümülatif Büyüme (Hesap Makinesi)', 'Araç', {
             what: 'Verilen win rate, R:R, risk ve işlem sayısıyla kasanın nasıl büyüyeceğini işlem işlem hesaplar ve çizer.',
             calc: 'Sıra, win/loss/BE sayıları ve (varsa) W/L-streak ayarına göre oluşturulur; 1 = win, −1 = loss, 0 = BE. Win\'de bakiye × risk % × R:R kazanılır, loss\'ta bakiye × risk % kaybedilir, BE\'de değişim sıfırdır. <b>Komisyon</b> her işlemde güncel bakiyenin komisyon %\'si kadar ayrıca düşülür; BE işlemlerinde kâr/zarar sıfırdır ama komisyon yine kesilir. <b>Verilerimden doldur</b> işlem, win, loss, BE sayılarını ve R:R\'yi doldurur; çizgi gerçek işlem sıranla çizilir. ↻ yeni rastgele bir sıra üretir. Dinamik kademeler, hedef bakiyeye ulaşınca riski değiştirir veya bakiye ekler.',
-            read: 'Grafik, aynı win rate ve R:R ile bile sırayı değiştirince sonucun çok farklı olabileceğini gösterir (özellikle bileşik riskte).',
-            see: ['komisyon', 'bilesik', 'hesapmakinesi']
+            read: 'Tek risk oranında işlem sırası son bakiyeyi değiştirmez, max drawdown\'u ve eğrinin şeklini değiştirir; kademeler açıksa son bakiye de değişebilir.<br><br><b>Risk Simülasyonu ile fark:</b> ikisi de bileşik hesapta güncel bakiyenin risk %\'sini kullanır. Risk Simülasyonu her işlemin kendi R\'sini ve gerçek sırasını esas alır; haftalık/aylık güncelleme seçiliyse sonuç ayrıca farklılaşır. Her işlemin kendi R değeri yerine ortalama R:R kullanmak sonucu değiştirir (ör. %5 riskte +3R ve +0,5R için çarpan 1,1788; iki kez ortalama 1,75R ile 1,1827). Komisyon da fark yaratır: Kümülatif Büyüme\'de varsayılan %0,1 olup her işlemde tüm bakiyeden düşülür, Risk Simülasyonu\'nda komisyon yoktur. Yakın sonuç için komisyonu 0 yap, kademeleri kapat, güncellemeyi "her işlemde" seç ve <b>Verilerimden doldur</b>\'u kullan; kalan fark ortalama R:R\'den ve sıfır olmayan BE işlemlerinden gelir.',
+            see: ['komisyon', 'bilesik', 'hesapmakinesi', 'risksim']
         });
         G('komisyon', 'Komisyon (Hesap Makinesi)', 'Kavram', {
             what: 'Her işlemden alınan işlem maliyeti. Hesap makinesinde bakiyenin yüzdesi olarak girilir.',
@@ -30311,9 +30311,9 @@ body.wide-layout:not(#x):not(#y):not(#z) #stat-winloss-r{flex-wrap:nowrap!import
 })();
 </script>
 <script id="perf-rotate">
-/* Sağ paneldeki grafik dakikada bir değişir: çizgi D → W → M, sütun D → W → M (bilgisayar ve mobil) */
+/* Sağ paneldeki grafik 30 saniyede bir değişir: çizgi D → sütun D → çizgi W → sütun W → çizgi M → sütun M (bilgisayar ve mobil) */
 (function () {
-    var SURE = 60000;   // ms
+    var SURE = 30000;   // ms
     var card = document.getElementById('perf-chart-card');
     if (!card) return;
     var last = Date.now();
@@ -30329,8 +30329,9 @@ body.wide-layout:not(#x):not(#y):not(#z) #stat-winloss-r{flex-wrap:nowrap!import
         if (Date.now() - last < SURE - 1500) return;
         reset();
         var order = ['day', 'week', 'month'], i = order.indexOf(perfPeriod);
-        if (i === order.length - 1) perfChartMode = perfChartMode === 'line' ? 'bar' : 'line';
-        setPerfPeriod(order[(i + 1) % order.length]);
+        var next = perfChartMode === 'line' ? i : (i + 1) % order.length;
+        perfChartMode = perfChartMode === 'line' ? 'bar' : 'line';
+        setPerfPeriod(order[next]);
     }, 1000);
 })();
 </script>
