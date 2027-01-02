@@ -30704,7 +30704,7 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
   }
   function label() {
     var b = $('orbit-btn'); if (!b) return;
-    b.title = on() ? 'Orbit temasını kapat' : 'Orbit temasını aç';
+    b.title = on() ? 'Orbit · sonraki renk' : 'Orbit temasını aç';
     b.setAttribute('aria-label', 'Orbit teması'); b.setAttribute('aria-pressed', on()); b.classList.toggle('active', on());
   }
 
@@ -31308,7 +31308,7 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
   function items(k) {
     if (k !== 'more') return Array.from(document.querySelectorAll('#menu-nav .menu-group[data-group="' + k + '"] .menu-item'));
     var a = Array.from(document.querySelectorAll('#menu-nav > .menu-item'));
-    a.push({ textContent: 'Temalar', click: function () { $('ob-menu').classList.add('on'); } });
+    a.push({ textContent: 'Yıl ve görünüm', click: function () { var m = $('ob-menu'); m.classList.remove('tema'); m.classList.add('on'); } });
     var s = $('settings-btn'); if (s) a.push({ textContent: 'Ayarlar', click: function () { s.click(); } });
     return a;
   }
@@ -31343,8 +31343,12 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
     var dock = el('nav', 'ob-dock', '<div id="ob-glass"></div><svg id="ob-edge" aria-hidden="true"><path/></svg>' +
       DOCK.map(function (d) { return d[0] === 'mid' ? '<span class="ob-gap"><button type="button" id="ob-midday" title="Bugüne işlem ekle"></button></span>' : '<button type="button" data-k="' + d[0] + '" data-n="' + d[1] + '">' + icon(d[0]) + '<span>' + d[1] + '</span></button>'; }).join('') +
       '<button type="button" id="ob-bubble"></button>');
-    var menu = el('div', 'ob-menu', '<h4>Temalar</h4><div id="ob-menu-s"></div><h4>Yıl ve görünüm</h4><div id="ob-menu-y"></div>');
+    var menu = el('div', 'ob-menu', '<h4 class="t">Ayarlar ve temalar</h4><div id="ob-menu-s"></div><h4 class="y">Yıl ve görünüm</h4><div id="ob-menu-y"></div>');
     document.body.append(top, home, dock, el('div', 'ob-pop'), el('div', 'ob-month'), menu);
+    var gear = el('button', 'ob-gear', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>');
+    gear.type = 'button'; gear.title = 'Ayarlar ve temalar'; gear.setAttribute('aria-label', gear.title);
+    $('ob-view').after(gear);
+    gear.onclick = function (e) { e.stopPropagation(); closePop(); var open = menu.classList.contains('on') && menu.classList.contains('tema'); menu.classList.add('tema'); menu.classList.toggle('on', !open); };
     today(); gooLayer();
     $('ob-view').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var was = isAnalysisOpen(); if (was) closeAnalysisPanel(); if (b.dataset.v === 'matte') toMatte(); else if (!was && view === 'home') setPal((pal + 1) % PALS.length, true); else setView(b.dataset.v); };
     /* mini pencere içindeki tıklamalar pencereyi kapatmasın; ayar / arama açan düğmeler kapatır */
@@ -31496,7 +31500,7 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
     try { glassInit(); layoutSidePanels(); place(); render(); } catch (e) { console.error(e); }
     if (isAnalysisOpen()) positionPanel();
   }
-  window.toggleOrbit = function () { apply(!on()); };
+  window.toggleOrbit = function () { if (on()) setPal((pal + 1) % PALS.length, true); else apply(true); };
   /* doğrudan Matte: Orbit kapanır, Neumorphic / Glassy katmanları da kaldırılır */
   function toMatte() {
     apply(false);
@@ -31550,5 +31554,20 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
 })();
 </script>
+<style id="orbit-ek-css">
+#ob-gear{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;margin-left:6px;border-radius:50%;cursor:pointer;color:var(--o-ink);background:rgba(var(--o-ink-rgb),.07);border:1px solid rgba(var(--o-ink-rgb),.12)}
+#ob-menu.tema{top:64px;bottom:auto;right:auto;left:36px}
+#ob-menu.tema :is(h4.y,#ob-menu-y),#ob-menu:not(.tema) :is(h4.t,#ob-menu-s){display:none!important}
+:root[data-orbit] body #ob-menu.tema .floating-controls #settings-btn:is(*,#x):not(#y){display:flex!important}
+:root[data-orbit] body:not(.wide-layout) #ob-toast{left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top,0px) + 10px);white-space:nowrap}
+/* açık paletlerde renkli alt çubuk */
+:root[data-orbit][data-theme="light"] body #msbar:not(#x):not(#y){background:transparent!important;border-color:transparent!important}
+:root[data-orbit][data-theme="light"] body #msbar .msg:not(#x):not(#y){background:var(--o-ac)!important}
+:root[data-orbit][data-theme="light"] body #msbar .mp-st:not(#x):not(#y){stroke:transparent!important}
+:root[data-orbit][data-theme="light"] body #msbar .msb:not(#x):not(#y){color:var(--o-on)!important}
+:root[data-orbit][data-theme="light"] body #msbar .msc:not(#x):not(#y){background:var(--o-sf)!important;color:var(--o-aclt)!important}
+:root[data-orbit][data-theme="light"] body #ob-glass:not(#x):not(#y){background:var(--o-ac)!important}
+:root[data-orbit][data-theme="light"] body #ob-dock button[data-k]:not(#x):not(#y){color:var(--o-on)!important}
+</style>
 </body>
 </html>
