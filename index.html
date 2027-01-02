@@ -31530,7 +31530,10 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
     });
     probe.remove();
     var tag = $('ob-solo-vars'); if (!tag) { tag = el('style', 'ob-solo-vars', ''); document.head.appendChild(tag); }
-    tag.textContent = ':root:not([data-orbit]) :is(#ob-home,#ob-month){' + css + '}';
+    var card = document.querySelector('.side-card'), frame = '';
+    if (card) { var c = getComputedStyle(card); ['background-color', 'background-image', 'border-top-width', 'border-top-style', 'border-top-color', 'border-top-left-radius', 'box-shadow'].forEach(function (p) {
+      var v = c.getPropertyValue(p), n = p.replace('border-top-left-radius', 'border-radius').replace('border-top-', 'border-'); frame += n + ':' + v + '!important;'; }); }
+    tag.textContent = ':root:not([data-orbit]) :is(#ob-home,#ob-month){' + css + '}:root:not([data-orbit]) body #ob-home.ob-solo #ob-dial{' + frame + '}';
   }
   function soloRender() {
     if (!solo()) return;
@@ -31625,6 +31628,19 @@ html:root body.mobile-layout:not(#_a):not(#_b):not(#_c) #an-panel#an-panel.edu-m
 :root:not([data-orbit]) #ob-month .box{background:var(--bg-color)!important}
 :root:not([data-orbit])[data-theme="light"] #ob-home.ob-solo circle[fill="url(#ob-glow)"]{display:none}
 #ob-probe{display:none}
+</style>
+<style id="orbit-kart-css">
+/* mobil: çember kart içinde */
+body:not(.wide-layout) #ob-home #ob-dial{box-sizing:border-box;padding:10px 6px}
+:root[data-orbit] body:not(.wide-layout) #ob-home #ob-dial{background:rgba(var(--o-ink-rgb),.05);border:1px solid rgba(var(--o-ink-rgb),.12);border-radius:14px}
+/* ortadaki yazılar daha canlı */
+body:not(.wide-layout) #ob-home #ob-dial #ob-h{fill:var(--o-ink);font-weight:700}
+body:not(.wide-layout) #ob-home #ob-dial #ob-b{fill:var(--o-ink);font-weight:600}
+body:not(.wide-layout) #ob-home #ob-dial :is(#ob-1,#ob-2){font-weight:800}
+:root:not([data-theme="light"]) body:not(.wide-layout) #ob-home #ob-dial circle[fill="url(#ob-glow)"]{opacity:.5}
+:root:not([data-theme="light"]) body:not(.wide-layout) #ob-home #ob-dial :is(#ob-h,#ob-b){fill:#fff}
+:root:not([data-theme="light"]) body:not(.wide-layout) #ob-home #ob-dial :is(#ob-1,#ob-2){filter:brightness(1.22) saturate(1.25)}
+:root:not([data-theme="light"]) body:not(.wide-layout) #ob-home #ob-dial :is(#ob-h,#ob-b,#ob-1,#ob-2){paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:3px;stroke-linejoin:round}
 </style>
 </body>
 </html>
