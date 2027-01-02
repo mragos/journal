@@ -30877,7 +30877,7 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
     clearTimeout(turn);
     turn = setTimeout(function () {
       /* imleç halkadayken, pencere / sayfa açıkken bekler */
-      if (on() && view === 'home' && !focus && monthOpen == null && !isAnalysisOpen() && !document.hidden) nextMetric(); else arm();
+      if ((on() ? view === 'home' : solo()) && !focus && monthOpen == null && !isAnalysisOpen() && !document.hidden) nextMetric(); else arm();
     }, TURN);
   }
 
@@ -31412,7 +31412,8 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
       move(document.querySelector('.floating-controls'), $('ob-menu-s'));
       if (home.parentNode !== document.body) document.body.appendChild(home);
     } else {
-      var col = document.querySelector('.main-col'); if (home.parentNode !== col) col.insertBefore(home, col.firstChild);
+      var col = document.querySelector('.main-col'); if (col.firstChild !== home) col.insertBefore(home, col.firstChild);
+      home.classList.remove('ob-solo');
     }
   }
 
@@ -31514,7 +31515,39 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
     var old = window[name]; if (typeof old !== 'function') return;
     window[name] = function () { if (before) before.apply(this, arguments); var r = old.apply(this, arguments); if (after) after.apply(this, arguments); return r; };
   }
-  wrap('render', null, function () { if (on()) { place(); render_(); } });
+  wrap('render', null, function () { if (on()) { place(); render_(); } else soloRender(); });
+
+  /* ---- diğer temalar (mobil): sayfanın en altında aynı Orbit çemberi ---- */
+  function solo() { var b = document.body.classList; return !on() && b.contains('mobile-layout') && !b.contains('wide-layout'); }
+  function soloColors() {
+    var probe = el('i', 'ob-probe'), cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    document.body.appendChild(probe); cx.canvas.width = cx.canvas.height = 1;
+    var map = { ink: '--text-main', pos: '--green', neg: '--red', ac: '--accent', sf: '--card-bg', shade: '--bg-color' }, css = '';
+    Object.keys(map).forEach(function (k) {
+      probe.style.color = 'var(' + map[k] + ')';
+      cx.clearRect(0, 0, 1, 1); cx.fillStyle = getComputedStyle(probe).color; cx.fillRect(0, 0, 1, 1);
+      var d = cx.getImageData(0, 0, 1, 1).data; css += '--o-' + k + '-rgb:' + d[0] + ',' + d[1] + ',' + d[2] + ';';
+    });
+    probe.remove();
+    var tag = $('ob-solo-vars'); if (!tag) { tag = el('style', 'ob-solo-vars', ''); document.head.appendChild(tag); }
+    tag.textContent = ':root:not([data-orbit]) :is(#ob-home,#ob-month){' + css + '}';
+  }
+  function soloRender() {
+    if (!solo()) return;
+    build();
+    var home = $('ob-home'), col = document.querySelector('.main-col'); if (!col) return;
+    if (col.lastElementChild !== home) col.appendChild(home);
+    home.classList.add('ob-solo');
+    var T = collectTrades(), days = groups(T, String);
+    home._T = T; home._year = focusYear(T); focus = null; clearTimeout(wait); waitKey = ''; cancelAnimationFrame(raf);
+    soloColors();
+    $('ob-dial').innerHTML = dial(T, days, home._year); paint(); drawRing(T); center(T); arm();
+    if (monthOpen != null) draw();
+  }
+  var soloT = 0;
+  function soloLater() { clearTimeout(soloT); soloT = setTimeout(function () { if (solo()) { if ($('ob-home') && $('ob-home').classList.contains('ob-solo')) soloColors(); else soloRender(); } }, 300); }
+  new MutationObserver(soloLater).observe(document.documentElement, { attributes: true });
+  window.addEventListener('resize', function () { setTimeout(soloRender, 300); });
   wrap('layoutSidePanels', null, function () { if (on()) place(); });
   wrap('positionPanel', null, function () {
     if (!on() || !wide()) return;
@@ -31550,7 +31583,7 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
     box.insertBefore(b, ref.nextSibling);
   });
 
-  function start() { addButton(); var want = false; try { want = localStorage.getItem(KEY) === '1'; } catch (e) {} if (want) apply(true); }
+  function start() { addButton(); var want = false; try { want = localStorage.getItem(KEY) === '1'; } catch (e) {} if (want) apply(true); else soloRender(); }
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
 })();
 </script>
@@ -31576,6 +31609,22 @@ html:root body.mobile-layout:not(#_a):not(#_b):not(#_c) #an-panel#an-panel.edu-m
 html:root body.mobile-layout:not(#_a):not(#_b):not(#_c) #an-panel#an-panel.edu-mode.has-back:not(:has(#edu-wrap[data-g="vid"])) .an-panel-head .modal-x{top:14px!important}
 html:root body.mobile-layout:not(#_a):not(#_b):not(#_c) #an-panel#an-panel.edu-mode.has-back:not(:has(#edu-wrap[data-g="vid"])) .an-panel-head .modal-x.pn-back{right:72px!important}
 html:root body.mobile-layout:not(#_a):not(#_b):not(#_c) #an-panel#an-panel.edu-mode.has-back:has(#edu-wrap[data-g="vid"]) .an-panel-head .modal-x{top:54px!important}
+</style>
+<style id="orbit-orta-css">
+:root[data-orbit][data-theme="light"] #ob-dial circle[fill="url(#ob-glow)"]{display:none}
+:root[data-orbit][data-theme="light"] body :is(.msc,#sb-bub,#ob-midday,#ob-bubble):not(#x):not(#y):not(#z){background:var(--o-aclt)!important;color:#fff!important;box-shadow:0 0 0 3px var(--o-sf),0 8px 20px -6px rgba(var(--o-shade-rgb),.9)!important}
+:root[data-orbit]:is([data-opal="gri"],[data-opal="sgyk"],[data-opal="grafit"]) body :is(.msc,#sb-bub,#ob-midday,#ob-bubble):not(#x):not(#y):not(#z){background:#ffd208!important;color:#111!important;box-shadow:0 8px 22px -6px rgba(255,210,8,.65)!important}
+:root[data-orbit][data-theme="light"] body :is(.msc,#sb-bub,#ob-midday,#ob-bubble):not(#x):not(#y):not(#z) :is(small,b,span),:root[data-orbit]:is([data-opal="gri"],[data-opal="sgyk"],[data-opal="grafit"]) body :is(.msc,#sb-bub,#ob-midday,#ob-bubble):not(#x):not(#y):not(#z) :is(small,b,span){color:inherit!important}
+</style>
+<style id="orbit-solo-css">
+:root:not([data-orbit]) :is(#ob-home,#ob-month){--o-ink:var(--text-main);--o-mu:var(--text-muted);--o-pos:var(--green);--o-neg:var(--red);--o-ac:var(--accent);--o-sf:var(--card-bg);--o-sf2:var(--surface-2,var(--btn-bg));--o-bg:var(--bg-color);--o-on:var(--on-accent,#fff);color:var(--text-main)}
+:root:not([data-orbit]) body.mobile-layout:not(.wide-layout) #ob-home.ob-solo{display:block!important;order:999!important;grid-column:1/-1;position:static!important;width:100%;height:auto!important;min-height:0;flex:none;margin:14px 0 96px}
+:root:not([data-orbit]) #ob-home.ob-solo :is(.ob-mid,#ob-dial){display:block!important;height:auto!important}
+#ob-home.ob-solo .ob-side{display:none}
+:root:not([data-orbit]) #ob-home.ob-solo #ob-dial svg{width:100%;height:auto;aspect-ratio:1}
+:root:not([data-orbit]) #ob-month .box{background:var(--bg-color)!important}
+:root:not([data-orbit])[data-theme="light"] #ob-home.ob-solo circle[fill="url(#ob-glow)"]{display:none}
+#ob-probe{display:none}
 </style>
 </body>
 </html>
