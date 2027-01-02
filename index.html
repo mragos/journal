@@ -31383,7 +31383,7 @@ html.ob-cur:is(*,#x,#y) :is(input:not([type=range]):not([type=checkbox]):not([ty
       if (b.dataset.step) return step(+b.dataset.step);
       if (b.dataset.mode) { cal.mode = b.dataset.mode; return draw(); }
       if (b.dataset.go) { cal.mode = 'd'; cal.m = +b.dataset.go; return draw(); }
-      var c = e.target.closest('[data-d]'); if (c) { e.stopPropagation(); openModal(c.dataset.d); }
+      var c = e.target.closest('[data-d]'); if (c) { e.stopPropagation(); wkOpen('g:' + c.dataset.d); }
     };
     document.addEventListener('click', function (e) {
       if (!e.target.closest('#ob-pop')) closePop();
