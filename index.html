@@ -17773,6 +17773,15 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             const sc = keep ? d.scrollTop : 0;
             d.innerHTML = imgPageHTML(); d.scrollTop = sc; panelBackUpdate();
         }
+        /* görselin kaynak günü: kayıtlı alan, yoksa günlerin görsellerinde aranır (eski aktarımlar için) */
+        function imgDayOf(u) {
+            const key = podKey(u), it = imgs.find(q => podKey(q.u) === key);
+            if (!it) return '';
+            if (it.d) return it.d;
+            const g = Object.keys(weeksDB).filter(k => k.indexOf('g:') === 0).find(k => outlookShots(k.slice(2)).some(c => podKey(c.url) === key));
+            if (g) return g.slice(2);
+            return Object.keys(linksDB).find(d => (linksDB[d] || []).some(l => l && l.url && podKey(l.url) === key)) || '';
+        }
         function imgViewList() {
             const out = [];
             eduGroups('img').forEach(g => g.items.forEach(x => { if (wkImg(x.u)) out.push(['', x.u]); }));
@@ -17869,7 +17878,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
                 if (typeof u !== 'string' || !wkImg(u) || seen.has(podKey(u))) return;
                 seen.add(podKey(u));
                 if (!gunler.has(day)) gunler.set(day, []);
-                gunler.get(day).push({ name: name || '', u });
+                gunler.get(day).push({ name: name || '', u, day });
             };
             const keys = Object.keys(weeksDB);
             if (tekGun) outlookShots(tekGun).forEach(c => add(tekGun, c.name, c.url));
@@ -17913,7 +17922,7 @@ S("sham26", "S5", 26, "Bölüm 28: Intermediate Timeframe Analysis", [["cap","(S
             ok.onclick = () => {
                 const picked = [...d.querySelectorAll('input:checked')].map(c => rows[+c.value]);
                 const cat = d.querySelector('select').value;
-                picked.forEach(r => imgs.push({ id: imgUid(), n: r.name || 'Görsel ' + (imgs.length + 1), u: r.u, c: cat, ts: Date.now() }));
+                picked.forEach(r => imgs.push({ id: imgUid(), n: r.name || 'Görsel ' + (imgs.length + 1), u: r.u, c: cat, ts: Date.now(), ...(/^\d{4}-\d{2}-\d{2}$/.test(r.day) ? { d: r.day } : {}) }));
                 imgSave(); d.close(); try { imgRender(true); } catch (e) {} showToast(picked.length + ' görsel eklendi');
             };
             d.showModal();
@@ -24920,11 +24929,24 @@ function syLocalDoc() {
                 if (weekly) { const tr = n.querySelector('.wk-vtrack'), k = wkWeekGroups(mon).reduce((a, g) => a.concat(g.items.map(() => g.label)), []).indexOf(label); if (k > 0) n.__goto(k); }
                 if (thumbsOn) n.querySelector('[data-act="thumbs"]').click();
             };
+            /* eğitimdeki görsel hangi günden geldiyse: o günün analizine giden düğme (26.01) */
+            const srcBtn = u => {
+                let b = o.querySelector('.wk-vsrc'); const day = root === document.body ? imgDayOf(u) : '';
+                if (!day) { if (b) b.remove(); return; }
+                if (!b) {
+                    b = document.createElement('button'); b.type = 'button'; b.className = 'wk-vsrc';
+                    b.onclick = e => { e.stopPropagation(); const d = b.dataset.d; o.remove(); wkOpen('g:' + d); };
+                    o.appendChild(b);
+                }
+                b.dataset.d = day; b.title = 'Günün analizine git'; b.setAttribute('aria-label', day + ' günün analizine git');
+                b.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>${day.slice(8, 10)}.${day.slice(5, 7)}</span>`;
+            };
             const upd = () => {
                 const i = cur(), x = items[i];
                 if (i !== zi) { zi = i; zreset(); orient(i); }
                 title.innerHTML = `${x.n ? `<b>${escHtml(x.n)}</b>` : ''}${items.length > 1 ? ` <small>${i + 1} / ${items.length}</small>` : ''}`;
                 link.href = x.u;
+                srcBtn(x.u);
                 thumbs(); dayUpd();
                 const p = o.querySelector('.prev'), n = o.querySelector('.next');
                 if (p) p.hidden = items.length < 2; if (n) n.hidden = items.length < 2;
@@ -31671,6 +31693,9 @@ input, textarea, [contenteditable]:not([contenteditable="false"]), [contentedita
 <style id="orbit-sayac-css">
 #ob-pips .ob-count{transform-box:fill-box;transform-origin:left center}
 @keyframes ob-count{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+<style id="gorsel-gun-css">
+.wk-zoom .wk-vsrc{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:30;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(28,28,30,.82);color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 </style>
 </body>
 </html>
